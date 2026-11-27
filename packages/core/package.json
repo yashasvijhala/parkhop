@@ -1,0 +1,14 @@
+{
+  "name": "@parkhop/core",
+  "description": "Pricing, fees, and availability shared by the website and a future mobile app.",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "type-check": "tsgo --incremental false -p .",
+    "format": "prettier --log-level warn --write \"./src/**/*.ts\""
+  }
+}

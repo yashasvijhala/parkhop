@@ -1,0 +1,4 @@
+[install]
+# One shared node_modules at the root. Expo's bundler and Next both resolve
+# packages most reliably this way in a monorepo.
+linker = "hoisted"

@@ -1,0 +1,490 @@
+'use server'
+
+import {
+  CHECKOUT_EXPIRY_MINUTES,
+  MIN_STAY_MINUTES,
+  REVIEW_WINDOW_DAYS
+} from '@parkhop/core/constants'
+import {
+  billedMinutes,
+  isOpenFor,
+  quote,
+  stayLabel,
+  stayPrice,
+  VEHICLE_LABELS
+} from '@parkhop/core/parking'
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { db } from '~/db'
+import {
+  bookingsTable,
+  hostAccountsTable,
+  reviewsTable,
+  spotPhotosTable,
+  spotsTable,
+  usersTable
+} from '~/db/schema'
+import { env } from '~/env'
+import { cancelBooking, settleCheckout, takenSpaces } from '~/lib/bookings'
+import { AppError, AppErrorCode } from '~/lib/errors'
+import { photoUrl } from '~/lib/photos'
+import { getPlatformSettings } from '~/lib/platform-settings'
+import { authActionClient, withWideEvent } from '~/lib/safe-action'
+import { stripe } from '~/lib/stripe'
+import { stringValidation } from '~/lib/validations'
+import {
+  cancelBookingSchema,
+  confirmReturnSchema,
+  createBookingSchema,
+  reviewBookingSchema
+} from './parking.validation'
+
+/** A few minutes' grace, so "now" chosen a moment ago still counts. */
+const START_GRACE_MS = 10 * 60 * 1000
+
+/**
+ * Holds the spot for the stay and opens Stripe Checkout. An Instant Book
+ * spot is charged; an Ask First spot has the card held until the host says
+ * yes. The hold on the space lasts until Checkout runs out.
+ */
+export const createBookingAction = authActionClient
+  .inputSchema(createBookingSchema)
+  .action(
+    withWideEvent(
+      'createBookingAction',
+      async ({
+        parsedInput: { spotId, vehicle, plate, note, start, end },
+        ctx: { user }
+      }) => {
+        const [settings, row] = await Promise.all([
+          getPlatformSettings(),
+          db
+            .select({ spot: spotsTable, account: hostAccountsTable })
+            .from(spotsTable)
+            .leftJoin(
+              hostAccountsTable,
+              eq(hostAccountsTable.userId, spotsTable.hostId)
+            )
+            .where(eq(spotsTable.id, spotId))
+            .then(rows => rows[0])
+        ])
+        const spot = row?.spot
+        if (!spot || spot.status !== 'active') {
+          throw new AppError(
+            AppErrorCode.NOT_FOUND,
+            'This spot is not taking bookings. Search again for another nearby.'
+          )
+        }
+        if (spot.hostId === user.id) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'This is your own spot, so there is nothing to book.'
+          )
+        }
+        if (!row.account?.chargesEnabled) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'This host is still setting up payouts. Try another spot nearby.'
+          )
+        }
+        if (start.getTime() < Date.now() - START_GRACE_MS) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'That start time has passed. Choose a time from now on.'
+          )
+        }
+        const minutes = billedMinutes(start, end)
+        if (minutes < MIN_STAY_MINUTES) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            `Book at least ${MIN_STAY_MINUTES} minutes.`
+          )
+        }
+        if (minutes > settings.maxBookingDays * 1440) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            `Book up to ${settings.maxBookingDays} days at a time.`
+          )
+        }
+        if (!spot.vehicles.includes(vehicle)) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            `This spot does not fit a ${VEHICLE_LABELS[vehicle].toLowerCase()}.`
+          )
+        }
+        if (!isOpenFor(spot.hours, spot.timeZone, start, end)) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            "The spot isn't open for all of that time. Check its hours and try again."
+          )
+        }
+        const fees = quote(
+          stayPrice(
+            { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
+            minutes
+          ),
+          settings
+        )
+        const expiresAt = new Date(
+          Date.now() + CHECKOUT_EXPIRY_MINUTES * 60 * 1000
+        )
+
+        // One booking at a time per spot, so two drivers can't both take the
+        // last space.
+        const booking = await db.transaction(async tx => {
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtext(${spot.id}))`
+          )
+          if ((await takenSpaces(tx, spot.id, start, end)) >= spot.spaces) {
+            throw new AppError(
+              AppErrorCode.CONFLICT,
+              'Someone just booked this spot for that time. Choose another time or spot.'
+            )
+          }
+          const [created] = await tx
+            .insert(bookingsTable)
+            .values({
+              spotId: spot.id,
+              driverId: user.id,
+              hostId: spot.hostId,
+              bookingMode: spot.bookingMode,
+              startAt: start,
+              endAt: end,
+              vehicle,
+              plate,
+              note,
+              currency: spot.currency,
+              ...fees,
+              hostCommissionPercent: settings.hostCommissionPercent,
+              driverFeePercent: settings.driverFeePercent,
+              freeCancellationHours: settings.freeCancellationHours,
+              expiresAt
+            })
+            .returning()
+          return created!
+        })
+
+        try {
+          const currency = spot.currency.toLowerCase()
+          const session = await stripe().checkout.sessions.create(
+            {
+              mode: 'payment',
+              customer_email: user.email,
+              client_reference_id: booking.id,
+              expires_at: Math.floor(expiresAt.getTime() / 1000),
+              line_items: [
+                {
+                  quantity: 1,
+                  price_data: {
+                    currency,
+                    unit_amount: fees.subtotal,
+                    product_data: {
+                      name: `Parking: ${spot.title}`,
+                      description: stayLabel(start, end, spot.timeZone)
+                    }
+                  }
+                },
+                ...(fees.driverFee
+                  ? [
+                      {
+                        quantity: 1,
+                        price_data: {
+                          currency,
+                          unit_amount: fees.driverFee,
+                          product_data: { name: 'Service fee' }
+                        }
+                      }
+                    ]
+                  : [])
+              ],
+              payment_intent_data: {
+                capture_method:
+                  spot.bookingMode === 'request' ? 'manual' : 'automatic',
+                application_fee_amount: fees.platformFee,
+                transfer_data: { destination: row.account.stripeAccountId },
+                metadata: { bookingId: booking.id }
+              },
+              metadata: { bookingId: booking.id },
+              success_url: `${env.BETTER_AUTH_URL}/bookings/${booking.id}?session_id={CHECKOUT_SESSION_ID}`,
+              cancel_url: `${env.BETTER_AUTH_URL}/spots/${spot.id}`
+            },
+            { idempotencyKey: `checkout-${booking.id}` }
+          )
+          await db
+            .update(bookingsTable)
+            .set({ stripeCheckoutSessionId: session.id })
+            .where(eq(bookingsTable.id, booking.id))
+          return { bookingId: booking.id, checkoutUrl: session.url! }
+        } catch (error) {
+          // Without a checkout the hold would only block the spot.
+          await db
+            .update(bookingsTable)
+            .set({ status: 'expired', expiresAt: null })
+            .where(eq(bookingsTable.id, booking.id))
+          throw error
+        }
+      }
+    )
+  )
+
+/** The driver is back from Stripe: record the payment without waiting for the webhook. */
+export const confirmReturnAction = authActionClient
+  .inputSchema(confirmReturnSchema)
+  .action(
+    withWideEvent(
+      'confirmReturnAction',
+      async ({ parsedInput: { bookingId, sessionId }, ctx: { user } }) => {
+        const booking = await db.query.bookingsTable.findFirst({
+          where: and(
+            eq(bookingsTable.id, bookingId),
+            eq(bookingsTable.driverId, user.id)
+          )
+        })
+        if (!booking || booking.stripeCheckoutSessionId !== sessionId) {
+          return null
+        }
+        const settled = await settleCheckout(sessionId)
+        return settled?.status ?? booking.status
+      }
+    )
+  )
+
+/** Your bookings, soonest first, each with its spot's name, area, and cover photo. */
+export const getMyBookingsAction = authActionClient.action(
+  withWideEvent('getMyBookingsAction', async ({ ctx: { user } }) => {
+    const rows = await db
+      .select({
+        booking: bookingsTable,
+        title: spotsTable.title,
+        area: spotsTable.area,
+        type: spotsTable.type,
+        timeZone: spotsTable.timeZone,
+        reviewed: reviewsTable.id
+      })
+      .from(bookingsTable)
+      .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
+      .leftJoin(reviewsTable, eq(reviewsTable.bookingId, bookingsTable.id))
+      .where(
+        and(
+          eq(bookingsTable.driverId, user.id),
+          sql`${bookingsTable.status} <> 'awaiting_payment' or ${bookingsTable.expiresAt} > now()`
+        )
+      )
+      .orderBy(desc(bookingsTable.startAt))
+      .limit(100)
+    const covers = rows.length
+      ? await db
+          .select()
+          .from(spotPhotosTable)
+          .where(
+            inArray(
+              spotPhotosTable.spotId,
+              rows.map(row => row.booking.spotId)
+            )
+          )
+          .orderBy(asc(spotPhotosTable.position))
+      : []
+    return rows.map(row => {
+      const cover = covers.find(photo => photo.spotId === row.booking.spotId)
+      return {
+        ...row.booking,
+        title: row.title,
+        area: row.area,
+        type: row.type,
+        timeZone: row.timeZone,
+        reviewed: Boolean(row.reviewed),
+        photo: cover ? photoUrl(cover) : null
+      }
+    })
+  })
+)
+
+/**
+ * One booking, for its driver or its host. The exact address and access
+ * instructions appear only once the booking is confirmed.
+ */
+export const getBookingAction = authActionClient
+  .inputSchema(stringValidation)
+  .action(
+    withWideEvent(
+      'getBookingAction',
+      async ({ parsedInput: bookingId, ctx: { user, isAdmin } }) => {
+        const [row] = await db
+          .select({
+            booking: bookingsTable,
+            spot: spotsTable,
+            hostName: usersTable.name
+          })
+          .from(bookingsTable)
+          .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
+          .leftJoin(usersTable, eq(usersTable.id, bookingsTable.hostId))
+          .where(eq(bookingsTable.id, bookingId))
+        const role =
+          row?.booking.driverId === user.id
+            ? 'driver'
+            : row?.booking.hostId === user.id
+              ? 'host'
+              : isAdmin
+                ? 'admin'
+                : null
+        if (!row || !role) {
+          throw new AppError(
+            AppErrorCode.NOT_FOUND,
+            'That booking was not found.'
+          )
+        }
+        const { booking, spot } = row
+        const [photo, review] = await Promise.all([
+          db.query.spotPhotosTable.findFirst({
+            where: eq(spotPhotosTable.spotId, spot.id),
+            orderBy: asc(spotPhotosTable.position)
+          }),
+          db.query.reviewsTable.findFirst({
+            where: eq(reviewsTable.bookingId, booking.id)
+          })
+        ])
+        const revealed = booking.status === 'confirmed' || role !== 'driver'
+        const reviewable =
+          role === 'driver' &&
+          booking.status === 'confirmed' &&
+          booking.endAt.getTime() < Date.now() &&
+          Date.now() - booking.endAt.getTime() <
+            REVIEW_WINDOW_DAYS * 24 * 60 * 60 * 1000 &&
+          !review
+        return {
+          role,
+          booking: {
+            ...booking,
+            // The host and admin see earnings; the driver sees what they paid.
+            stripeCheckoutSessionId: undefined,
+            stripePaymentIntentId: undefined
+          },
+          spot: {
+            id: spot.id,
+            title: spot.title,
+            area: spot.area,
+            type: spot.type,
+            timeZone: spot.timeZone,
+            lat: revealed ? spot.lat : spot.publicLat,
+            lng: revealed ? spot.lng : spot.publicLng,
+            address: revealed ? spot.address : null,
+            accessInstructions: revealed ? spot.accessInstructions : null,
+            photo: photo ? photoUrl(photo) : null
+          },
+          hostFirstName: row.hostName?.split(' ')[0] ?? 'Your host',
+          review: review ?? null,
+          reviewable
+        }
+      }
+    )
+  )
+
+/**
+ * Cancels your booking. A request waiting for the host is released at no
+ * cost; a confirmed stay is refunded in full only before the free
+ * cancellation window closes.
+ */
+export const cancelMyBookingAction = authActionClient
+  .inputSchema(cancelBookingSchema)
+  .action(
+    withWideEvent(
+      'cancelMyBookingAction',
+      async ({ parsedInput: { bookingId, reason }, ctx: { user } }) => {
+        const booking = await db.query.bookingsTable.findFirst({
+          where: and(
+            eq(bookingsTable.id, bookingId),
+            eq(bookingsTable.driverId, user.id)
+          )
+        })
+        if (
+          !booking ||
+          !['awaiting_payment', 'requested', 'confirmed'].includes(
+            booking.status
+          )
+        ) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'This booking can no longer be cancelled.'
+          )
+        }
+        if (booking.endAt.getTime() < Date.now()) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'This stay has ended, so it can no longer be cancelled.'
+          )
+        }
+        const refund =
+          booking.startAt.getTime() - Date.now() >=
+          booking.freeCancellationHours * 60 * 60 * 1000
+        const cancelled = await cancelBooking(booking, 'driver', {
+          refund,
+          reason
+        })
+        return { refunded: cancelled?.refundedAmount ?? 0 }
+      }
+    )
+  )
+
+/** Rates a spot after parking there: once per booking, within the review window. */
+export const reviewBookingAction = authActionClient
+  .inputSchema(reviewBookingSchema)
+  .action(
+    withWideEvent(
+      'reviewBookingAction',
+      async ({
+        parsedInput: { bookingId, rating, comment },
+        ctx: { user }
+      }) => {
+        const booking = await db.query.bookingsTable.findFirst({
+          where: and(
+            eq(bookingsTable.id, bookingId),
+            eq(bookingsTable.driverId, user.id)
+          )
+        })
+        const ended =
+          booking?.status === 'confirmed' &&
+          booking.endAt.getTime() < Date.now()
+        if (!booking || !ended) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'You can review a spot once your stay there has ended.'
+          )
+        }
+        if (
+          Date.now() - booking.endAt.getTime() >
+          REVIEW_WINDOW_DAYS * 24 * 60 * 60 * 1000
+        ) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            `Reviews close ${REVIEW_WINDOW_DAYS} days after a stay.`
+          )
+        }
+        await db.transaction(async tx => {
+          const [review] = await tx
+            .insert(reviewsTable)
+            .values({
+              bookingId: booking.id,
+              spotId: booking.spotId,
+              driverId: user.id,
+              rating,
+              comment
+            })
+            .onConflictDoNothing()
+            .returning({ id: reviewsTable.id })
+          if (!review) {
+            throw new AppError(
+              AppErrorCode.CONFLICT,
+              'You already reviewed this stay.'
+            )
+          }
+          await tx
+            .update(spotsTable)
+            .set({
+              ratingSum: sql`${spotsTable.ratingSum} + ${rating}`,
+              ratingCount: sql`${spotsTable.ratingCount} + 1`
+            })
+            .where(eq(spotsTable.id, booking.spotId))
+        })
+        return true
+      }
+    )
+  )

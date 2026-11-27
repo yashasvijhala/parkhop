@@ -1,0 +1,543 @@
+'use client'
+
+import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
+import { formatMoney, momentLabel, stayLabel } from '@parkhop/core/parking'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  BadgeCheck,
+  Banknote,
+  Check,
+  CircleAlert,
+  ExternalLink,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Send,
+  X
+} from 'lucide-react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import {
+  answerRequestAction,
+  getHostOverviewAction,
+  payoutsDashboardAction,
+  refreshPayoutsAction,
+  startPayoutsAction
+} from '~/app/(main)/actions/host'
+import { PAYOUT_COUNTRIES } from '~/app/(main)/actions/parking.validation'
+import {
+  getMySpotsAction,
+  setSpotLiveAction,
+  submitSpotAction
+} from '~/app/(main)/actions/spots'
+import { Plate } from '~/components/parking/plate'
+import { SpotPhoto } from '~/components/parking/spot-photo'
+import { SpotStatusBadge } from '~/components/parking/status-badge'
+import { Button } from '~/components/ui/button'
+import { Skeleton } from '~/components/ui/skeleton'
+import {
+  useSafeActionMutation,
+  useSafeActionQuery
+} from '~/lib/safe-action-client'
+import { toastActionError, toastSuccessMessage } from '~/lib/toast-message'
+
+const COUNTRY_NAMES: Record<keyof typeof PAYOUT_COUNTRIES, string> = {
+  IN: 'India',
+  US: 'United States',
+  GB: 'United Kingdom',
+  IE: 'Ireland',
+  DE: 'Germany',
+  FR: 'France',
+  ES: 'Spain',
+  IT: 'Italy',
+  NL: 'Netherlands',
+  AU: 'Australia',
+  CA: 'Canada',
+  AE: 'United Arab Emirates',
+  SG: 'Singapore'
+}
+
+/** A first guess at your payout country from your time zone. */
+function guessCountry(): keyof typeof PAYOUT_COUNTRIES {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+  if (zone.includes('Kolkata') || zone.includes('Calcutta')) return 'IN'
+  if (zone === 'Europe/London') return 'GB'
+  if (zone.startsWith('America/')) return 'US'
+  if (zone.startsWith('Australia/')) return 'AU'
+  if (zone === 'Asia/Dubai') return 'AE'
+  if (zone === 'Asia/Singapore') return 'SG'
+  return 'GB'
+}
+
+/**
+ * The Host tab: requests to answer first, then upcoming stays, earnings,
+ * your spots, and payouts.
+ */
+export function HostView() {
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  const params = useSearchParams()
+  const overview = useSafeActionQuery('host-overview', getHostOverviewAction)
+  const spots = useSafeActionQuery('my-spots', getMySpotsAction)
+  const refreshed = useRef(false)
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['host-overview'] }),
+      queryClient.invalidateQueries({ queryKey: ['my-spots'] })
+    ])
+
+  // Back from Stripe's payout setup: check whether it is finished.
+  useEffect(() => {
+    if (params.get('payouts') !== 'done' || refreshed.current) return
+    refreshed.current = true
+    void refreshPayoutsAction().then(result => {
+      if (result?.data?.chargesEnabled) {
+        toastSuccessMessage('Payouts are set up. Your spots can take bookings.')
+      }
+      router.replace('/host')
+      void refresh()
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params])
+
+  const answer = useSafeActionMutation(answerRequestAction, {
+    onSuccess: (status, { accept }) => {
+      toastSuccessMessage(
+        accept && status === 'confirmed'
+          ? 'Accepted. The driver gets the address now.'
+          : 'Declined. The driver was not charged.'
+      )
+      void refresh()
+    },
+    onError: error => {
+      toastActionError(error, 'The request was not answered. Try again.')
+      void refresh()
+    }
+  })
+  const live = useSafeActionMutation(setSpotLiveAction, {
+    onSuccess: () => void refresh(),
+    onError: error =>
+      toastActionError(error, 'The spot did not change. Try again.')
+  })
+  const submit = useSafeActionMutation(submitSpotAction, {
+    onSuccess: status => {
+      toastSuccessMessage(
+        status === 'active'
+          ? 'Your spot is live.'
+          : 'Sent for a quick check. It goes live once approved.'
+      )
+      void refresh()
+    },
+    onError: error =>
+      toastActionError(error, 'The spot was not sent. Try again.')
+  })
+
+  if (overview.isLoading || spots.isLoading) {
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-40 rounded-3xl" />
+        <Skeleton className="h-40 rounded-3xl" />
+      </div>
+    )
+  }
+  const data = overview.data
+  const mySpots = spots.data ?? []
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6">
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-extrabold">Host</h1>
+        {mySpots.length ? (
+          <Button asChild className="rounded-full">
+            <Link href="/host/spots/new">
+              <Plus />
+              List a Space
+            </Link>
+          </Button>
+        ) : null}
+      </header>
+
+      {!mySpots.length ? <ListFirstSpot /> : null}
+
+      {data?.requests.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-extrabold">
+            Requests to answer ({data.requests.length})
+          </h2>
+          {data.requests.map(request => (
+            <article
+              key={request.id}
+              className="bg-card flex flex-col gap-3 rounded-3xl border-2 border-[var(--signal)] p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-bold">
+                    {request.driverName} wants to park at {request.spotTitle}
+                  </p>
+                  <p className="text-muted-foreground text-sm">
+                    {stayLabel(
+                      request.startAt,
+                      request.endAt,
+                      request.timeZone
+                    )}
+                  </p>
+                </div>
+                <span className="text-lg font-extrabold tabular-nums">
+                  {formatMoney(request.hostPayout, request.currency)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Plate plate={request.plate} className="text-xs" />
+                {request.note ? (
+                  <span className="text-muted-foreground">
+                    &ldquo;{request.note}&rdquo;
+                  </span>
+                ) : null}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  disabled={answer.isPending}
+                  onClick={() =>
+                    answer.mutate({
+                      bookingId: request.id,
+                      accept: true,
+                      reason: ''
+                    })
+                  }
+                  className="h-11 rounded-xl font-bold"
+                >
+                  <Check />
+                  Accept
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={answer.isPending}
+                  onClick={() =>
+                    answer.mutate({
+                      bookingId: request.id,
+                      accept: false,
+                      reason: ''
+                    })
+                  }
+                  className="h-11 rounded-xl font-bold"
+                >
+                  <X />
+                  Decline
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                Expires{' '}
+                {request.expiresAt
+                  ? momentLabel(request.expiresAt)
+                  : `in ${REQUEST_EXPIRY_HOURS} hours`}
+                . The driver is charged only if you accept.
+              </p>
+            </article>
+          ))}
+        </section>
+      ) : null}
+
+      {data ? <Payouts data={data} /> : null}
+
+      {data?.upcoming.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-extrabold">Coming up</h2>
+          <ul className="bg-card divide-y rounded-3xl border">
+            {data.upcoming.map(stay => (
+              <li key={stay.id}>
+                <Link
+                  href={`/bookings/${stay.id}`}
+                  className="flex flex-col gap-1 p-4"
+                >
+                  <p className="truncate font-bold">{stay.spotTitle}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
+                  </p>
+                  <div className="mt-1 flex items-center gap-2 text-sm">
+                    <Plate plate={stay.plate} className="text-xs" />
+                    <span className="text-muted-foreground truncate">
+                      {stay.driverName}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {data?.earnings.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-extrabold">Earned so far</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {data.earnings.map(total => (
+              <div
+                key={total.currency}
+                className="bg-card rounded-3xl border p-5"
+              >
+                <p className="text-3xl font-extrabold tabular-nums">
+                  {formatMoney(total.total, total.currency)}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  from {total.stays} {total.stays === 1 ? 'stay' : 'stays'}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {mySpots.length ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-extrabold">Your spots</h2>
+          <ul className="flex flex-col gap-3">
+            {mySpots.map(spot => (
+              <li
+                key={spot.id}
+                className="bg-card flex flex-col gap-3 rounded-3xl border p-3"
+              >
+                <div className="flex gap-3">
+                  <SpotPhoto
+                    src={spot.photo}
+                    type={spot.type}
+                    alt={spot.title}
+                    className="size-20 shrink-0 rounded-2xl"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        href={`/spots/${spot.id}`}
+                        className="line-clamp-2 font-bold hover:underline"
+                      >
+                        {spot.title}
+                      </Link>
+                      <SpotStatusBadge status={spot.status} />
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                      {formatMoney(spot.hourlyPrice, spot.currency)} an hour,{' '}
+                      {spot.area}
+                    </p>
+                  </div>
+                </div>
+                {spot.status === 'rejected' && spot.reviewNote ? (
+                  <p className="bg-destructive/10 text-destructive flex gap-2 rounded-2xl p-3 text-sm">
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                    {spot.reviewNote}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                  >
+                    <Link href={`/host/spots/${spot.id}`}>
+                      <Pencil />
+                      Edit
+                    </Link>
+                  </Button>
+                  {spot.status === 'draft' || spot.status === 'rejected' ? (
+                    <Button
+                      size="sm"
+                      className="rounded-full"
+                      disabled={submit.isPending}
+                      onClick={() => submit.mutate(spot.id)}
+                    >
+                      <Send />
+                      {spot.status === 'draft' ? 'Publish' : 'Resubmit'}
+                    </Button>
+                  ) : null}
+                  {spot.status === 'active' ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full"
+                      disabled={live.isPending}
+                      onClick={() =>
+                        live.mutate({ spotId: spot.id, live: false })
+                      }
+                    >
+                      <Pause />
+                      Pause
+                    </Button>
+                  ) : null}
+                  {spot.status === 'paused' ? (
+                    <Button
+                      size="sm"
+                      className="rounded-full"
+                      disabled={live.isPending}
+                      onClick={() =>
+                        live.mutate({ spotId: spot.id, live: true })
+                      }
+                    >
+                      <Play />
+                      Go Live
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  )
+}
+
+/** The pitch and the way in, before your first spot. */
+function ListFirstSpot() {
+  const [hours, setHours] = useState(8)
+  const [price, setPrice] = useState(40)
+  const monthly = hours * price * 22
+  return (
+    <section className="bg-primary text-primary-foreground flex flex-col gap-5 overflow-hidden rounded-3xl p-6">
+      <div className="flex flex-col gap-2">
+        <h2 className="text-2xl leading-tight font-extrabold">
+          Your driveway can pay its way.
+        </h2>
+        <p className="opacity-85">
+          List a space you don&apos;t use during the day, or while you travel.
+          You set the hours and the price, and you decide who parks.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 rounded-2xl bg-white/12 p-4">
+        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+          Free for {hours} hours a day
+          <input
+            type="range"
+            min={2}
+            max={24}
+            value={hours}
+            onChange={event => setHours(Number(event.target.value))}
+            className="w-32 accent-[var(--signal)]"
+          />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+          At {price} an hour
+          <input
+            type="range"
+            min={10}
+            max={150}
+            step={5}
+            value={price}
+            onChange={event => setPrice(Number(event.target.value))}
+            className="w-32 accent-[var(--signal)]"
+          />
+        </label>
+        <p className="text-sm">
+          Up to{' '}
+          <span className="text-signal text-2xl font-black tabular-nums">
+            {monthly.toLocaleString('en-IN')}
+          </span>{' '}
+          a month on working days, in your currency.
+        </p>
+      </div>
+      <Button
+        asChild
+        size="lg"
+        className="bg-signal text-signal-foreground hover:bg-signal/90 h-12 rounded-2xl text-base font-bold"
+      >
+        <Link href="/host/spots/new">List Your Space</Link>
+      </Button>
+    </section>
+  )
+}
+
+type Overview = NonNullable<
+  NonNullable<Awaited<ReturnType<typeof getHostOverviewAction>>>['data']
+>
+
+/** Getting paid: set up through Stripe, which also checks who you are. */
+function Payouts({ data }: { data: Overview }) {
+  const [country, setCountry] = useState(guessCountry)
+  const start = useSafeActionMutation(startPayoutsAction, {
+    onSuccess: result => {
+      if (result) window.location.assign(result.url)
+    },
+    onError: error =>
+      toastActionError(error, 'Payout setup did not open. Try again.')
+  })
+  const dashboard = useSafeActionMutation(payoutsDashboardAction, {
+    onSuccess: result => {
+      if (result) window.open(result.url, '_blank', 'noopener')
+    },
+    onError: error =>
+      toastActionError(error, 'The payout dashboard did not open. Try again.')
+  })
+
+  if (!data.paymentsReady) return null
+  const ready = data.account?.chargesEnabled
+  if (ready) {
+    return (
+      <section className="bg-card flex flex-wrap items-center gap-3 rounded-3xl border p-4">
+        <BadgeCheck className="text-success size-6" />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold">Payouts are on</p>
+          <p className="text-muted-foreground text-sm">
+            Stripe pays your earnings to your bank in {data.account!.currency}.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="rounded-full"
+          disabled={dashboard.isPending}
+          onClick={() => dashboard.mutate(undefined)}
+        >
+          <ExternalLink />
+          Payout Dashboard
+        </Button>
+      </section>
+    )
+  }
+  return (
+    <section className="bg-card flex flex-col gap-4 rounded-3xl border-2 border-dashed p-5">
+      <div className="flex items-start gap-3">
+        <Banknote className="text-primary size-6 shrink-0" />
+        <div>
+          <p className="font-bold">
+            {data.account ? 'Finish setting up payouts' : 'Set up payouts'}
+          </p>
+          <p className="text-muted-foreground text-sm">
+            Stripe checks your ID and takes your bank details, then pays you
+            after each stay. Your spots go live once this is done.
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {!data.account ? (
+          <select
+            aria-label="Country you get paid in"
+            value={country}
+            onChange={event => setCountry(event.target.value as typeof country)}
+            className="bg-card h-11 rounded-xl border px-3 font-semibold"
+          >
+            {Object.entries(COUNTRY_NAMES).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <Button
+          className="h-11 flex-1 rounded-xl font-bold"
+          disabled={start.isPending}
+          onClick={() =>
+            start.mutate({
+              country: (data.account?.country as typeof country) ?? country
+            })
+          }
+        >
+          {start.isPending
+            ? 'Opening Stripe…'
+            : data.account
+              ? 'Continue Setup'
+              : 'Set Up Payouts'}
+        </Button>
+      </div>
+    </section>
+  )
+}

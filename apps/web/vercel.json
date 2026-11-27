@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": [
+    "bom1"
+  ],
+  "installCommand": "bun install",
+  "buildCommand": "bun run db:push && bun run build",
+  "crons": [
+    {
+      "path": "/api/cron/expire-bookings",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

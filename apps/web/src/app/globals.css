@@ -1,0 +1,373 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-heading: var(--font-overpass);
+  --font-sans: var(--font-overpass);
+  --font-mono: var(--font-overpass-mono);
+
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-asphalt: var(--asphalt);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: oklch(0.97 0.004 264);
+  --foreground: oklch(0.2 0.012 264);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.012 264);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.012 264);
+  --primary: oklch(0.52 0.22 266);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.012 266);
+  --secondary-foreground: oklch(0.32 0.12 266);
+  --muted: oklch(0.95 0.005 264);
+  --muted-foreground: oklch(0.5 0.015 264);
+  --accent: oklch(0.94 0.012 266);
+  --accent-foreground: oklch(0.32 0.12 266);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.91 0.006 264);
+  --input: oklch(0.89 0.008 264);
+  --ring: oklch(0.52 0.22 266);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.99 0.002 264);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.52 0.22 266);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+
+  --success: oklch(0.6 0.15 155);
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.574 0.188 70.08);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.569 0.165 254.624);
+  --info-foreground: oklch(1 0 0);
+
+  --signal: oklch(0.86 0.17 88);
+  --signal-foreground: oklch(0.2 0.012 264);
+  --asphalt: oklch(0.2 0.012 264);
+}
+
+.dark {
+  --background: oklch(0.17 0.01 264);
+  --foreground: oklch(0.97 0.004 264);
+  --card: oklch(0.22 0.012 264);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.22 0.012 264);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.66 0.19 266);
+  --primary-foreground: oklch(0.15 0.01 264);
+  --secondary: oklch(0.28 0.03 266);
+  --secondary-foreground: oklch(0.92 0.03 266);
+  --muted: oklch(0.26 0.012 264);
+  --muted-foreground: oklch(0.72 0.012 264);
+  --accent: oklch(0.28 0.03 266);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.66 0.19 266);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+
+  --success: oklch(0.723 0.192 149.579);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.769 0.188 70.08);
+  --warning-foreground: oklch(0.205 0 0);
+  --info: oklch(0.707 0.165 254.624);
+  --info-foreground: oklch(0.205 0 0);
+
+  --signal: oklch(0.86 0.17 88);
+  --signal-foreground: oklch(0.2 0.012 264);
+  --asphalt: oklch(0.13 0.008 264);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply text-foreground bg-background min-h-screen;
+  }
+
+  button:not([disabled]),
+  [role='button']:not([disabled]) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@theme inline {
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(
+        --radix-accordion-content-height,
+        var(--accordion-panel-height, auto)
+      );
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(
+        --radix-accordion-content-height,
+        var(--accordion-panel-height, auto)
+      );
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+@custom-variant data-open {
+  &:where([data-state='open']),
+  &:where([data-open]:not([data-open='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state='closed']),
+  &:where([data-closed]:not([data-closed='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state='checked']),
+  &:where([data-checked]:not([data-checked='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state='unchecked']),
+  &:where([data-unchecked]:not([data-unchecked='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-selected {
+  &:where([data-selected='true']) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled='true']),
+  &:where([data-disabled]:not([data-disabled='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state='active']),
+  &:where([data-active]:not([data-active='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation='horizontal']) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation='vertical']) {
+    @slot;
+  }
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility container {
+  @apply mx-auto p-4;
+}
+
+/* ─── Map pins ─────────────────────────────────────────────────── */
+
+/* A price on a small road sign: blue with white text, yellow when chosen. */
+.ph-pin {
+  position: relative;
+  padding: 5px 9px 3px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font:
+    700 13px/1.2 var(--font-overpass),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 6px 14px -6px oklch(0.2 0.05 264 / 0.6);
+  transition: transform 150ms ease;
+}
+
+.ph-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 0 0 3px 0;
+  box-shadow: 2px 2px 0 0 var(--card);
+}
+
+.ph-pin:hover {
+  transform: translateY(-2px);
+}
+
+.ph-pin[data-selected='true'] {
+  background: var(--signal);
+  color: var(--signal-foreground);
+  transform: translateY(-2px) scale(1.12);
+}
+
+/* You, on the map. */
+.ph-me {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--primary);
+  border: 3px solid white;
+  box-shadow: 0 0 0 7px oklch(0.52 0.22 266 / 0.2);
+}
+
+/* The searched place: a quiet ring, so pins stay the loudest thing. */
+.ph-place {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: white;
+  border: 4px solid var(--asphalt);
+  box-shadow: 0 2px 6px rgb(20 22 27 / 0.3);
+}
+
+/* The host's pin, fixed at the map's centre while they pan underneath. */
+.ph-center-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 44px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  background: no-repeat center / contain
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 44'%3E%3Cpath d='M17 43C17 43 33 27.5 33 17A16 16 0 0 0 1 17c0 10.5 16 26 16 26Z' fill='%232549e8' stroke='white' stroke-width='2'/%3E%3Ctext x='17' y='23' font-family='Arial' font-weight='700' font-size='15' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E");
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.25));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-pin {
+    transition: none;
+  }
+}
+
+@layer components {
+  /* A form field in the host flow: tall enough for a thumb. */
+  .input-field {
+    @apply bg-card focus-visible:ring-ring/40 focus-within:ring-ring/40 h-12 w-full rounded-xl border px-3.5 text-base outline-none focus-within:ring-3 focus-visible:ring-3;
+  }
+}
