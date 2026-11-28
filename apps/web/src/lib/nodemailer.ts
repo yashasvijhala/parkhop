@@ -4,19 +4,30 @@ import nodemailer, { SentMessageInfo } from 'nodemailer'
 import { env } from '~/env'
 import { AppError, AppErrorCode } from './errors'
 
+/** True once every SMTP setting is present; until then no email is sent. */
+export const emailEnabled = Boolean(
+  env.EMAIL_SERVER_HOST &&
+  env.EMAIL_SERVER_PORT &&
+  env.EMAIL_SERVER_USER &&
+  env.EMAIL_SERVER_PASSWORD &&
+  env.EMAIL_FROM
+)
+
 /**
  * Configure the email transporter using environment variables.
  * Uses nodemailer for sending emails via SMTP.
  */
-const transporter = nodemailer.createTransport({
-  host: env.EMAIL_SERVER_HOST,
-  port: env.EMAIL_SERVER_PORT,
-  secure: env.EMAIL_SERVER_PORT === 465, // Use secure for port 465, false for other ports
-  auth: {
-    user: env.EMAIL_SERVER_USER,
-    pass: env.EMAIL_SERVER_PASSWORD
-  }
-})
+const transporter = emailEnabled
+  ? nodemailer.createTransport({
+      host: env.EMAIL_SERVER_HOST,
+      port: env.EMAIL_SERVER_PORT,
+      secure: env.EMAIL_SERVER_PORT === 465, // Use secure for port 465, false for other ports
+      auth: {
+        user: env.EMAIL_SERVER_USER,
+        pass: env.EMAIL_SERVER_PASSWORD
+      }
+    })
+  : null
 
 /**
  * Interface for the email payload
@@ -44,8 +55,13 @@ export const sendEmail = async ({
   subject,
   text,
   html
-}: SendEmailParams): Promise<SentMessageInfo> => {
+}: SendEmailParams): Promise<SentMessageInfo | null> => {
   'use step'
+
+  if (!transporter) {
+    console.info(`Email not configured; skipped "${subject}".`)
+    return null
+  }
 
   try {
     const info = await transporter.sendMail({

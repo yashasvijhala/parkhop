@@ -59,7 +59,7 @@ bun install
 cp apps/web/.env.example apps/web/.env
 ```
 
-Fill in `apps/web/.env`. `BETTER_AUTH_SECRET` takes any long random string (`openssl rand -base64 32`). SMTP details are needed to receive sign-in links. Stripe keys are optional locally: without them the app runs and booking says payments are not set up.
+Fill in `apps/web/.env`. `BETTER_AUTH_SECRET` takes any long random string (`openssl rand -base64 32`). SMTP details are needed to receive sign-in links; without them the login page offers Google only. Stripe keys are optional locally: without them the app runs and booking says payments are not set up.
 
 Apply the schema, add demo data, and start the app:
 
@@ -81,12 +81,13 @@ cd apps/web && bun run stripe:dev
 
 1. **Database**: create a Postgres database on [Neon](https://neon.tech/), or add the Neon integration from the Vercel marketplace. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 2. **Project**: import the GitHub repository in Vercel and set **Root Directory** to `apps/web`. `apps/web/vercel.json` sets the build, the Singapore region (next to the Neon database), and a daily cron.
-3. **Environment variables**: add these for Production:
-   - `APP_ENV`: `production`
+3. **Environment variables**: only the database is required; the rest switch features on. Add them for Production:
+   - `BETTER_AUTH_GOOGLE_ID` and `BETTER_AUTH_GOOGLE_SECRET`: Google sign-in. With no email settings, this is the only way in.
+   - `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`: email sign-in links and booking notices. Until all five are set, no email is sent and the login page shows Google only.
+   - `BETTER_AUTH_SECRET`: a random string. Without it a secret is derived from `DATABASE_URL`, so changing the database password signs everyone out.
+   - `CRON_SECRET`: a random string; Vercel sends it to the cron. Without it anyone can trigger the expiry job, which is harmless but noisy.
+   - `APP_ENV`: on Vercel it follows the deployment (`production`, or `staging` for previews)
    - `BETTER_AUTH_URL`: only for a custom domain; on Vercel it defaults to the production `.vercel.app` address
-   - `BETTER_AUTH_SECRET`: a new random string
-   - `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`
-   - `CRON_SECRET`: a random string; Vercel sends it to the cron
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET` (next step)
    - Optional: `BETTER_AUTH_GOOGLE_ID` and `BETTER_AUTH_GOOGLE_SECRET`, and the five `R2_*` variables for photo storage
 4. **Deploy**. Each build runs `db:push`, so the schema stays in step.

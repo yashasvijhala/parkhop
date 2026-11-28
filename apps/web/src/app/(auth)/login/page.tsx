@@ -28,6 +28,7 @@ import { Separator } from '~/components/ui/separator'
 import { env } from '~/env'
 import { getAuthSession } from '~/lib/auth'
 import { sanitizeCallbackUrl } from '~/lib/callback-url'
+import { emailEnabled } from '~/lib/nodemailer'
 import { EmailLoginForm } from './email-login-form'
 import { SocialLoginButtons } from './social-login-buttons'
 
@@ -65,28 +66,37 @@ export default async function LoginPage({
             Log in to park or host
           </CardTitle>
           <CardDescription className="text-muted-foreground text-sm">
-            We email you a link. No password to remember.
+            {emailEnabled
+              ? 'We email you a link. No password to remember.'
+              : 'No password to remember.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <EmailLoginForm callbackUrl={callbackUrl} />
+          {emailEnabled ? <EmailLoginForm callbackUrl={callbackUrl} /> : null}
 
           {env.BETTER_AUTH_GOOGLE_ID ? (
             <>
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
+              {emailEnabled ? (
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background text-muted-foreground px-2">
+                      Or continue with
+                    </span>
+                  </div>
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background text-muted-foreground px-2">
-                    Or continue with
-                  </span>
-                </div>
-              </div>
+              ) : null}
 
               <SocialLoginButtons callbackUrl={callbackUrl} />
             </>
-          ) : null}
+          ) : emailEnabled ? null : (
+            <p className="text-muted-foreground text-center text-sm">
+              Sign-in isn&apos;t set up yet. Add Google or email settings to
+              turn it on.
+            </p>
+          )}
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
           <Separator className="my-2" />

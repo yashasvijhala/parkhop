@@ -7,6 +7,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { createAuthMiddleware } from 'better-auth/api'
 import { admin, lastLoginMethod, magicLink } from 'better-auth/plugins'
 import { headers } from 'next/headers'
+import { createHash } from 'node:crypto'
 import { cache } from 'react'
 import { start } from 'workflow/api'
 import { db } from '~/db'
@@ -31,6 +32,14 @@ import { siteConfig } from './siteConfig'
  */
 export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
+  // Set BETTER_AUTH_SECRET to choose one. Without it the secret is derived
+  // from the database address, which is private and stays the same between
+  // deploys; changing the database password then signs everyone out.
+  secret:
+    env.BETTER_AUTH_SECRET ||
+    createHash('sha256')
+      .update(`parkhop-auth:${env.DATABASE_URL}`)
+      .digest('hex'),
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {

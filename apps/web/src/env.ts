@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const env = createEnv({
   server: {
+    /** On Vercel it follows the deployment: production, or staging for previews. */
     APP_ENV: z.enum(['development', 'staging', 'production']),
     ANALYZE: z.string().optional(),
     DATABASE_URL: z.url(),
@@ -10,15 +11,20 @@ export const env = createEnv({
     DATABASE_URL_UNPOOLED: z.url().optional(),
     /** The site's address. On Vercel it defaults to the production domain. */
     BETTER_AUTH_URL: z.url(),
-    BETTER_AUTH_SECRET: z.string(),
+    /** Signs sessions. Without it, one is derived from DATABASE_URL (see lib/auth.ts). */
+    BETTER_AUTH_SECRET: z.string().optional(),
     /** Google sign-in; the button stays hidden without both. */
     BETTER_AUTH_GOOGLE_ID: z.string().optional(),
     BETTER_AUTH_GOOGLE_SECRET: z.string().optional(),
-    EMAIL_SERVER_USER: z.string(),
-    EMAIL_SERVER_PASSWORD: z.string(),
-    EMAIL_SERVER_HOST: z.string(),
-    EMAIL_SERVER_PORT: z.coerce.number().int().min(1).max(65535),
-    EMAIL_FROM: z.email(),
+    /**
+     * SMTP for sign-in links and booking notices. Without all of them, no
+     * email is sent, email sign-in is hidden, and Google is the way in.
+     */
+    EMAIL_SERVER_USER: z.string().optional(),
+    EMAIL_SERVER_PASSWORD: z.string().optional(),
+    EMAIL_SERVER_HOST: z.string().optional(),
+    EMAIL_SERVER_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    EMAIL_FROM: z.email().optional(),
     /**
      * Stripe Connect: drivers pay by card, hosts get paid out, and the
      * platform keeps its fees. Booking is switched off without it.
@@ -39,7 +45,13 @@ export const env = createEnv({
   client: {},
 
   runtimeEnv: {
-    APP_ENV: process.env.APP_ENV,
+    APP_ENV:
+      process.env.APP_ENV ||
+      (process.env.VERCEL_ENV === 'production'
+        ? 'production'
+        : process.env.VERCEL_ENV
+          ? 'staging'
+          : undefined),
     ANALYZE: process.env.ANALYZE,
     DATABASE_URL: process.env.DATABASE_URL,
     DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
