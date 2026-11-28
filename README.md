@@ -74,10 +74,10 @@ cd apps/web && bun run stripe:dev
 ## Deploy on Vercel
 
 1. **Database**: create a Postgres database on [Neon](https://neon.tech/), or add the Neon integration from the Vercel marketplace. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-2. **Project**: import the GitHub repository in Vercel and set **Root Directory** to `apps/web`. `apps/web/vercel.json` sets the build, the Mumbai region, and a daily cron.
+2. **Project**: import the GitHub repository in Vercel and set **Root Directory** to `apps/web`. `apps/web/vercel.json` sets the build, the Singapore region (next to the Neon database), and a daily cron.
 3. **Environment variables**: add these for Production:
    - `APP_ENV`: `production`
-   - `BETTER_AUTH_URL`: your site URL, such as `https://parkhop.vercel.app`
+   - `BETTER_AUTH_URL`: only for a custom domain; on Vercel it defaults to the production `.vercel.app` address
    - `BETTER_AUTH_SECRET`: a new random string
    - `EMAIL_SERVER_HOST`, `EMAIL_SERVER_PORT`, `EMAIL_SERVER_USER`, `EMAIL_SERVER_PASSWORD`, `EMAIL_FROM`
    - `CRON_SECRET`: a random string; Vercel sends it to the cron

@@ -8,6 +8,7 @@ export const env = createEnv({
     DATABASE_URL: z.url(),
     /** Direct (non-pooled) connection for schema changes; Neon on Vercel sets it. */
     DATABASE_URL_UNPOOLED: z.url().optional(),
+    /** The site's address. On Vercel it defaults to the production domain. */
     BETTER_AUTH_URL: z.url(),
     BETTER_AUTH_SECRET: z.string(),
     /** Google sign-in; the button stays hidden without both. */
@@ -42,7 +43,11 @@ export const env = createEnv({
     ANALYZE: process.env.ANALYZE,
     DATABASE_URL: process.env.DATABASE_URL,
     DATABASE_URL_UNPOOLED: process.env.DATABASE_URL_UNPOOLED,
-    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+    BETTER_AUTH_URL:
+      process.env.BETTER_AUTH_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : undefined),
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     BETTER_AUTH_GOOGLE_ID: process.env.BETTER_AUTH_GOOGLE_ID,
     BETTER_AUTH_GOOGLE_SECRET: process.env.BETTER_AUTH_GOOGLE_SECRET,

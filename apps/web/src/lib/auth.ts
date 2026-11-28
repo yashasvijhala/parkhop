@@ -30,6 +30,7 @@ import { siteConfig } from './siteConfig'
  * - Admin plugin with `user`, `admin`, and `superadmin` roles
  */
 export const auth = betterAuth({
+  baseURL: env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema: {
