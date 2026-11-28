@@ -23,12 +23,12 @@ export const AdminSidebar: FC<{
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip={siteConfig.name}>
               <Link href="/admin">
-                <Logo size={32} showName={false} />
+                <Logo onDark size={32} showName={false} />
                 <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-medium">
+                  <span className="truncate font-medium text-white">
                     {siteConfig.name}
                   </span>
-                  <span className="text-muted-foreground truncate text-xs">
+                  <span className="text-sidebar-foreground/60 truncate text-xs">
                     Admin Panel
                   </span>
                 </div>

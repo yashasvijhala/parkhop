@@ -306,7 +306,8 @@ export function PinPickerMap({
 }: {
   center: Point
   zoom?: number
-  onChange: (center: Point) => void
+  /** Called after each drag or zoom with the centre and zoom level. */
+  onChange: (center: Point, zoom: number) => void
   className?: string
 }) {
   const container = useRef<HTMLDivElement>(null)
@@ -336,7 +337,7 @@ export function PinPickerMap({
     ) => {
       if (!event.originalEvent) return
       const { lat, lng } = instance.getCenter()
-      onChangeRef.current({ lat, lng })
+      onChangeRef.current({ lat, lng }, instance.getZoom())
     }
     instance.on('moveend', moved)
     return () => {

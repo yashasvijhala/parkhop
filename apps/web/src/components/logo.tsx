@@ -12,12 +12,15 @@ export function Logo({
   className,
   size = 36,
   showName = true,
-  priority = false
+  priority = false,
+  onDark = false
 }: {
   className?: string
   size?: number
   showName?: boolean
   priority?: boolean
+  /** Always use the light-on-dark mark, for dark surfaces such as the sidebar. */
+  onDark?: boolean
 }) {
   const dimensions = { width: size, height: size }
 
@@ -29,7 +32,7 @@ export function Logo({
         aria-hidden
         {...dimensions}
         style={dimensions}
-        className="shrink-0 dark:hidden"
+        className={cn('shrink-0 dark:hidden', onDark && 'hidden')}
         priority={priority}
       />
       <Image
@@ -38,7 +41,7 @@ export function Logo({
         aria-hidden
         {...dimensions}
         style={dimensions}
-        className="hidden shrink-0 dark:block"
+        className={cn('hidden shrink-0 dark:block', onDark && 'block')}
         priority={priority}
       />
       <span className={cn('font-bold tracking-tight', !showName && 'sr-only')}>

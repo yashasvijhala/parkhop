@@ -46,13 +46,19 @@ export const metadata: Metadata = {
 
 /** Browser chrome colors, matching the page background. */
 export const viewport: Viewport = {
-  themeColor: [
-    {
-      media: '(prefers-color-scheme: light)',
-      color: theme.light.background
-    },
-    { media: '(prefers-color-scheme: dark)', color: theme.dark.background }
-  ],
+  themeColor:
+    theme.defaultMode === 'system'
+      ? [
+          {
+            media: '(prefers-color-scheme: light)',
+            color: theme.light.background
+          },
+          {
+            media: '(prefers-color-scheme: dark)',
+            color: theme.dark.background
+          }
+        ]
+      : theme[theme.defaultMode].background,
   viewportFit: 'cover'
 }
 

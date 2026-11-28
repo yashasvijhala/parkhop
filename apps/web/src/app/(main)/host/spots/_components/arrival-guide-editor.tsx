@@ -26,6 +26,7 @@ import {
 } from '~/app/(main)/actions/spots'
 import { GuideOverlay } from '~/components/parking/guide-overlay'
 import { Button } from '~/components/ui/button'
+import { useFileDrop } from '~/hooks/use-file-drop'
 import { cn } from '~/lib/cn'
 import { useSafeActionMutation } from '~/lib/safe-action-client'
 import { toastActionError, toastErrorMessage } from '~/lib/toast-message'
@@ -72,6 +73,19 @@ export function ArrivalGuideEditor({
     onError: error =>
       toastActionError(error, 'The step was not removed. Try again.')
   })
+
+  const drop = useFileDrop(
+    files => {
+      const room = MAX_ARRIVAL_STEPS - steps.length
+      if (files.length > room) {
+        toastErrorMessage(`A guide has up to ${MAX_ARRIVAL_STEPS} steps.`)
+      }
+      void (async () => {
+        for (const file of files.slice(0, room)) await add(file)
+      })()
+    },
+    !uploading && steps.length < MAX_ARRIVAL_STEPS
+  )
 
   async function add(file: File) {
     setUploading(true)
@@ -145,7 +159,11 @@ export function ArrivalGuideEditor({
           type="button"
           disabled={uploading}
           onClick={() => fileInput.current?.click()}
-          className="border-primary/30 text-primary hover:bg-card flex h-28 flex-col items-center justify-center gap-2 rounded-[1.5rem] border-2 border-dashed text-sm font-semibold"
+          {...drop.dropProps}
+          className={cn(
+            'border-primary/30 text-primary hover:bg-card flex h-28 flex-col items-center justify-center gap-2 rounded-[1.5rem] border-2 border-dashed text-sm font-semibold transition-colors',
+            drop.dragging && 'bg-accent border-primary'
+          )}
         >
           {uploading ? (
             <LoaderCircle className="size-6 animate-spin" />
@@ -154,9 +172,16 @@ export function ArrivalGuideEditor({
           )}
           {uploading
             ? 'Uploading…'
-            : steps.length
-              ? 'Add the Next Step'
-              : 'Add the First Photo'}
+            : drop.dragging
+              ? 'Drop to add it'
+              : steps.length
+                ? 'Add the Next Step'
+                : 'Add the First Photo'}
+          {!uploading && !drop.dragging ? (
+            <span className="text-muted-foreground hidden text-xs font-normal md:block">
+              or drop a photo here
+            </span>
+          ) : null}
         </button>
       ) : null}
       <input

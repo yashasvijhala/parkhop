@@ -24,7 +24,7 @@ export default async function Layout({
   }
 
   if (!authSession.isAdmin) {
-    return redirect('/app')
+    return redirect('/find')
   }
 
   const cookieStore = await cookies()

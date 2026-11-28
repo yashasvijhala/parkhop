@@ -47,7 +47,11 @@ type Palette = {
   warningForeground: string
   info: string
   infoForeground: string
-  /** The admin panel's side bar. */
+  /** Painted-tarmac scenes, such as the install card's parking bay. */
+  asphalt: string
+  /** Bay lines and markings painted on the asphalt. */
+  asphaltLine: string
+  /** The desktop side bar, in the app and the admin panel: dark in both modes. */
   sidebar: string
   sidebarForeground: string
   sidebarPrimary: string
@@ -92,14 +96,16 @@ const light: Palette = {
   warningForeground: '#1d1203',
   info: '#0052e5',
   infoForeground: '#ffffff',
-  sidebar: '#ffffff',
-  sidebarForeground: '#0e1320',
+  asphalt: '#1b2130',
+  asphaltLine: '#f3f5fa',
+  sidebar: '#0e1320',
+  sidebarForeground: '#c9cedb',
   sidebarPrimary: '#0052e5',
   sidebarPrimaryForeground: '#ffffff',
-  sidebarAccent: '#e9f2fd',
-  sidebarAccentForeground: '#0052e5',
-  sidebarBorder: '#e5e7ed',
-  sidebarRing: '#0052e5',
+  sidebarAccent: 'rgb(255 255 255 / 8%)',
+  sidebarAccentForeground: '#ffffff',
+  sidebarBorder: 'rgb(255 255 255 / 8%)',
+  sidebarRing: '#4c94ff',
   chart1: '#0052e5',
   chart2: '#0e1320',
   chart3: '#7aa7ff',
@@ -136,6 +142,8 @@ const dark: Palette = {
   warningForeground: '#1d1203',
   info: '#7aa7ff',
   infoForeground: '#0b0e14',
+  asphalt: '#1f2636',
+  asphaltLine: '#f3f5fa',
   sidebar: '#0f131c',
   sidebarForeground: '#f3f5fa',
   sidebarPrimary: '#4c94ff',
@@ -154,6 +162,11 @@ const dark: Palette = {
 export const theme = {
   light,
   dark,
+  /**
+   * What a first visit shows: 'light', 'dark', or 'system' to follow the
+   * phone. Visitors can still switch with the theme toggle.
+   */
+  defaultMode: 'light' as 'light' | 'dark' | 'system',
   /** Corner rounding; cards use about twice this, chips and buttons are round. */
   radius: '1rem'
 }

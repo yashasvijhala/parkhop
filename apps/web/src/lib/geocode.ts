@@ -45,21 +45,75 @@ function toPlace(feature: PhotonFeature): Place {
   return { label, detail, lat, lng }
 }
 
-/** Places matching `query`, nearest to `near` first when given. */
+/**
+ * Places matching `query`, as you type. Without `near`, results lean towards
+ * the country your time zone suggests, so "Ambamata, Udaipur" finds the one
+ * in India before a namesake elsewhere.
+ */
 export async function searchPlaces(
   query: string,
   near?: { lat: number; lng: number },
   signal?: AbortSignal
 ): Promise<Place[]> {
   const params = new URLSearchParams({ q: query, limit: '6', lang: 'en' })
-  if (near) {
-    params.set('lat', String(near.lat))
-    params.set('lon', String(near.lng))
+  const home = guessHome()
+  const bias = near ?? (home.zoom > 2 ? home : null)
+  if (bias) {
+    params.set('lat', String(bias.lat))
+    params.set('lon', String(bias.lng))
+    // A loose bias for a country, a tight one for a place on the map.
+    params.set('zoom', near ? '12' : String(Math.max(home.zoom, 5)))
+    params.set('location_bias_scale', near ? '0.3' : '0.5')
   }
   const response = await fetch(`${PHOTON}/api/?${params}`, { signal })
   if (!response.ok) return []
   const data = (await response.json()) as { features: PhotonFeature[] }
   return data.features.map(toPlace)
+}
+
+type NominatimResult = {
+  lat: string
+  lon: string
+  name?: string
+  display_name: string
+}
+
+/**
+ * A fuller address search through OpenStreetMap's Nominatim, for when the
+ * as-you-type results miss a street or colony. Its rules allow a search a
+ * person asks for, not one per keystroke, so it runs only on request.
+ */
+export async function searchAddresses(
+  query: string,
+  signal?: AbortSignal
+): Promise<Place[]> {
+  const params = new URLSearchParams({
+    q: query,
+    format: 'jsonv2',
+    limit: '6',
+    'accept-language': 'en'
+  })
+  const country = guessCountry()
+  if (country) params.set('countrycodes', country)
+  const response = await fetch(
+    `https://nominatim.openstreetmap.org/search?${params}`,
+    { signal }
+  )
+  if (!response.ok) return []
+  const data = (await response.json()) as NominatimResult[]
+  return data.map(result => {
+    const parts = result.display_name.split(', ')
+    const label = result.name || parts[0] || query
+    return {
+      label,
+      detail: parts
+        .filter(part => part !== label && !/^\d{5,6}$/.test(part))
+        .slice(0, 4)
+        .join(', '),
+      lat: Number(result.lat),
+      lng: Number(result.lon)
+    }
+  })
 }
 
 /** The address at a point, for a pin a host dropped. */
@@ -92,6 +146,17 @@ export async function placeAt(
       .filter(Boolean)
       .join(', ')
   }
+}
+
+/** Your likely country code from your time zone, to keep searches local. */
+function guessCountry() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+  if (zone === 'Asia/Kolkata' || zone === 'Asia/Calcutta') return 'in'
+  if (zone === 'Europe/London') return 'gb'
+  if (zone === 'Asia/Dubai') return 'ae'
+  if (zone === 'Asia/Singapore') return 'sg'
+  if (zone.startsWith('Australia/')) return 'au'
+  return null
 }
 
 /** A sensible first view before you search, guessed from your time zone. */

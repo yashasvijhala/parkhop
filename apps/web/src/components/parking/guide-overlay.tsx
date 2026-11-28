@@ -22,7 +22,7 @@ function useSize<T extends HTMLElement>() {
 }
 
 /** Chevrons every `gap` pixels along a polyline, each facing the way it runs. */
-function chevrons(points: [number, number][], gap: number) {
+export function chevrons(points: [number, number][], gap: number) {
   const marks: { x: number; y: number; angle: number }[] = []
   let carry = gap / 2
   for (let index = 1; index < points.length; index++) {

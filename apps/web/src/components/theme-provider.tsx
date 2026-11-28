@@ -5,7 +5,7 @@
  * Includes a hotkey component (D key) to toggle the theme.
  *
  * **Features:**
- * - System-aware default theme preference
+ * - Default mode from theme.ts (light unless changed)
  * - Light/dark/system theme options
  * - Keyboard shortcut (D key) for theme toggle
  * - No theme transitions on page load
@@ -17,6 +17,7 @@
 
 import { ThemeProvider as NextThemesProvider, useTheme } from 'next-themes'
 import { FC, useEffect } from 'react'
+import { theme } from '~/theme'
 
 /**
  * Determines if the target element is a text input field.
@@ -104,7 +105,7 @@ export const ThemeProvider: FC<{
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="system"
+      defaultTheme={theme.defaultMode}
       enableSystem
       disableTransitionOnChange
     >

@@ -52,6 +52,8 @@
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
   --color-signal-ink: var(--signal-ink);
+  --color-asphalt: var(--asphalt);
+  --color-asphalt-line: var(--asphalt-line);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
