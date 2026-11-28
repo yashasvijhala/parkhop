@@ -12,14 +12,15 @@ import {
 
 // ─── Spots ──────────────────────────────────────────────────────
 
-export const VEHICLE_TYPES = ['bike', 'car', 'suv', 'van'] as const
+export const VEHICLE_TYPES = ['bike', 'car', 'suv', 'van', 'large'] as const
 export type VehicleType = (typeof VEHICLE_TYPES)[number]
 
 export const VEHICLE_LABELS: Record<VehicleType, string> = {
   bike: 'Bike or Scooter',
   car: 'Car',
   suv: 'SUV',
-  van: 'Van'
+  van: 'Van',
+  large: 'Large Vehicle'
 }
 
 export const SPOT_TYPES = [
@@ -367,6 +368,27 @@ export function stayLabel(start: Date, end: Date, timeZone: string) {
   return sameDay
     ? `${day.format(start)}, ${clock(start)} to ${clock(end)}`
     : `${day.format(start)}, ${clock(start)} to ${day.format(end)}, ${clock(end)}`
+}
+
+/** "9:00 am" in a time zone. */
+export function timeLabel(date: Date, timeZone?: string) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hour: 'numeric',
+    minute: '2-digit'
+  })
+    .format(date)
+    .toLowerCase()
+}
+
+/** "Mon 7 Dec" in a time zone. */
+export function dayLabel(date: Date, timeZone?: string) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  }).format(date)
 }
 
 /** "Fri 6:30 pm" for a deadline, in the viewer's time unless a zone is given. */

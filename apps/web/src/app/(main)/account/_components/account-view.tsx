@@ -50,18 +50,20 @@ export function AccountView({
   ]
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex max-w-lg flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] md:pt-8">
       <header className="flex items-center gap-4">
-        <span className="bg-primary text-primary-foreground flex size-16 items-center justify-center rounded-full text-2xl font-black">
+        <span className="bg-primary text-primary-foreground flex size-16 items-center justify-center rounded-full text-2xl font-bold">
           {name[0]?.toUpperCase()}
         </span>
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-extrabold">{name}</h1>
+          <h1 className="truncate text-2xl font-semibold tracking-tight">
+            {name}
+          </h1>
           <p className="text-muted-foreground truncate text-sm">{email}</p>
         </div>
       </header>
 
-      <ul className="bg-card divide-y overflow-hidden rounded-3xl border">
+      <ul className="bg-card divide-y overflow-hidden rounded-[1.75rem]">
         {links.map(({ href, label, Icon }) => (
           <li key={href}>
             <Link
@@ -132,7 +134,7 @@ function RateDialog({
   })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-3xl">
+      <DialogContent className="rounded-[2rem]">
         <DialogTitle>How is the app working for you?</DialogTitle>
         <DialogDescription>
           Tell us what to fix or what you would add.
@@ -152,7 +154,7 @@ function RateDialog({
                 className={cn(
                   'size-8',
                   value <= rating
-                    ? 'fill-signal text-signal'
+                    ? 'fill-warning text-warning'
                     : 'text-muted-foreground/40'
                 )}
               />
@@ -169,7 +171,6 @@ function RateDialog({
         <Button
           disabled={!rating || !comment.trim() || send.isPending}
           onClick={() => send.mutate({ rating, comment })}
-          className="rounded-xl font-bold"
         >
           Send Feedback
         </Button>

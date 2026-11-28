@@ -2,15 +2,15 @@
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
 import {
+  dayLabel,
   durationLabel,
   formatMoney,
   momentLabel,
-  stayLabel,
+  timeLabel,
   VEHICLE_LABELS
 } from '@parkhop/core/parking'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft,
   CircleCheck,
   Clock,
   KeyRound,
@@ -29,7 +29,8 @@ import {
   reviewBookingAction
 } from '~/app/(main)/actions/bookings'
 import { ConfirmDialog } from '~/components/confirm-dialog'
-import { Plate } from '~/components/parking/plate'
+import { PageHeader } from '~/components/parking/kit'
+import { PassTicket } from '~/components/parking/pass-ticket'
 import { BookingStatusBadge } from '~/components/parking/status-badge'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
@@ -101,8 +102,10 @@ export function PassView({ bookingId }: { bookingId: string }) {
   if (!data) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <h1 className="text-2xl font-extrabold">Booking not found</h1>
-        <Button asChild className="mt-4 rounded-full">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Booking not found
+        </h1>
+        <Button asChild size="lg" className="mt-4">
           <Link href="/bookings">My Bookings</Link>
         </Button>
       </div>
@@ -124,133 +127,101 @@ export function PassView({ bookingId }: { bookingId: string }) {
   const apple = `https://maps.apple.com/?daddr=${spot.lat},${spot.lng}`
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-6">
-      <Link
-        href={data.role === 'driver' ? '/bookings' : '/host'}
-        className="text-muted-foreground flex items-center gap-1.5 text-sm font-semibold"
+    <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-10 md:pt-6">
+      <PageHeader
+        back={data.role === 'driver' ? '/bookings' : '/host'}
+        title={data.role === 'driver' ? 'Parking Pass' : 'Booking'}
+      />
+
+      {/* The pass: a ticket with the spot's sign on top. */}
+      <PassTicket
+        title={spot.title}
+        area={spot.area}
+        arrive={timeLabel(booking.startAt, spot.timeZone)}
+        leave={timeLabel(booking.endAt, spot.timeZone)}
+        day={dayLabel(booking.startAt, spot.timeZone)}
+        duration={durationLabel(
+          Math.round(
+            (booking.endAt.getTime() - booking.startAt.getTime()) / 60_000
+          )
+        )}
+        vehicle={VEHICLE_LABELS[booking.vehicle].split(' ')[0]!}
+        vehicleType={booking.vehicle}
+        plate={booking.plate}
+        reference={booking.id.slice(-6).toUpperCase()}
+        status={<BookingStatusBadge status={booking.status} ended={ended} />}
       >
-        <ArrowLeft className="size-4" />
-        {data.role === 'driver' ? 'My Bookings' : 'Host'}
-      </Link>
+        {booking.status === 'requested' ? (
+          <Notice icon={Clock}>
+            Waiting for the host to accept. They have until{' '}
+            {booking.expiresAt
+              ? momentLabel(booking.expiresAt)
+              : `${REQUEST_EXPIRY_HOURS} hours`}
+            . Your card is held, not charged.
+          </Notice>
+        ) : null}
+        {booking.status === 'awaiting_payment' ? (
+          <Notice icon={Clock}>
+            Payment is not finished. The spot is held for a few minutes.
+          </Notice>
+        ) : null}
 
-      {/* The pass: a parking permit with the bay's own blue sign. */}
-      <article className="bg-card overflow-hidden rounded-3xl border shadow-[0_20px_50px_-30px_rgb(20_22_27/0.5)]">
-        <div className="bg-primary text-primary-foreground flex items-center gap-4 p-5">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white text-4xl font-black text-[var(--primary)]">
-            P
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold opacity-80">{spot.area}</p>
-            <h1 className="text-xl leading-tight font-extrabold">
-              {spot.title}
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <BookingStatusBadge status={booking.status} ended={ended} />
-            <span className="text-muted-foreground text-xs font-semibold">
-              Booking {booking.id.slice(-6).toUpperCase()}
-            </span>
-          </div>
-
-          <div>
-            <p className="text-lg font-extrabold">
-              {stayLabel(booking.startAt, booking.endAt, spot.timeZone)}
-            </p>
-            <p className="text-muted-foreground text-sm">
-              {durationLabel(
-                Math.round(
-                  (booking.endAt.getTime() - booking.startAt.getTime()) / 60_000
-                )
-              )}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-dashed p-3">
-            <span className="text-sm font-semibold">
-              {VEHICLE_LABELS[booking.vehicle]}
-            </span>
-            <Plate plate={booking.plate} />
-          </div>
-
-          {booking.status === 'requested' ? (
-            <Notice icon={Clock}>
-              Waiting for the host to accept. They have until{' '}
-              {booking.expiresAt
-                ? momentLabel(booking.expiresAt)
-                : `${REQUEST_EXPIRY_HOURS} hours`}
-              . Your card is held, not charged.
-            </Notice>
-          ) : null}
-          {booking.status === 'awaiting_payment' ? (
-            <Notice icon={Clock}>
-              Payment is not finished. The spot is held for a few minutes.
-            </Notice>
-          ) : null}
-
-          {confirmed && spot.address ? (
-            <section className="flex flex-col gap-3">
+        {confirmed && spot.address ? (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+              <MapPin className="text-primary mt-0.5 size-5 shrink-0" />
+              <p className="font-semibold">{spot.address}</p>
+            </div>
+            {spot.accessInstructions ? (
               <div className="flex items-start gap-3">
-                <MapPin className="text-primary mt-0.5 size-5 shrink-0" />
-                <p className="font-semibold">{spot.address}</p>
+                <KeyRound className="text-primary mt-0.5 size-5 shrink-0" />
+                <p className="text-sm whitespace-pre-line">
+                  {spot.accessInstructions}
+                </p>
               </div>
-              {spot.accessInstructions ? (
-                <div className="flex items-start gap-3">
-                  <KeyRound className="text-primary mt-0.5 size-5 shrink-0" />
-                  <p className="text-sm whitespace-pre-line">
-                    {spot.accessInstructions}
-                  </p>
-                </div>
-              ) : null}
-              {!ended ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <Button asChild className="h-11 rounded-xl font-bold">
-                    <a href={directions} target="_blank" rel="noreferrer">
-                      <Navigation />
-                      Google Maps
-                    </a>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-xl font-bold"
-                  >
-                    <a href={apple} target="_blank" rel="noreferrer">
-                      Apple Maps
-                    </a>
-                  </Button>
-                </div>
-              ) : null}
-            </section>
-          ) : null}
+            ) : null}
+            {!ended ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button asChild size="lg">
+                  <a href={directions} target="_blank" rel="noreferrer">
+                    <Navigation />
+                    Google Maps
+                  </a>
+                </Button>
+                <Button asChild size="lg" variant="secondary">
+                  <a href={apple} target="_blank" rel="noreferrer">
+                    Apple Maps
+                  </a>
+                </Button>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
 
-          <dl className="flex flex-col gap-1 border-t pt-4 text-sm">
-            {data.role === 'driver' ? (
-              <>
-                <Row label="Parking" value={money(booking.subtotal)} />
-                {booking.driverFee ? (
-                  <Row label="Service fee" value={money(booking.driverFee)} />
-                ) : null}
-                <Row label="Total" value={money(booking.total)} strong />
-                {booking.refundedAmount ? (
-                  <Row label="Refunded" value={money(booking.refundedAmount)} />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <Row label="Driver paid" value={money(booking.total)} />
-                <Row
-                  label="Your earnings"
-                  value={money(booking.hostPayout)}
-                  strong
-                />
-              </>
-            )}
-          </dl>
-        </div>
-      </article>
+        <dl className="flex flex-col gap-1.5 border-t border-dashed pt-4 text-sm">
+          {data.role === 'driver' ? (
+            <>
+              <Row label="Parking" value={money(booking.subtotal)} />
+              {booking.driverFee ? (
+                <Row label="Service fee" value={money(booking.driverFee)} />
+              ) : null}
+              <Row label="Total" value={money(booking.total)} strong />
+              {booking.refundedAmount ? (
+                <Row label="Refunded" value={money(booking.refundedAmount)} />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Row label="Driver paid" value={money(booking.total)} />
+              <Row
+                label="Your earnings"
+                value={money(booking.hostPayout)}
+                strong
+              />
+            </>
+          )}
+        </dl>
+      </PassTicket>
 
       {data.reviewable ? (
         <ReviewForm bookingId={booking.id} onDone={() => void refetch()} />
@@ -258,7 +229,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
       {data.review ? (
         <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
           You rated this spot {data.review.rating}
-          <Star className="fill-signal text-signal size-4" />
+          <Star className="fill-warning text-warning size-4" />
         </p>
       ) : null}
 
@@ -267,7 +238,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
           <Button
             variant="ghost"
             onClick={() => setCancelOpen(true)}
-            className="text-destructive hover:text-destructive rounded-full"
+            className="text-destructive hover:text-destructive"
           >
             Cancel Booking
           </Button>
@@ -308,7 +279,7 @@ function Notice({
   children: React.ReactNode
 }) {
   return (
-    <p className="bg-signal/25 flex items-start gap-2 rounded-2xl p-3 text-sm font-semibold">
+    <p className="bg-accent text-accent-foreground flex items-start gap-2 rounded-2xl p-3 text-sm font-medium">
       <Icon className="mt-0.5 size-4 shrink-0" />
       <span>{children}</span>
     </p>
@@ -328,7 +299,7 @@ function Row({
     <div
       className={cn(
         'flex justify-between',
-        strong && 'text-base font-extrabold'
+        strong && 'text-base font-semibold'
       )}
     >
       <dt className={strong ? undefined : 'text-muted-foreground'}>{label}</dt>
@@ -356,8 +327,8 @@ function ReviewForm({
       toastActionError(error, 'The review was not saved. Try again.')
   })
   return (
-    <section className="bg-card flex flex-col gap-3 rounded-3xl border p-5">
-      <h2 className="flex items-center gap-2 font-extrabold">
+    <section className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-5">
+      <h2 className="flex items-center gap-2 font-semibold">
         <CircleCheck className="text-success size-5" />
         How was the spot?
       </h2>
@@ -376,7 +347,7 @@ function ReviewForm({
               className={cn(
                 'size-8 transition-colors',
                 value <= rating
-                  ? 'fill-signal text-signal'
+                  ? 'fill-warning text-warning'
                   : 'text-muted-foreground/40'
               )}
             />
@@ -388,12 +359,12 @@ function ReviewForm({
         onChange={event => setComment(event.target.value)}
         rows={2}
         placeholder="Easy to find? Safe? Tell other drivers."
-        className="focus-visible:ring-ring/40 rounded-xl border px-3 py-2 text-sm outline-none focus-visible:ring-3"
+        className="bg-secondary/70 focus-visible:ring-primary/25 rounded-2xl px-4 py-3 text-sm outline-none focus-visible:ring-4"
       />
       <Button
+        size="lg"
         disabled={!rating || review.isPending}
         onClick={() => review.mutate({ bookingId, rating, comment })}
-        className="rounded-xl font-bold"
       >
         Send Review
       </Button>

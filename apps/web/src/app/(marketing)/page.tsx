@@ -1,6 +1,9 @@
+import { SPOT_TYPE_LABELS, SPOT_TYPES } from '@parkhop/core/parking'
 import {
+  ArrowRight,
   BadgeCheck,
   CalendarClock,
+  Check,
   KeyRound,
   LockKeyhole,
   MapPin,
@@ -8,10 +11,13 @@ import {
   Star,
   Wallet
 } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { Plate } from '~/components/parking/plate'
+import { PassTicket } from '~/components/parking/pass-ticket'
+import { SpotPhoto } from '~/components/parking/spot-photo'
 import { Button } from '~/components/ui/button'
 import { siteConfig } from '~/lib/siteConfig'
+import { HeroCards } from './_components/hero-cards'
 import { EarningsEstimate } from './earnings-estimate'
 
 const DRIVER_STEPS = [
@@ -91,55 +97,152 @@ const FAQ = [
   }
 ]
 
+const PROMISES = [
+  'Pay in the app',
+  'Address unlocks when you book',
+  'Free cancellation'
+]
+
+const TYPE_BLURBS: Record<(typeof SPOT_TYPES)[number], string> = {
+  driveway: 'In front of a home, often gated',
+  garage: 'Indoors, behind a door',
+  covered: 'A carport that keeps off sun and rain',
+  open: 'An open bay on a private plot',
+  society: 'A resident slot in an apartment block',
+  basement: 'Underground, lit, and numbered'
+}
+
 export default function HomePage() {
   return (
     <>
-      <section className="container grid items-center gap-12 py-12 md:py-20 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex flex-col gap-6">
-          <p className="bg-secondary text-secondary-foreground w-fit rounded-full px-3 py-1 text-sm font-bold">
-            Parking at homes, by the hour
-          </p>
-          <h1 className="text-5xl leading-[0.95] font-black tracking-tight text-balance sm:text-6xl lg:text-7xl">
-            Park at a local&apos;s home.
-          </h1>
-          <p className="text-muted-foreground max-w-lg text-lg text-pretty">
-            {siteConfig.description} No circling the block, no meter, no ticket
-            on the windscreen.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              asChild
-              size="lg"
-              className="h-13 rounded-2xl px-7 text-base font-bold"
-            >
-              <Link href="/find">
-                <Search />
-                Find Parking
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="h-13 rounded-2xl px-7 text-base font-bold"
-            >
-              <Link href="/host">List Your Space</Link>
-            </Button>
+      <section className="container flex flex-col gap-6 pt-4 pb-16">
+        <div className="relative flex flex-col gap-8 lg:block">
+          {/* Wide screens: the headline sits in a notch cut from the photo. */}
+          <div className="bg-background relative z-10 flex flex-col gap-6 lg:absolute lg:top-0 lg:left-0 lg:max-w-[36rem] lg:rounded-br-[2.5rem] lg:pr-10 lg:pb-10">
+            <span
+              aria-hidden
+              className="absolute top-0 left-full hidden size-10 bg-[radial-gradient(circle_at_100%_100%,transparent_2.5rem,var(--background)_calc(2.5rem+0.5px))] lg:block"
+            />
+            <span
+              aria-hidden
+              className="absolute top-full left-0 hidden size-10 bg-[radial-gradient(circle_at_100%_100%,transparent_2.5rem,var(--background)_calc(2.5rem+0.5px))] lg:block"
+            />
+            <h1 className="text-[3.25rem] leading-[0.95] font-semibold tracking-[-0.035em] text-balance sm:text-7xl">
+              Park at a local&apos;s home.
+            </h1>
+            <p className="text-muted-foreground max-w-md text-lg text-pretty">
+              {siteConfig.description} No circling the block, no meter, no
+              ticket on the windscreen.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="xl" className="justify-between pr-2 pl-7">
+                <Link href="/find">
+                  Find Parking
+                  <span className="bg-primary-foreground text-primary ml-6 flex size-10 items-center justify-center rounded-full">
+                    <ArrowRight className="size-5" />
+                  </span>
+                </Link>
+              </Button>
+              <Button asChild size="xl" variant="outline">
+                <Link href="/host">List Your Space</Link>
+              </Button>
+            </div>
+            <ul className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {PROMISES.map(promise => (
+                <li key={promise} className="flex items-center gap-1.5">
+                  <Check className="text-primary size-4" />
+                  {promise}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="relative">
+            <div className="relative overflow-hidden rounded-[2.5rem]">
+              <Image
+                src="/images/hero-wide.jpg"
+                alt="A street of modern homes, one with a free driveway marked in blue"
+                width={2000}
+                height={1126}
+                priority
+                sizes="(min-width: 1280px) 1240px, 100vw"
+                className="aspect-[4/3.2] w-full object-cover object-[78%_center] lg:aspect-auto lg:h-[41rem] lg:object-center"
+              />
+              <span className="bg-card/95 absolute top-5 right-5 flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-sm font-semibold shadow-lg backdrop-blur lg:top-auto lg:right-auto lg:bottom-[34%] lg:left-[74%]">
+                <span className="bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-xs">
+                  ₹40/h
+                </span>
+                1 space free
+              </span>
+            </div>
+            {/* The pass a driver gets after booking, over the spot it opens. */}
+            <PassTicket
+              title="Covered driveway, No. 28"
+              area="Bandra West, Mumbai"
+              arrive="9:00 am"
+              leave="6:00 pm"
+              day="Mon 7 Dec"
+              duration="9 h"
+              vehicle="Car"
+              vehicleType="car"
+              plate="MH02AB1234"
+              reference="PH7Q2K"
+              total="₹300"
+              className="relative z-10 mx-4 -mt-24 sm:mx-auto sm:max-w-sm lg:absolute lg:top-8 lg:right-8 lg:m-0 lg:w-[22rem]"
+            />
           </div>
         </div>
-        <HeroScene />
+
+        <HeroCards />
       </section>
 
-      <section className="bg-card border-y">
-        <div className="container grid gap-12 py-16 md:grid-cols-2">
-          <Steps title="For drivers" steps={DRIVER_STEPS} />
-          <Steps title="For hosts" steps={HOST_STEPS} />
+      <section className="container flex flex-col gap-6 py-16">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-4xl font-semibold tracking-tight">
+            Every kind of space
+          </h2>
+          <p className="text-muted-foreground max-w-lg text-lg">
+            Hosts rent out the spot they are not using, for an hour, a day, or a
+            month.
+          </p>
         </div>
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+          {SPOT_TYPES.map(type => (
+            <li key={type}>
+              <Link
+                href="/find"
+                className="group bg-card flex flex-col gap-3 rounded-[1.75rem] p-2 pb-4"
+              >
+                <span className="overflow-hidden rounded-[1.35rem]">
+                  <SpotPhoto
+                    src={null}
+                    type={type}
+                    alt={SPOT_TYPE_LABELS[type]}
+                    className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.04]"
+                  />
+                </span>
+                <span className="flex flex-col gap-0.5 px-2">
+                  <span className="font-semibold">
+                    {SPOT_TYPE_LABELS[type]}
+                  </span>
+                  <span className="text-muted-foreground text-sm">
+                    {TYPE_BLURBS[type]}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="container grid gap-4 py-16 md:grid-cols-2">
+        <Steps title="For drivers" steps={DRIVER_STEPS} />
+        <Steps title="For hosts" steps={HOST_STEPS} />
       </section>
 
       <section className="container grid items-center gap-10 py-16 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <h2 className="text-4xl leading-tight font-black tracking-tight">
+          <h2 className="text-4xl leading-tight font-semibold tracking-tight">
             An empty driveway is money parked.
           </h2>
           <p className="text-muted-foreground max-w-md text-lg">
@@ -150,31 +253,35 @@ export default function HomePage() {
         <EarningsEstimate />
       </section>
 
-      <section className="container grid gap-4 pb-16 md:grid-cols-3">
+      <section className="container grid gap-4 py-16 md:grid-cols-3">
         {TRUST.map(({ Icon, title, body }) => (
           <div
             key={title}
-            className="bg-card flex flex-col gap-2 rounded-3xl border p-6"
+            className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-6"
           >
-            <Icon className="text-primary size-6" />
-            <h3 className="text-lg font-extrabold">{title}</h3>
+            <span className="bg-accent text-accent-foreground flex size-11 items-center justify-center rounded-full">
+              <Icon className="size-5" />
+            </span>
+            <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
             <p className="text-muted-foreground">{body}</p>
           </div>
         ))}
       </section>
 
-      <section className="container max-w-3xl pb-20">
-        <h2 className="mb-6 text-3xl font-black tracking-tight">Questions</h2>
-        <div className="bg-card divide-y rounded-3xl border">
+      <section className="container max-w-3xl pt-8 pb-24">
+        <h2 className="mb-6 text-4xl font-semibold tracking-tight">
+          Questions
+        </h2>
+        <div className="bg-card divide-y rounded-[1.75rem]">
           {FAQ.map(({ q, a }) => (
-            <details key={q} className="group px-5 py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
+            <details key={q} className="group px-6 py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                 {q}
-                <span className="text-primary text-xl transition-transform group-open:rotate-45">
+                <span className="bg-secondary text-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-lg transition-transform group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="text-muted-foreground mt-2">{a}</p>
+              <p className="text-muted-foreground mt-3">{a}</p>
             </details>
           ))}
         </div>
@@ -191,16 +298,16 @@ function Steps({
   steps: typeof DRIVER_STEPS
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <h2 className="text-3xl font-black tracking-tight">{title}</h2>
+    <div className="bg-card flex flex-col gap-6 rounded-[2rem] p-6 sm:p-8">
+      <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
       <ol className="flex flex-col gap-5">
         {steps.map(({ Icon, title: step, body }, index) => (
           <li key={step} className="flex gap-4">
-            <span className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-black">
+            <span className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full text-base font-semibold">
               {index + 1}
             </span>
             <div className="flex flex-col gap-1">
-              <h3 className="flex items-center gap-2 font-extrabold">
+              <h3 className="flex items-center gap-2 font-semibold tracking-tight">
                 <Icon className="text-primary size-4" />
                 {step}
               </h3>
@@ -209,55 +316,6 @@ function Steps({
           </li>
         ))}
       </ol>
-    </div>
-  )
-}
-
-/**
- * The product in one picture, drawn rather than screenshotted: a street
- * grid with price pins, and the pass a driver gets after booking.
- */
-function HeroScene() {
-  const pins = [
-    { left: '18%', top: '30%', label: '₹40' },
-    { left: '56%', top: '20%', label: '₹30' },
-    { left: '70%', top: '58%', label: '₹50', selected: true },
-    { left: '30%', top: '66%', label: '₹35' }
-  ]
-  return (
-    <div className="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden>
-      <div className="relative aspect-[5/4] overflow-hidden rounded-[2rem] border bg-[#eef0f4] shadow-[0_30px_80px_-40px_rgb(20_22_27/0.5)] dark:bg-[#1c1f26]">
-        {/* Streets */}
-        <div className="absolute inset-0 [background:linear-gradient(90deg,transparent_47%,#fff_47%,#fff_53%,transparent_53%),linear-gradient(0deg,transparent_37%,#fff_37%,#fff_43%,transparent_43%)] dark:opacity-10" />
-        <div className="absolute inset-0 opacity-80 [background:linear-gradient(90deg,transparent_14%,#fff_14%,#fff_17%,transparent_17%,transparent_80%,#fff_80%,#fff_83%,transparent_83%)] dark:opacity-10" />
-        <div className="absolute top-[12%] left-[62%] h-[16%] w-[22%] rounded-xl bg-[#d7efd9] dark:bg-[#1f3a26]" />
-        {pins.map(pin => (
-          <span
-            key={pin.label}
-            className="ph-pin absolute"
-            data-selected={pin.selected ? 'true' : 'false'}
-            style={{ left: pin.left, top: pin.top }}
-          >
-            {pin.label}
-          </span>
-        ))}
-        <span className="ph-me absolute top-[46%] left-[44%]" />
-      </div>
-      <div className="bg-card absolute -bottom-8 -left-2 w-64 overflow-hidden rounded-3xl border shadow-xl sm:-left-8">
-        <div className="bg-primary text-primary-foreground flex items-center gap-3 p-3">
-          <span className="text-primary flex size-10 items-center justify-center rounded-xl bg-white text-2xl font-black">
-            P
-          </span>
-          <div className="leading-tight">
-            <p className="text-xs font-semibold opacity-80">Bandra West</p>
-            <p className="font-extrabold">Covered driveway</p>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2 p-3 text-sm">
-          <span className="font-semibold">Today, 6 to 9 pm</span>
-          <Plate plate="MH02AB1234" className="text-[10px]" />
-        </div>
-      </div>
     </div>
   )
 }

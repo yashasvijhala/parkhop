@@ -5,25 +5,42 @@ import {
   durationLabel,
   formatMoney,
   normalisePlate,
-  stayLabel,
   VEHICLE_LABELS,
   type VehicleType
 } from '@parkhop/core/parking'
-import { CircleAlert, Lock, SlidersHorizontal } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronDown,
+  CircleAlert,
+  Clock,
+  CreditCard,
+  Lock,
+  Minus,
+  Plus
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { createBookingAction } from '~/app/(main)/actions/bookings'
+import { Panel } from '~/components/parking/kit'
+import { Plate } from '~/components/parking/plate'
+import { VehicleArt } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle
+} from '~/components/ui/sheet'
 import { useSession } from '~/lib/auth-client'
 import { cn } from '~/lib/cn'
 import { useSafeActionMutation } from '~/lib/safe-action-client'
-import { stayFrom } from '~/lib/stay-time'
+import { clockTime, dayName, stayFrom } from '~/lib/stay-time'
 import { toastActionError } from '~/lib/toast-message'
 import {
   type StayChoice,
-  StayPicker,
-  VEHICLE_ICONS
+  StayPicker
 } from '../../../find/_components/stay-picker'
 import type { SpotData } from './spot-view'
 
@@ -39,39 +56,348 @@ function remembered(): { plate: string; vehicle: VehicleType | null } {
   }
 }
 
-/**
- * Booking: the stay, your vehicle and plate, every fee spelled out, then
- * Stripe's checkout. Ask First spots hold the card until the host accepts.
- */
-export function BookPanel({
+/** Hours step by one; a stay is at least an hour from the stepper. */
+const STEP_MINUTES = 60
+
+export type BookingDraft = ReturnType<typeof useBookingDraft>
+
+/** What you are booking: the stay comes from the address bar, the rest from you. */
+export function useBookingDraft({
   data,
   start,
   minutes,
-  vehicle: searchedVehicle,
+  searchedVehicle,
   onStayChange
 }: {
   data: SpotData
   start: Date
   minutes: number
-  vehicle: VehicleType | null
+  searchedVehicle: VehicleType | null
   onStayChange: (choice: StayChoice) => void
 }) {
-  const { spot, stay, policy } = data
-  const session = useSession()
-  const pathname = usePathname()
+  const { spot } = data
   const params = useSearchParams()
-  const [pickerOpen, setPickerOpen] = useState(false)
   const [saved] = useState(remembered)
   const fits = (choice: VehicleType | null) =>
     choice && spot.vehicles.includes(choice) ? choice : null
   const [vehicle, setVehicle] = useState<VehicleType>(
-    fits(searchedVehicle) ?? fits(saved.vehicle) ?? spot.vehicles[0]!
+    fits(searchedVehicle) ??
+      fits(saved.vehicle) ??
+      fits('car') ??
+      spot.vehicles[0]!
   )
   const [plate, setPlate] = useState(saved.plate)
   const [note, setNote] = useState('')
+  const chosenStart = params.get('at') ? start : null
+  const maxMinutes = data.policy.maxBookingDays * 1440
+  return {
+    data,
+    start,
+    /** Null while the stay starts "now". */
+    chosenStart,
+    end: stayFrom(start, minutes).end,
+    minutes,
+    vehicle,
+    setVehicle,
+    plate,
+    setPlate,
+    note,
+    setNote,
+    plateReady: normalisePlate(plate).length >= 2,
+    blocked: !data.stay?.available,
+    setStay: (choice: Partial<StayChoice>) =>
+      onStayChange({
+        start: chosenStart,
+        minutes,
+        vehicle,
+        ...choice
+      }),
+    canShorten: minutes > STEP_MINUTES,
+    canLengthen: minutes + STEP_MINUTES <= maxMinutes,
+    step: (direction: 1 | -1) =>
+      onStayChange({
+        start: chosenStart,
+        vehicle,
+        minutes: Math.min(
+          maxMinutes,
+          Math.max(
+            STEP_MINUTES,
+            Math.round(minutes / STEP_MINUTES) * STEP_MINUTES +
+              direction * STEP_MINUTES
+          )
+        )
+      })
+  }
+}
+
+/** One row of the booking form: label on the left, value or control on the right. */
+function Row({
+  label,
+  icon: Icon,
+  onClick,
+  children
+}: {
+  label: string
+  icon: typeof Clock
+  onClick?: () => void
+  children: React.ReactNode
+}) {
+  const body = (
+    <>
+      <span className="flex items-center gap-2.5 text-sm font-medium">
+        <Icon className="text-muted-foreground size-4.5" />
+        {label}
+      </span>
+      <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+        {children}
+      </span>
+    </>
+  )
+  const style =
+    'bg-secondary/70 flex min-h-13 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left'
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(style, 'hover:bg-secondary')}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={style}>{body}</div>
+  )
+}
+
+/** Date, start, length, vehicle, and plate: the whole booking in one panel. */
+export function BookForm({
+  draft,
+  className
+}: {
+  draft: BookingDraft
+  className?: string
+}) {
+  const { data, start, minutes, vehicle, plate } = draft
+  const { spot, stay } = data
+  const [pickerOpen, setPickerOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
-  const { end } = stayFrom(start, minutes)
+
+  return (
+    <Panel className={cn('flex flex-col gap-2 p-3', className)}>
+      <div className="flex items-center justify-between px-1 pt-1 pb-2">
+        <h2 className="text-lg font-semibold tracking-tight">Your Stay</h2>
+        <span className="text-muted-foreground text-xs">
+          Times are local to the spot
+        </span>
+      </div>
+      <Row label="Date" icon={CalendarDays} onClick={() => setPickerOpen(true)}>
+        {dayName(start)}
+        <ChevronDown className="text-muted-foreground size-4" />
+      </Row>
+      <Row label="Arrive" icon={Clock} onClick={() => setPickerOpen(true)}>
+        {clockTime(start)}
+        <ChevronDown className="text-muted-foreground size-4" />
+      </Row>
+      <Row label="Hours" icon={Clock}>
+        <button
+          type="button"
+          aria-label="Shorter"
+          disabled={!draft.canShorten}
+          onClick={() => draft.step(-1)}
+          className="bg-card text-foreground ring-border flex size-8 items-center justify-center rounded-full ring-1 disabled:opacity-40"
+        >
+          <Minus className="size-4" />
+        </button>
+        <span className="min-w-14 text-center tabular-nums">
+          {durationLabel(minutes)}
+        </span>
+        <button
+          type="button"
+          aria-label="Longer"
+          disabled={!draft.canLengthen}
+          onClick={() => draft.step(1)}
+          className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full disabled:opacity-40"
+        >
+          <Plus className="size-4" />
+        </button>
+      </Row>
+
+      <fieldset className="mt-2 flex flex-col gap-2 px-1">
+        <legend className="mb-2 text-sm font-semibold">Vehicle</legend>
+        <div className="grid grid-cols-5 gap-2">
+          {spot.vehicles.map(option => {
+            const on = vehicle === option
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={on}
+                onClick={() => draft.setVehicle(option)}
+                className={cn(
+                  'flex h-22 flex-col items-center justify-center gap-2 rounded-[1.25rem] text-xs font-semibold transition-colors',
+                  on
+                    ? 'bg-accent ring-primary text-foreground ring-2'
+                    : 'bg-secondary/70 hover:bg-secondary'
+                )}
+              >
+                <VehicleArt vehicle={option} length={46} sideways />
+                {VEHICLE_LABELS[option].split(' ')[0]}
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <label className="mt-2 flex flex-col gap-2 px-1">
+        <span className="text-sm font-semibold">Number plate</span>
+        <input
+          value={plate}
+          onChange={event => draft.setPlate(event.target.value.toUpperCase())}
+          maxLength={MAX_PLATE_LENGTH + 4}
+          autoCapitalize="characters"
+          autoComplete="off"
+          placeholder="MH 02 AB 1234"
+          className="bg-card border-foreground focus-visible:ring-primary/25 placeholder:text-muted-foreground/50 h-13 rounded-2xl border-2 px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
+        />
+        <span className="text-muted-foreground text-xs">
+          The host sees it, so they know your vehicle belongs there.
+        </span>
+      </label>
+
+      <div className="px-1 pt-1 pb-1">
+        {noteOpen ? (
+          <textarea
+            value={draft.note}
+            onChange={event => draft.setNote(event.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder="Anything the host should know, such as when you arrive."
+            className="bg-secondary/70 focus-visible:ring-primary/25 w-full rounded-2xl px-4 py-3 text-sm outline-none focus-visible:ring-4"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNoteOpen(true)}
+            className="text-primary text-sm font-semibold"
+          >
+            Add a note for the host
+          </button>
+        )}
+      </div>
+
+      {draft.blocked ? (
+        <p className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-2xl p-3 text-sm font-medium">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          {stay?.reason === 'closed'
+            ? "The spot isn't open for all of that time. Pick another time."
+            : 'Someone has booked it for that time. Pick another time or spot.'}
+        </p>
+      ) : null}
+
+      <StayPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        value={{
+          start: draft.chosenStart,
+          minutes,
+          vehicle
+        }}
+        onChange={choice => {
+          if (choice.vehicle && spot.vehicles.includes(choice.vehicle)) {
+            draft.setVehicle(choice.vehicle)
+          }
+          draft.setStay(choice)
+        }}
+      />
+    </Panel>
+  )
+}
+
+/** The total and the main button, for the phone's bottom bar or the side panel. */
+export function BookBar({
+  draft,
+  onContinue,
+  className
+}: {
+  draft: BookingDraft
+  onContinue: () => void
+  className?: string
+}) {
+  const { data, minutes } = draft
+  const { spot, stay } = data
+  const session = useSession()
+  const pathname = usePathname()
+  const params = useSearchParams()
+
+  return (
+    <div className={cn('flex items-center gap-4', className)}>
+      <div className="flex min-w-0 flex-col leading-tight">
+        <span className="text-2xl font-semibold tracking-tight tabular-nums">
+          {formatMoney(stay?.total ?? spot.hourlyPrice, spot.currency)}
+        </span>
+        <span className="text-muted-foreground truncate text-xs">
+          {stay ? `for ${durationLabel(minutes)}, fees included` : 'per hour'}
+        </span>
+      </div>
+      {session.data ? (
+        <Button
+          size="xl"
+          onClick={onContinue}
+          disabled={
+            draft.blocked || data.isHost || !data.paymentsReady || !stay
+          }
+          className="ml-auto min-w-40 flex-1 justify-between pr-2 pl-6 sm:flex-none"
+        >
+          Continue
+          <span className="bg-primary-foreground text-primary flex size-10 items-center justify-center rounded-full">
+            <ArrowRight className="size-5" />
+          </span>
+        </Button>
+      ) : (
+        <Button asChild size="xl" className="ml-auto flex-1 sm:flex-none">
+          <Link
+            href={`/login?callbackUrl=${encodeURIComponent(`${pathname}?${params}`)}`}
+          >
+            Log In to Book
+          </Link>
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Why the button above is off, or what happens next. */
+export function BookHint({ draft }: { draft: BookingDraft }) {
+  const { data } = draft
+  return (
+    <p className="text-muted-foreground text-center text-xs leading-relaxed">
+      {data.isHost
+        ? 'This is your spot. Drivers book it from here.'
+        : !data.paymentsReady
+          ? 'Booking opens once payments are switched on.'
+          : data.spot.bookingMode === 'request'
+            ? `The host answers within ${REQUEST_EXPIRY_HOURS} hours. Your card is held, not charged, until they accept.`
+            : `Free cancellation up to ${data.policy.freeCancellationHours} hours before you arrive.`}
+    </p>
+  )
+}
+
+/**
+ * The last look before paying: when, which vehicle, every fee, and how you
+ * pay. Ask First spots hold the card until the host accepts.
+ */
+export function ConfirmSheet({
+  draft,
+  open,
+  onOpenChange
+}: {
+  draft: BookingDraft
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { data, start, end, vehicle, plate, note } = draft
+  const { spot, stay } = data
   const money = (amount: number) => formatMoney(amount, spot.currency)
+  const request = spot.bookingMode === 'request'
 
   const book = useSafeActionMutation(createBookingAction, {
     onSuccess: result => {
@@ -84,198 +410,143 @@ export function BookPanel({
       toastActionError(error, 'The booking did not start. Try again.')
   })
 
-  const request = spot.bookingMode === 'request'
-  const blocked = !stay?.available
-  const plateReady = normalisePlate(plate).length >= 2
-
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-2xl font-extrabold tabular-nums">
-            {money(spot.hourlyPrice)}
-            <span className="text-muted-foreground text-base font-semibold">
-              {' '}
-              / hour
-            </span>
-          </p>
-          {spot.dailyPrice ? (
-            <p className="text-muted-foreground text-sm">
-              {money(spot.dailyPrice)} for a whole day
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={() => setPickerOpen(true)}
-        className="hover:bg-muted flex items-center gap-3 rounded-2xl border p-3 text-left"
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="mx-auto max-h-[92dvh] max-w-lg gap-0 overflow-y-auto rounded-t-[2rem] p-0 sm:bottom-4 sm:rounded-[2rem]"
       >
-        <SlidersHorizontal className="text-primary size-5 shrink-0" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-bold">
-            {stayLabel(start, end, spot.timeZone)}
-          </span>
-          <span className="text-muted-foreground text-sm">
-            {durationLabel(minutes)}
-          </span>
-        </span>
-        <span className="text-primary text-sm font-bold">Change</span>
-      </button>
-
-      {blocked ? (
-        <p className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-2xl p-3 text-sm font-semibold">
-          <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          {stay?.reason === 'closed'
-            ? "The spot isn't open for all of that time. Choose another time."
-            : 'Someone has booked it for that time. Choose another time or spot.'}
-        </p>
-      ) : null}
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-bold">Your vehicle</legend>
-        <div className="grid grid-cols-4 gap-2">
-          {spot.vehicles.map(option => {
-            const Icon = VEHICLE_ICONS[option]
-            return (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={vehicle === option}
-                onClick={() => setVehicle(option)}
-                className={cn(
-                  'flex h-15 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold',
-                  vehicle === option
-                    ? 'border-primary bg-secondary text-secondary-foreground'
-                    : 'hover:bg-muted'
-                )}
-              >
-                <Icon className="size-5" />
-                {VEHICLE_LABELS[option].split(' ')[0]}
-              </button>
-            )
-          })}
-        </div>
-        <label className="mt-1 flex flex-col gap-1.5">
-          <span className="text-sm font-bold">Number plate</span>
-          <input
-            value={plate}
-            onChange={event => setPlate(event.target.value.toUpperCase())}
-            maxLength={MAX_PLATE_LENGTH + 4}
-            autoCapitalize="characters"
-            autoComplete="off"
-            placeholder="MH 02 AB 1234"
-            className="focus-visible:ring-ring/40 h-12 rounded-xl border-2 border-[#14161b] bg-white px-3 text-center font-mono text-lg font-bold tracking-[0.15em] text-[#14161b] uppercase outline-none placeholder:font-normal placeholder:text-[#14161b]/30 focus-visible:ring-3"
-          />
-          <span className="text-muted-foreground text-xs">
-            The host sees it so they know your vehicle is meant to be there.
-          </span>
-        </label>
-        {noteOpen ? (
-          <textarea
-            value={note}
-            onChange={event => setNote(event.target.value)}
-            rows={2}
-            maxLength={500}
-            placeholder="Anything the host should know, such as when you arrive."
-            className="focus-visible:ring-ring/40 rounded-xl border px-3 py-2 text-sm outline-none focus-visible:ring-3"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setNoteOpen(true)}
-            className="text-primary self-start text-sm font-bold"
-          >
-            Add a note for the host
-          </button>
-        )}
-      </fieldset>
-
-      {stay ? (
-        <dl className="flex flex-col gap-1.5 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">
-              Parking, {durationLabel(stay.minutes)}
-            </dt>
-            <dd className="font-semibold tabular-nums">
-              {money(stay.subtotal)}
-            </dd>
+        <div className="flex flex-col gap-5 p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+          <div className="pr-10">
+            <SheetTitle className="text-2xl font-semibold tracking-tight">
+              {request ? 'Confirm Request' : 'Confirm Booking'}
+            </SheetTitle>
+            <SheetDescription className="truncate">
+              {spot.title}
+            </SheetDescription>
           </div>
-          {stay.driverFee ? (
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">Service fee</dt>
-              <dd className="font-semibold tabular-nums">
-                {money(stay.driverFee)}
-              </dd>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Box
+              label="Arrive"
+              value={clockTime(start)}
+              detail={dayName(start)}
+            />
+            <Box label="Leave" value={clockTime(end)} detail={dayName(end)} />
+            <Box
+              label="Vehicle"
+              value={VEHICLE_LABELS[vehicle].split(' ')[0]!}
+              detail={durationLabel(draft.minutes)}
+            />
+            <div className="ring-border flex flex-col items-center justify-center gap-2 rounded-3xl p-4 ring-1 ring-inset">
+              <span className="text-muted-foreground text-xs">Plate</span>
+              {draft.plateReady ? (
+                <Plate plate={plate} />
+              ) : (
+                <span className="text-destructive text-sm font-semibold">
+                  Missing
+                </span>
+              )}
             </div>
-          ) : null}
-          <div className="mt-1 flex justify-between border-t pt-2 text-base">
-            <dt className="font-extrabold">Total</dt>
-            <dd className="font-extrabold tabular-nums">{money(stay.total)}</dd>
           </div>
-        </dl>
-      ) : null}
 
-      {session.data ? (
-        <Button
-          size="lg"
-          disabled={
-            blocked ||
-            !plateReady ||
-            book.isPending ||
-            data.isHost ||
-            !data.paymentsReady
-          }
-          onClick={() =>
-            book.mutate({ spotId: spot.id, vehicle, plate, note, start, end })
-          }
-          className="h-13 rounded-2xl text-base font-bold"
-        >
-          <Lock />
-          {book.isPending
-            ? 'Opening Payment…'
-            : request
-              ? `Request to Book, ${stay ? money(stay.total) : ''}`
-              : `Pay ${stay ? money(stay.total) : ''}`}
-        </Button>
-      ) : (
-        <Button
-          asChild
-          size="lg"
-          className="h-13 rounded-2xl text-base font-bold"
-        >
-          <Link
-            href={`/login?callbackUrl=${encodeURIComponent(`${pathname}?${params}`)}`}
-          >
-            Log In to Book
-          </Link>
-        </Button>
-      )}
+          <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-4">
+            <span className="bg-card flex size-10 shrink-0 items-center justify-center rounded-full">
+              <CreditCard className="size-5" />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-semibold">
+                Card, Apple Pay, or Google Pay
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {request
+                  ? 'Held now, charged only if the host accepts'
+                  : 'Paid securely through Stripe'}
+              </span>
+            </span>
+            <Lock className="text-muted-foreground ml-auto size-4 shrink-0" />
+          </div>
 
-      <p className="text-muted-foreground text-center text-xs leading-relaxed">
-        {data.isHost
-          ? 'This is your spot. Drivers book it from here.'
-          : !data.paymentsReady
-            ? 'Booking opens once payments are switched on.'
-            : request
-              ? `The host answers within ${REQUEST_EXPIRY_HOURS} hours. Your card is held, not charged, until they accept.`
-              : !plateReady
-                ? 'Enter your number plate to continue.'
-                : `Free cancellation up to ${policy.freeCancellationHours} hours before you arrive.`}
-      </p>
+          {stay ? (
+            <dl className="flex flex-col gap-2 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">
+                  Parking, {durationLabel(stay.minutes)}
+                </dt>
+                <dd className="font-medium tabular-nums">
+                  {money(stay.subtotal)}
+                </dd>
+              </div>
+              {stay.driverFee ? (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Service fee</dt>
+                  <dd className="font-medium tabular-nums">
+                    {money(stay.driverFee)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
 
-      <StayPicker
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        value={{ start: params.get('at') ? start : null, minutes, vehicle }}
-        onChange={choice => {
-          if (choice.vehicle && spot.vehicles.includes(choice.vehicle)) {
-            setVehicle(choice.vehicle)
-          }
-          onStayChange(choice)
-        }}
-      />
+          <div className="flex items-center gap-4 border-t pt-4">
+            <div className="flex flex-col leading-tight">
+              <span className="text-3xl font-semibold tracking-tight tabular-nums">
+                {stay ? money(stay.total) : ''}
+              </span>
+              <span className="text-muted-foreground text-xs">total</span>
+            </div>
+            <Button
+              size="xl"
+              className="ml-auto flex-1"
+              disabled={!draft.plateReady || draft.blocked || book.isPending}
+              onClick={() =>
+                book.mutate({
+                  spotId: spot.id,
+                  vehicle,
+                  plate,
+                  note,
+                  start,
+                  end
+                })
+              }
+            >
+              <Lock />
+              {book.isPending
+                ? 'Opening Payment…'
+                : request
+                  ? 'Request and Pay'
+                  : 'Confirm and Pay'}
+            </Button>
+          </div>
+          {!draft.plateReady ? (
+            <p className="text-destructive -mt-2 text-center text-xs">
+              Close this and enter your number plate first.
+            </p>
+          ) : (
+            <BookHint draft={draft} />
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function Box({
+  label,
+  value,
+  detail
+}: {
+  label: string
+  value: string
+  detail: string
+}) {
+  return (
+    <div className="ring-border flex flex-col items-center gap-0.5 rounded-3xl p-4 text-center ring-1 ring-inset">
+      <span className="text-muted-foreground text-xs">{label}</span>
+      <span className="text-xl font-semibold tracking-tight tabular-nums">
+        {value}
+      </span>
+      <span className="text-muted-foreground text-xs">{detail}</span>
     </div>
   )
 }

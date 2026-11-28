@@ -108,6 +108,7 @@ export const searchSpotsAction = actionClient
           minutes,
           spots: free.map(({ spot, km }) => ({
             id: spot.id,
+            freeSpaces: spot.spaces - (taken.get(spot.id) ?? 0),
             title: spot.title,
             area: spot.area,
             type: spot.type,

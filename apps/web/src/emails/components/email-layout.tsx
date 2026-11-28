@@ -17,8 +17,11 @@ import {
   Text
 } from 'react-email'
 
-/** Brand color. Email clients strip CSS variables, so it is a literal here. */
-const BRAND = '#2B5BE3'
+import { theme } from '~/theme'
+
+/** Email clients strip CSS variables, so emails read the theme's values. */
+const BRAND = theme.light.primary
+const ON_BRAND = theme.light.primaryForeground
 
 interface EmailLayoutProps {
   /** Text email clients show in the inbox before the email is opened. */
@@ -39,7 +42,9 @@ export default function EmailLayout({
       <Tailwind
         config={{
           presets: [pixelBasedPreset],
-          theme: { extend: { colors: { brand: BRAND } } }
+          theme: {
+            extend: { colors: { brand: BRAND, 'on-brand': ON_BRAND } }
+          }
         }}
       >
         <Body className="bg-gray-100 font-sans">
@@ -47,7 +52,7 @@ export default function EmailLayout({
             <Section
               className="rounded-t-lg bg-white px-8 py-5"
               style={{
-                borderTop: `4px solid ${BRAND}`,
+                borderTop: `6px solid ${BRAND}`,
                 borderBottom: '1px solid #E5E7EB'
               }}
             >

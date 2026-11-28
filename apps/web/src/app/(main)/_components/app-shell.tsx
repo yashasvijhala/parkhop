@@ -9,7 +9,7 @@ import { UserMenu } from '~/components/user-menu'
 import { cn } from '~/lib/cn'
 
 const TABS = [
-  { href: '/find', label: 'Find', wide: 'Find Parking', Icon: Search },
+  { href: '/find', label: 'Explore', wide: 'Find Parking', Icon: Search },
   { href: '/bookings', label: 'Bookings', wide: 'My Bookings', Icon: Ticket },
   { href: '/host', label: 'Host', wide: 'Host a Spot', Icon: House },
   { href: '/account', label: 'Account', wide: 'Account', Icon: UserRound }
@@ -25,9 +25,21 @@ function tabHref(href: string, signedIn: boolean) {
 }
 
 /**
- * The app frame. Phones get a tab bar at the bottom, within thumb reach;
- * wider screens get the same tabs in the top bar. The map page runs edge
- * to edge, so it has no top bar on phones.
+ * Screens that carry their own bottom bar (a Book button, a wizard's
+ * Continue) hide the tab bar so the two never stack.
+ */
+function hidesTabs(pathname: string) {
+  return (
+    pathname.startsWith('/spots/') ||
+    pathname.startsWith('/host/spots/') ||
+    /^\/bookings\/[^/]+$/.test(pathname)
+  )
+}
+
+/**
+ * The app frame. Phones get a floating tab bar at the bottom, in thumb
+ * reach, and each screen draws its own header. Wider screens get a top bar
+ * with the same tabs.
  */
 export function AppShell({
   user,
@@ -41,32 +53,27 @@ export function AppShell({
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const onMap = pathname === '/find'
   const active = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`)
+  const tabs = !hidesTabs(pathname)
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header
-        className={cn(
-          'bg-background/85 sticky top-0 z-40 border-b backdrop-blur-md',
-          onMap && 'max-md:hidden'
-        )}
-      >
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+      <header className="bg-background/80 sticky top-0 z-40 hidden backdrop-blur-xl md:block">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
           <Link href="/" aria-label="Parkhop home">
-            <Logo size={30} priority className="text-lg" />
+            <Logo size={32} priority className="text-lg" />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Main" className="flex items-center gap-1">
             {TABS.slice(0, 3).map(({ href, wide }) => (
               <Link
                 key={href}
                 href={tabHref(href, !!user)}
                 aria-current={active(href) ? 'page' : undefined}
                 className={cn(
-                  'rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                  'rounded-full px-4 py-2 text-sm font-medium transition-colors',
                   active(href)
-                    ? 'bg-secondary text-secondary-foreground'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -82,7 +89,7 @@ export function AppShell({
                 wrapperClassName="flex items-center gap-1"
               />
             ) : (
-              <Button asChild size="sm" className="rounded-full px-4">
+              <Button asChild>
                 <Link
                   href={`/login?callbackUrl=${encodeURIComponent(pathname)}`}
                 >
@@ -97,45 +104,43 @@ export function AppShell({
       <main
         className={cn(
           'flex-1',
-          // Room for the tab bar and the phone's home indicator.
-          !onMap && 'pb-[calc(env(safe-area-inset-bottom)+5rem)] md:pb-10'
+          // Room for the floating tab bar and the phone's home indicator.
+          tabs && 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-12'
         )}
       >
         {children}
       </main>
 
-      <nav
-        aria-label="Tabs"
-        className="bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
-      >
-        <ul className="grid grid-cols-4">
-          {TABS.map(({ href, label, Icon }) => (
-            <li key={href}>
-              <Link
-                href={tabHref(href, !!user)}
-                aria-current={active(href) ? 'page' : undefined}
-                className={cn(
-                  'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold',
-                  active(href) ? 'text-primary' : 'text-muted-foreground'
-                )}
-              >
-                <span
-                  className={cn(
-                    'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                    active(href) && 'bg-secondary'
-                  )}
-                >
-                  <Icon
-                    className="size-5"
-                    strokeWidth={active(href) ? 2.4 : 2}
-                  />
-                </span>
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {tabs ? (
+        <nav
+          aria-label="Tabs"
+          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center md:hidden"
+        >
+          <ul className="bg-card flex items-center gap-1.5 rounded-full p-1.5 shadow-[0_12px_40px_-12px_rgb(14_19_32/0.35)] ring-1 ring-black/5">
+            {TABS.map(({ href, label, Icon }) => {
+              const on = active(href)
+              return (
+                <li key={href}>
+                  <Link
+                    href={tabHref(href, !!user)}
+                    aria-current={on ? 'page' : undefined}
+                    aria-label={label}
+                    className={cn(
+                      'flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
+                      on
+                        ? 'bg-primary text-primary-foreground px-5'
+                        : 'bg-secondary/70 text-foreground/70 w-12'
+                    )}
+                  >
+                    <Icon className="size-5" strokeWidth={on ? 2.3 : 2} />
+                    {on ? label : null}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      ) : null}
     </div>
   )
 }

@@ -15,7 +15,8 @@ import { Toaster } from '~/components/ui/sonner'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { env } from '~/env'
 import { siteConfig } from '~/lib/siteConfig'
-import { overpass, overpassMono } from './fonts'
+import { theme, themeCss } from '~/theme'
+import { geistMono, inter } from './fonts'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -43,11 +44,14 @@ export const metadata: Metadata = {
   }
 }
 
-/** Browser chrome colors, matching `--background` in globals.css. */
+/** Browser chrome colors, matching the page background. */
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f5f8' },
-    { media: '(prefers-color-scheme: dark)', color: '#14161b' }
+    {
+      media: '(prefers-color-scheme: light)',
+      color: theme.light.background
+    },
+    { media: '(prefers-color-scheme: dark)', color: theme.dark.background }
   ],
   viewportFit: 'cover'
 }
@@ -61,8 +65,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${overpass.variable} ${overpassMono.variable}`}
+      className={`${inter.variable} ${geistMono.variable}`}
     >
+      <head>
+        {/* Every colour comes from src/theme.ts. */}
+        <style dangerouslySetInnerHTML={{ __html: themeCss() }} />
+      </head>
       <body>
         <ReactQueryProvider>
           <ThemeProvider>

@@ -5,6 +5,7 @@ import { Ticket } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { getMyBookingsAction } from '~/app/(main)/actions/bookings'
+import { PageHeader } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { BookingStatusBadge } from '~/components/parking/status-badge'
@@ -29,11 +30,11 @@ export function BookingsList() {
   const shown = tab === 'upcoming' ? upcoming : past
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
-      <h1 className="text-3xl font-extrabold">My Bookings</h1>
+    <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-6">
+      <PageHeader title="My Bookings" />
       <div
         role="tablist"
-        className="bg-muted grid grid-cols-2 rounded-full p-1"
+        className="bg-card grid grid-cols-2 rounded-full p-1.5"
       >
         {(['upcoming', 'past'] as const).map(value => (
           <button
@@ -43,8 +44,10 @@ export function BookingsList() {
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              'h-10 rounded-full text-sm font-bold capitalize transition-colors',
-              tab === value ? 'bg-card shadow-sm' : 'text-muted-foreground'
+              'h-11 rounded-full text-sm font-semibold capitalize transition-colors',
+              tab === value
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             {value}{' '}
@@ -57,8 +60,8 @@ export function BookingsList() {
 
       {isLoading ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-28 rounded-3xl" />
-          <Skeleton className="h-28 rounded-3xl" />
+          <Skeleton className="h-28 rounded-[1.75rem]" />
+          <Skeleton className="h-28 rounded-[1.75rem]" />
         </div>
       ) : shown.length ? (
         <ul className="flex flex-col gap-3">
@@ -66,26 +69,28 @@ export function BookingsList() {
             <li key={booking.id}>
               <Link
                 href={`/bookings/${booking.id}`}
-                className="bg-card flex gap-3 rounded-3xl border p-3 transition-shadow hover:shadow-md"
+                className="bg-card flex gap-3 rounded-[1.75rem] p-2.5 transition-shadow hover:shadow-md"
               >
                 <SpotPhoto
                   src={booking.photo}
                   type={booking.type}
                   alt={booking.title}
-                  className="size-20 shrink-0 rounded-2xl"
+                  className="size-24 shrink-0 rounded-[1.25rem]"
                 />
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-1 py-1 pr-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <BookingStatusBadge
                       status={booking.status}
                       ended={booking.endAt.getTime() < now}
                     />
-                    <span className="font-bold tabular-nums">
+                    <span className="font-semibold tabular-nums">
                       {formatMoney(booking.total, booking.currency)}
                     </span>
                   </div>
-                  <h2 className="line-clamp-1 font-bold">{booking.title}</h2>
-                  <p className="text-muted-foreground text-sm">
+                  <h2 className="line-clamp-1 font-semibold">
+                    {booking.title}
+                  </h2>
+                  <p className="text-muted-foreground text-xs">
                     {stayLabel(
                       booking.startAt,
                       booking.endAt,
@@ -102,18 +107,18 @@ export function BookingsList() {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed px-6 py-14 text-center">
-          <span className="bg-secondary text-primary flex size-14 items-center justify-center rounded-2xl">
+        <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] px-6 py-14 text-center">
+          <span className="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-full">
             <Ticket className="size-7" />
           </span>
-          <p className="text-lg font-extrabold">
+          <p className="text-lg font-semibold">
             {tab === 'upcoming' ? 'Nothing booked yet' : 'No past stays'}
           </p>
           <p className="text-muted-foreground max-w-xs text-sm">
             Book a spot and your pass, with the address and how to get in, shows
             up here.
           </p>
-          <Button asChild className="mt-2 rounded-full">
+          <Button asChild size="lg" className="mt-2">
             <Link href="/find">Find Parking</Link>
           </Button>
         </div>

@@ -3,7 +3,8 @@
 import { useEffect } from 'react'
 import { RouteError } from '~/components/route-error'
 import { siteConfig } from '~/lib/siteConfig'
-import { overpass, overpassMono } from './fonts'
+import { themeCss } from '~/theme'
+import { geistMono, inter } from './fonts'
 import './globals.css'
 
 /**
@@ -27,8 +28,12 @@ export default function GlobalError({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${overpass.variable} ${overpassMono.variable}`}
+      className={`${inter.variable} ${geistMono.variable}`}
     >
+      <head>
+        {/* Every colour comes from src/theme.ts. */}
+        <style dangerouslySetInnerHTML={{ __html: themeCss() }} />
+      </head>
       <body>
         <title>This Page Failed to Load | {siteConfig.name}</title>
         <RouteError error={error} onRetry={unstable_retry} />

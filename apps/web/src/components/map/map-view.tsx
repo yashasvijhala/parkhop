@@ -299,7 +299,27 @@ export function PinPickerMap({
   return (
     <div className={cn('relative', className)}>
       <div ref={container} className="bg-muted size-full" />
-      <span aria-hidden className="ph-center-pin" />
+      {/* The pin stays put while the map moves under it. */}
+      <svg
+        aria-hidden
+        viewBox="0 0 36 46"
+        className="pointer-events-none absolute top-1/2 left-1/2 h-12 w-10 -translate-x-1/2 -translate-y-full drop-shadow-[0_8px_8px_rgb(0_0_0/0.25)]"
+      >
+        <path
+          d="M18 45s17-16 17-28A17 17 0 0 0 1 17c0 12 17 28 17 28Z"
+          className="fill-primary stroke-card"
+          strokeWidth="2"
+        />
+        <text
+          x="18"
+          y="23.5"
+          textAnchor="middle"
+          className="fill-primary-foreground"
+          style={{ font: '700 16px var(--font-inter), sans-serif' }}
+        >
+          P
+        </text>
+      </svg>
     </div>
   )
 }

@@ -7,8 +7,16 @@ import {
   VEHICLE_TYPES,
   type VehicleType
 } from '@parkhop/core/parking'
-import { Bike, CalendarClock, Car, CarFront, Truck } from 'lucide-react'
+import {
+  Bike,
+  BusFront,
+  CalendarClock,
+  Car,
+  CarFront,
+  Truck
+} from 'lucide-react'
 import { useState } from 'react'
+import { VehicleArt } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
 import {
   Sheet,
@@ -23,7 +31,8 @@ export const VEHICLE_ICONS = {
   bike: Bike,
   car: Car,
   suv: CarFront,
-  van: Truck
+  van: Truck,
+  large: BusFront
 } satisfies Record<VehicleType, unknown>
 
 const DURATIONS = [60, 120, 180, 300, 480, 1440, 4320] as const
@@ -99,11 +108,11 @@ export function StayPicker({
     >
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[90dvh] max-w-lg gap-0 overflow-y-auto rounded-t-3xl p-0 sm:bottom-4 sm:rounded-3xl"
+        className="mx-auto max-h-[90dvh] max-w-lg gap-0 overflow-y-auto rounded-t-[2rem] p-0 sm:bottom-4 sm:rounded-[2rem]"
       >
         <div className="flex flex-col gap-6 p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
           <div>
-            <SheetTitle className="text-xl font-extrabold">
+            <SheetTitle className="text-xl font-semibold tracking-tight">
               When are you parking?
             </SheetTitle>
             <SheetDescription>
@@ -112,7 +121,7 @@ export function StayPicker({
           </div>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-bold">Day</h3>
+            <h3 className="text-sm font-semibold">Day</h3>
             <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1">
               {days.map(option => {
                 const chosen = option.toDateString() === day.toDateString()
@@ -130,10 +139,10 @@ export function StayPicker({
                       }))
                     }}
                     className={cn(
-                      'flex min-w-16 shrink-0 snap-start flex-col items-center rounded-2xl border px-3 py-2 text-sm font-semibold transition-colors',
+                      'flex min-w-15 shrink-0 snap-start flex-col items-center rounded-2xl px-3 py-2.5 text-base font-semibold transition-colors',
                       chosen
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary hover:bg-secondary/70'
                     )}
                   >
                     <span className="text-xs font-medium opacity-80">
@@ -147,16 +156,16 @@ export function StayPicker({
           </section>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-bold">From</h3>
+            <h3 className="text-sm font-semibold">From</h3>
             <div className="grid grid-cols-4 gap-2">
               <button
                 type="button"
                 onClick={() => setDraft(d => ({ ...d, start: null }))}
                 className={cn(
-                  'h-11 rounded-xl border text-sm font-semibold',
+                  'h-12 rounded-full text-sm font-semibold',
                   draft.start === null
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'hover:bg-muted'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-secondary hover:bg-secondary/70'
                 )}
               >
                 Now
@@ -172,7 +181,7 @@ export function StayPicker({
                       : null
                   }))
                 }
-                className="bg-card focus-visible:ring-ring/40 col-span-3 h-11 rounded-xl border px-3 text-sm font-semibold outline-none focus-visible:ring-3"
+                className="bg-secondary focus-visible:ring-ring/30 col-span-3 h-12 rounded-full px-4 text-sm font-semibold outline-none focus-visible:ring-3"
               >
                 <option value="">Pick a time</option>
                 {times.map(time => (
@@ -185,7 +194,7 @@ export function StayPicker({
           </section>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-bold">For</h3>
+            <h3 className="text-sm font-semibold">For</h3>
             <div className="grid grid-cols-4 gap-2">
               {DURATIONS.map(minutes => (
                 <button
@@ -193,10 +202,10 @@ export function StayPicker({
                   type="button"
                   onClick={() => setDraft(d => ({ ...d, minutes }))}
                   className={cn(
-                    'h-11 rounded-xl border text-sm font-semibold',
+                    'h-12 rounded-full text-sm font-semibold',
                     draft.minutes === minutes
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'hover:bg-muted'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-secondary hover:bg-secondary/70'
                   )}
                 >
                   {durationLabel(minutes)}
@@ -206,10 +215,9 @@ export function StayPicker({
           </section>
 
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-bold">Vehicle</h3>
-            <div className="grid grid-cols-4 gap-2">
+            <h3 className="text-sm font-semibold">Vehicle</h3>
+            <div className="grid grid-cols-5 gap-2">
               {VEHICLE_TYPES.map(vehicle => {
-                const Icon = VEHICLE_ICONS[vehicle]
                 const chosen = draft.vehicle === vehicle
                 return (
                   <button
@@ -223,13 +231,13 @@ export function StayPicker({
                       }))
                     }
                     className={cn(
-                      'flex h-16 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold',
+                      'flex h-22 flex-col items-center justify-center gap-2 rounded-[1.25rem] text-xs font-semibold transition-colors',
                       chosen
-                        ? 'border-primary bg-secondary text-secondary-foreground'
-                        : 'hover:bg-muted'
+                        ? 'bg-accent ring-primary text-foreground ring-2'
+                        : 'bg-secondary hover:bg-secondary/70'
                     )}
                   >
-                    <Icon className="size-5" />
+                    <VehicleArt vehicle={vehicle} length={46} sideways />
                     {VEHICLE_LABELS[vehicle].split(' ')[0]}
                   </button>
                 )
@@ -238,8 +246,7 @@ export function StayPicker({
           </section>
 
           <Button
-            size="lg"
-            className="h-12 rounded-2xl text-base font-bold"
+            size="xl"
             onClick={() => {
               onChange(draft)
               onOpenChange(false)

@@ -11,7 +11,7 @@ export function Plate({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border-2 border-current bg-white px-2 py-0.5 font-mono text-sm font-bold tracking-[0.12em] text-[#14161b]',
+        'bg-card text-card-foreground border-foreground inline-flex items-center rounded-md border-2 px-2 py-0.5 font-mono text-sm font-bold tracking-[0.12em] uppercase',
         className
       )}
     >

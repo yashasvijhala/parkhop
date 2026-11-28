@@ -8,7 +8,7 @@ Parkhop is a mobile-first parking marketplace. Hosts list a driveway, garage, co
 
 For drivers:
 
-- Search by place or current location, with time, length of stay, and vehicle
+- Search by place or current location, with time, length of stay, and vehicle (bike, car, SUV, van, or large vehicle)
 - Map with price pins and a swipeable card list, nearest first
 - Instant Book, or Ask First where the host accepts within 12 hours and the card is only held
 - A parking pass with the exact address, access instructions, plate, and directions in Google or Apple Maps
@@ -26,6 +26,10 @@ For the platform:
 
 - Admin panel with revenue, spot review, every booking, and cancel with refund
 - **Fees and Rules**: host commission, driver service fee, free cancellation window, longest booking, and whether new spots need review. Every booking stores the fees it was made with.
+
+## Changing the look
+
+Every colour, for light and dark, is in [apps/web/src/theme.ts](apps/web/src/theme.ts). Change a value there and every screen, button, map pin, email, and the browser bar follow. No component hardcodes a colour.
 
 ## Technology
 

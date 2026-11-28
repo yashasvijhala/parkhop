@@ -27,7 +27,7 @@ export default function MagicLinkEmail({
 
       <Button
         href={magicLink}
-        className="bg-brand mb-4 rounded-lg px-6 py-3 text-center text-base font-semibold text-white no-underline"
+        className="bg-brand text-on-brand mb-4 rounded-full px-6 py-3 text-center text-base font-semibold no-underline"
       >
         Sign In
       </Button>
@@ -36,7 +36,7 @@ export default function MagicLinkEmail({
         Or copy this link into your browser:
       </Text>
 
-      <Text className="text-brand mb-4 text-sm break-all">{magicLink}</Text>
+      <Text className="mb-4 text-sm break-all text-gray-600">{magicLink}</Text>
 
       <Text className="text-sm text-gray-500">
         If you didn&apos;t ask to sign in, you can ignore this email.

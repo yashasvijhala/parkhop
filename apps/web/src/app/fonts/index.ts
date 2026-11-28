@@ -5,24 +5,24 @@
  * class hash whichever layout imports them; defining them per layout breaks
  * hydration.
  *
- * Overpass is an open take on the typeface on road signs, which suits a
- * parking app. Overpass Mono draws number plates and prices.
+ * Inter carries everything from body text to the biggest headline. Geist
+ * Mono draws number plates and booking references.
  *
  * @module app/fonts/index
  */
 
 import localFont from 'next/font/local'
 
-export const overpass = localFont({
-  src: './overpass/Overpass-Variable.woff2',
-  variable: '--font-overpass',
+export const inter = localFont({
+  src: './inter/Inter-Variable.woff2',
+  variable: '--font-inter',
   weight: '100 900'
 })
 
-export const overpassMono = localFont({
-  src: './overpass-mono/OverpassMono-Variable.woff2',
-  variable: '--font-overpass-mono',
+export const geistMono = localFont({
+  src: './geist-mono/GeistMono-Variable.woff2',
+  variable: '--font-geist-mono',
   adjustFontFallback: false,
   fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-  weight: '300 700'
+  weight: '100 900'
 })

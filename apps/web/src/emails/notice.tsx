@@ -30,7 +30,7 @@ export default function NoticeEmail({
       {action ? (
         <Button
           href={action.url}
-          className="rounded-lg bg-[#1f4ae8] px-5 py-3 text-base font-semibold text-white"
+          className="bg-brand text-on-brand rounded-full px-6 py-3 text-base font-semibold"
         >
           {action.label}
         </Button>

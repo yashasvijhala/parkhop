@@ -32,7 +32,7 @@ export default function AdminPage() {
       ) : (
         <>
           {data.waitingReview ? (
-            <div className="bg-signal/25 flex flex-wrap items-center gap-3 rounded-2xl p-4">
+            <div className="bg-accent text-accent-foreground flex flex-wrap items-center gap-3 rounded-2xl p-4">
               <SquareParking className="size-5" />
               <p className="flex-1 font-semibold">
                 {data.waitingReview}{' '}

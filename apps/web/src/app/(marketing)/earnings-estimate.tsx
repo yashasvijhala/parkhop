@@ -15,7 +15,7 @@ export function EarningsEstimate() {
   const days = 22
   const monthly = hours * price * days * 100
   return (
-    <div className="bg-asphalt flex flex-col gap-6 rounded-[2rem] p-6 text-white sm:p-8">
+    <div className="bg-primary text-primary-foreground flex flex-col gap-6 rounded-[2rem] p-6 sm:p-8">
       <label className="flex flex-col gap-2">
         <span className="flex justify-between text-sm font-semibold opacity-80">
           Free hours a day <span className="tabular-nums">{hours} h</span>
@@ -26,7 +26,7 @@ export function EarningsEstimate() {
           max={24}
           value={hours}
           onChange={event => setHours(Number(event.target.value))}
-          className="accent-[var(--signal)]"
+          className="accent-[var(--primary-foreground)]"
         />
       </label>
       <label className="flex flex-col gap-2">
@@ -43,12 +43,12 @@ export function EarningsEstimate() {
           step={5}
           value={price}
           onChange={event => setPrice(Number(event.target.value))}
-          className="accent-[var(--signal)]"
+          className="accent-[var(--primary-foreground)]"
         />
       </label>
       <div>
         <p className="text-sm font-semibold opacity-70">Up to, each month</p>
-        <p className="text-signal text-5xl font-black tabular-nums">
+        <p className="text-primary-foreground text-5xl font-semibold tracking-tight tabular-nums">
           {formatMoney(monthly, 'INR')}
         </p>
         <p className="mt-1 text-sm opacity-60">
@@ -58,7 +58,7 @@ export function EarningsEstimate() {
       <Button
         asChild
         size="lg"
-        className="bg-signal text-signal-foreground hover:bg-signal/90 h-12 rounded-2xl font-bold"
+        className="bg-card text-foreground hover:bg-card/90 h-12 text-base"
       >
         <Link href="/host">List Your Space</Link>
       </Button>

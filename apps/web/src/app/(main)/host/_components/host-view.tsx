@@ -32,6 +32,7 @@ import {
   setSpotLiveAction,
   submitSpotAction
 } from '~/app/(main)/actions/spots'
+import { PageHeader } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { SpotStatusBadge } from '~/components/parking/status-badge'
@@ -136,10 +137,10 @@ export function HostView() {
 
   if (overview.isLoading || spots.isLoading) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-6">
         <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-40 rounded-3xl" />
-        <Skeleton className="h-40 rounded-3xl" />
+        <Skeleton className="h-40 rounded-[1.75rem]" />
+        <Skeleton className="h-40 rounded-[1.75rem]" />
       </div>
     )
   }
@@ -147,34 +148,36 @@ export function HostView() {
   const mySpots = spots.data ?? []
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-3xl font-extrabold">Host</h1>
-        {mySpots.length ? (
-          <Button asChild className="rounded-full">
-            <Link href="/host/spots/new">
-              <Plus />
-              List a Space
-            </Link>
-          </Button>
-        ) : null}
-      </header>
+    <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-6">
+      <PageHeader
+        title="Host"
+        action={
+          mySpots.length ? (
+            <Button asChild>
+              <Link href="/host/spots/new">
+                <Plus />
+                List a Space
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
 
       {!mySpots.length ? <ListFirstSpot /> : null}
 
       {data?.requests.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-extrabold">
+          <h2 className="text-lg font-semibold tracking-tight">
             Requests to answer ({data.requests.length})
           </h2>
           {data.requests.map(request => (
             <article
               key={request.id}
-              className="bg-card flex flex-col gap-3 rounded-3xl border-2 border-[var(--signal)] p-4"
+              className="bg-card ring-primary flex flex-col gap-3 rounded-[1.75rem] p-4 ring-2"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-bold">
+                  <p className="font-semibold">
                     {request.driverName} wants to park at {request.spotTitle}
                   </p>
                   <p className="text-muted-foreground text-sm">
@@ -185,7 +188,7 @@ export function HostView() {
                     )}
                   </p>
                 </div>
-                <span className="text-lg font-extrabold tabular-nums">
+                <span className="text-lg font-semibold tracking-tight tabular-nums">
                   {formatMoney(request.hostPayout, request.currency)}
                 </span>
               </div>
@@ -207,7 +210,7 @@ export function HostView() {
                       reason: ''
                     })
                   }
-                  className="h-11 rounded-xl font-bold"
+                  className="h-11"
                 >
                   <Check />
                   Accept
@@ -222,7 +225,7 @@ export function HostView() {
                       reason: ''
                     })
                   }
-                  className="h-11 rounded-xl font-bold"
+                  className="h-11"
                 >
                   <X />
                   Decline
@@ -244,15 +247,15 @@ export function HostView() {
 
       {data?.upcoming.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-extrabold">Coming up</h2>
-          <ul className="bg-card divide-y rounded-3xl border">
+          <h2 className="text-lg font-semibold tracking-tight">Coming Up</h2>
+          <ul className="bg-card divide-y rounded-[1.75rem]">
             {data.upcoming.map(stay => (
               <li key={stay.id}>
                 <Link
                   href={`/bookings/${stay.id}`}
                   className="flex flex-col gap-1 p-4"
                 >
-                  <p className="truncate font-bold">{stay.spotTitle}</p>
+                  <p className="truncate font-semibold">{stay.spotTitle}</p>
                   <p className="text-muted-foreground text-sm">
                     {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
                   </p>
@@ -271,14 +274,16 @@ export function HostView() {
 
       {data?.earnings.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-extrabold">Earned so far</h2>
+          <h2 className="text-lg font-semibold tracking-tight">
+            Earned So Far
+          </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {data.earnings.map(total => (
               <div
                 key={total.currency}
-                className="bg-card rounded-3xl border p-5"
+                className="bg-card rounded-[1.75rem] p-5"
               >
-                <p className="text-3xl font-extrabold tabular-nums">
+                <p className="text-3xl font-semibold tracking-tight tabular-nums">
                   {formatMoney(total.total, total.currency)}
                 </p>
                 <p className="text-muted-foreground text-sm">
@@ -292,12 +297,12 @@ export function HostView() {
 
       {mySpots.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-extrabold">Your spots</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Your Spots</h2>
           <ul className="flex flex-col gap-3">
             {mySpots.map(spot => (
               <li
                 key={spot.id}
-                className="bg-card flex flex-col gap-3 rounded-3xl border p-3"
+                className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-3"
               >
                 <div className="flex gap-3">
                   <SpotPhoto
@@ -310,7 +315,7 @@ export function HostView() {
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/spots/${spot.id}`}
-                        className="line-clamp-2 font-bold hover:underline"
+                        className="line-clamp-2 font-semibold hover:underline"
                       >
                         {spot.title}
                       </Link>
@@ -329,12 +334,7 @@ export function HostView() {
                   </p>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full"
-                  >
+                  <Button asChild variant="outline" size="sm">
                     <Link href={`/host/spots/${spot.id}`}>
                       <Pencil />
                       Edit
@@ -343,7 +343,6 @@ export function HostView() {
                   {spot.status === 'draft' || spot.status === 'rejected' ? (
                     <Button
                       size="sm"
-                      className="rounded-full"
                       disabled={submit.isPending}
                       onClick={() => submit.mutate(spot.id)}
                     >
@@ -355,7 +354,6 @@ export function HostView() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="rounded-full"
                       disabled={live.isPending}
                       onClick={() =>
                         live.mutate({ spotId: spot.id, live: false })
@@ -368,7 +366,6 @@ export function HostView() {
                   {spot.status === 'paused' ? (
                     <Button
                       size="sm"
-                      className="rounded-full"
                       disabled={live.isPending}
                       onClick={() =>
                         live.mutate({ spotId: spot.id, live: true })
@@ -396,7 +393,7 @@ function ListFirstSpot() {
   return (
     <section className="bg-primary text-primary-foreground flex flex-col gap-5 overflow-hidden rounded-3xl p-6">
       <div className="flex flex-col gap-2">
-        <h2 className="text-2xl leading-tight font-extrabold">
+        <h2 className="text-2xl leading-tight font-semibold tracking-tight">
           Your driveway can pay its way.
         </h2>
         <p className="opacity-85">
@@ -413,7 +410,7 @@ function ListFirstSpot() {
             max={24}
             value={hours}
             onChange={event => setHours(Number(event.target.value))}
-            className="w-32 accent-[var(--signal)]"
+            className="w-32 accent-[var(--primary-foreground)]"
           />
         </label>
         <label className="flex items-center justify-between gap-3 text-sm font-semibold">
@@ -425,12 +422,12 @@ function ListFirstSpot() {
             step={5}
             value={price}
             onChange={event => setPrice(Number(event.target.value))}
-            className="w-32 accent-[var(--signal)]"
+            className="w-32 accent-[var(--primary-foreground)]"
           />
         </label>
         <p className="text-sm">
           Up to{' '}
-          <span className="text-signal text-2xl font-black tabular-nums">
+          <span className="text-primary-foreground text-2xl font-semibold tabular-nums">
             {monthly.toLocaleString('en-IN')}
           </span>{' '}
           a month on working days, in your currency.
@@ -439,7 +436,7 @@ function ListFirstSpot() {
       <Button
         asChild
         size="lg"
-        className="bg-signal text-signal-foreground hover:bg-signal/90 h-12 rounded-2xl text-base font-bold"
+        className="bg-card text-foreground hover:bg-card/90 h-12 text-base"
       >
         <Link href="/host/spots/new">List Your Space</Link>
       </Button>
@@ -473,17 +470,19 @@ function Payouts({ data }: { data: Overview }) {
   const ready = data.account?.chargesEnabled
   if (ready) {
     return (
-      <section className="bg-card flex flex-wrap items-center gap-3 rounded-3xl border p-4">
-        <BadgeCheck className="text-success size-6" />
-        <div className="min-w-0 flex-1">
-          <p className="font-bold">Payouts are on</p>
+      <section className="bg-card flex flex-wrap items-center gap-3 rounded-[1.75rem] p-4">
+        <span className="bg-success/12 text-success flex size-11 shrink-0 items-center justify-center rounded-full">
+          <BadgeCheck className="size-5" />
+        </span>
+        <div className="min-w-40 flex-1">
+          <p className="font-semibold">Payouts are on</p>
           <p className="text-muted-foreground text-sm">
             Stripe pays your earnings to your bank in {data.account!.currency}.
           </p>
         </div>
         <Button
-          variant="outline"
-          className="rounded-full"
+          variant="secondary"
+          className="max-sm:w-full"
           disabled={dashboard.isPending}
           onClick={() => dashboard.mutate(undefined)}
         >
@@ -498,7 +497,7 @@ function Payouts({ data }: { data: Overview }) {
       <div className="flex items-start gap-3">
         <Banknote className="text-primary size-6 shrink-0" />
         <div>
-          <p className="font-bold">
+          <p className="font-semibold">
             {data.account ? 'Finish setting up payouts' : 'Set up payouts'}
           </p>
           <p className="text-muted-foreground text-sm">
@@ -513,7 +512,7 @@ function Payouts({ data }: { data: Overview }) {
             aria-label="Country you get paid in"
             value={country}
             onChange={event => setCountry(event.target.value as typeof country)}
-            className="bg-card h-11 rounded-xl border px-3 font-semibold"
+            className="bg-secondary h-11 rounded-full px-4 text-sm font-semibold"
           >
             {Object.entries(COUNTRY_NAMES).map(([code, name]) => (
               <option key={code} value={code}>
@@ -523,7 +522,7 @@ function Payouts({ data }: { data: Overview }) {
           </select>
         ) : null}
         <Button
-          className="h-11 flex-1 rounded-xl font-bold"
+          className="h-11 flex-1"
           disabled={start.isPending}
           onClick={() =>
             start.mutate({

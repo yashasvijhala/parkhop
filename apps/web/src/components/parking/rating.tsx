@@ -5,10 +5,13 @@ import { cn } from '~/lib/cn'
 export function Rating({
   rating,
   count,
+  compact,
   className
 }: {
   rating: number | null
   count: number
+  /** Leave out the review count, for tight rows. */
+  compact?: boolean
   className?: string
 }) {
   return (
@@ -18,13 +21,15 @@ export function Rating({
         className
       )}
     >
-      <Star className="fill-signal text-signal size-3.5" />
+      <Star className="fill-warning text-warning size-3.5" />
       {rating === null ? (
         'New'
       ) : (
         <>
           {rating.toFixed(1)}
-          <span className="text-muted-foreground font-normal">({count})</span>
+          {compact ? null : (
+            <span className="text-muted-foreground font-normal">({count})</span>
+          )}
         </>
       )}
     </span>

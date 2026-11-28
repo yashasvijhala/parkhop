@@ -21,7 +21,7 @@ export default function TestEmail({ name }: TestEmailProps) {
       </Text>
       <Button
         href="https://example.com"
-        className="bg-brand rounded-md px-5 py-3 text-center text-sm font-medium text-white"
+        className="bg-brand text-on-brand rounded-full px-5 py-3 text-center text-sm font-medium"
       >
         Test Button
       </Button>

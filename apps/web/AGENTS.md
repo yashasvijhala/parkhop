@@ -292,9 +292,19 @@ Use `asUser` / `asAnonymous` to set the action actor. Suites live under `tests/p
 
 The privacy policy and terms of service live in `src/app/(marketing)`. They are starting points: read both when you change how the product behaves. If a change makes either page inaccurate or incomplete, update it and `siteConfig.legal.lastUpdated` in the same change. Describe what an end user experiences, never internal architecture.
 
-### Branding
+### Theme and branding
 
-Never hardcode the product name. Read `siteConfig.name` from [src/lib/siteConfig.ts](src/lib/siteConfig.ts). The mark is `public/logo.svg` and `public/logo-dark.svg`: a parking-sign blue P with a yellow bay line. Brand colours live in `src/app/globals.css` (`--primary` sign blue, `--signal` road-marking yellow, `--asphalt`) and `BRAND` in `src/emails/components/email-layout.tsx`.
+Every colour lives in [src/theme.ts](src/theme.ts), for light and dark. The root layout writes it out as CSS variables, Tailwind maps them to classes such as `bg-primary` and `text-muted-foreground`, and emails, the web app manifest, and the browser bar read the same values. To retheme the app, change that file only. Never hardcode a colour in a component: use a theme class, and add a token to `theme.ts` if none fits.
+
+Screens are built from the pieces in [src/components/parking/kit.tsx](src/components/parking/kit.tsx) (chips, round buttons, page headers, pills, panels) and the spot cards in [src/components/parking/spot-cards.tsx](src/components/parking/spot-cards.tsx). Reuse them so screens stay consistent.
+
+Never hardcode the product name. Read `siteConfig.name` from [src/lib/siteConfig.ts](src/lib/siteConfig.ts). The mark is `public/logo.svg` and `public/logo-dark.svg`, a white P on the primary blue; regenerate the PNG icons from it when it changes.
+
+Pictures:
+
+- `public/spot-types/<type>.jpg`: a stock photo for each kind of space, shown until a host adds their own. Turn one on in `TYPE_PHOTOS` in `spot-photo.tsx`.
+- `public/vehicles/<vehicle>.png`: top-down vehicles on a transparent background, pointing up, drawn by `VehicleArt`. `ART` in `vehicle-art.tsx` lists each file, its size, and how long it draws next to a car.
+- `public/images/hero-wide.jpg`: the landing page photo. Its left side stays calm because the headline sits there.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

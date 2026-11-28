@@ -7,8 +7,8 @@ import {
 import { cn } from '~/lib/cn'
 
 const TONES = {
-  good: 'bg-success/15 text-success',
-  wait: 'bg-signal/30 text-foreground',
+  good: 'bg-signal text-signal-foreground',
+  wait: 'bg-warning/15 text-warning',
   off: 'bg-muted text-muted-foreground',
   bad: 'bg-destructive/12 text-destructive'
 }
@@ -34,7 +34,7 @@ function Badge({ tone, label }: { tone: keyof typeof TONES; label: string }) {
   return (
     <span
       className={cn(
-        'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-bold whitespace-nowrap',
+        'inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold whitespace-nowrap',
         TONES[tone]
       )}
     >

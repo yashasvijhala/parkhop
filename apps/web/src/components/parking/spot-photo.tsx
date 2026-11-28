@@ -20,6 +20,19 @@ const TYPE_ICONS: Record<SpotType, LucideIcon> = {
 }
 
 /**
+ * Stock pictures of each kind of space, in `public/spot-types/`, shown until
+ * the host adds a photo. List a type here once its picture is in place.
+ */
+const TYPE_PHOTOS: ReadonlySet<SpotType> = new Set<SpotType>([
+  'driveway',
+  'garage',
+  'covered',
+  'open',
+  'society',
+  'basement'
+])
+
+/**
  * A spot's cover photo, or a picture of its kind of space until the host
  * adds one. Photos come from this app or R2, so a plain img is enough.
  */
@@ -34,11 +47,13 @@ export function SpotPhoto({
   alt: string
   className?: string
 }) {
-  if (src) {
+  const shown =
+    src ?? (TYPE_PHOTOS.has(type) ? `/spot-types/${type}.jpg` : null)
+  if (shown) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- photos are already sized on upload
       <img
-        src={src}
+        src={shown}
         alt={alt}
         loading="lazy"
         className={cn('bg-muted object-cover', className)}
@@ -51,11 +66,11 @@ export function SpotPhoto({
       role="img"
       aria-label={alt}
       className={cn(
-        'bg-secondary text-primary flex items-center justify-center',
+        'from-accent to-secondary text-primary flex items-center justify-center bg-linear-to-br',
         className
       )}
     >
-      <Icon className="size-1/3 max-h-10 max-w-10" strokeWidth={1.6} />
+      <Icon className="size-1/3 max-h-12 max-w-12" strokeWidth={1.5} />
     </span>
   )
 }

@@ -27,7 +27,6 @@ import {
 } from '@parkhop/core/parking'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft,
   Building2,
   Camera,
   CarFront,
@@ -44,7 +43,6 @@ import {
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -54,6 +52,8 @@ import {
   submitSpotAction
 } from '~/app/(main)/actions/spots'
 import { generateUploadUrlAction } from '~/app/actions/uploads'
+import { PageHeader } from '~/components/parking/kit'
+import { VehicleArt } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
 import { Switch } from '~/components/ui/switch'
 import { cn } from '~/lib/cn'
@@ -66,7 +66,6 @@ import {
   toastSuccessMessage
 } from '~/lib/toast-message'
 import { PlaceSearch } from '../../../find/_components/place-search'
-import { VEHICLE_ICONS } from '../../../find/_components/stay-picker'
 
 const PinPickerMap = dynamic(
   () => import('~/components/map/map-view').then(m => m.PinPickerMap),
@@ -361,20 +360,16 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-6">
       <header className="flex flex-col gap-4">
-        <Link
-          href="/host"
-          className="text-muted-foreground flex items-center gap-1.5 text-sm font-semibold"
-        >
-          <ArrowLeft className="size-4" />
-          Host
-        </Link>
+        <PageHeader back="/host" title={spotId ? 'Edit Spot' : 'New Spot'} />
         <div>
-          <p className="text-primary text-sm font-bold">
+          <p className="text-primary text-sm font-semibold">
             Step {step + 1} of {STEPS.length}
           </p>
-          <h1 className="text-3xl font-extrabold">{STEPS[step]}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {STEPS[step]}
+          </h1>
         </div>
         <ol className="grid grid-cols-5 gap-1.5" aria-label="Progress">
           {STEPS.map((label, index) => (
@@ -411,7 +406,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               setPoint({ lat: place.lat, lng: place.lng })
             }}
           />
-          <div className="h-72 overflow-hidden rounded-3xl border">
+          <div className="h-72 overflow-hidden rounded-[1.75rem]">
             {point ? (
               <PinPickerMap
                 center={point}
@@ -481,13 +476,13 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                     aria-pressed={type === option}
                     onClick={() => setType(option)}
                     className={cn(
-                      'flex h-20 flex-col items-start justify-between rounded-2xl border p-3 text-left text-sm font-bold',
+                      'flex h-22 flex-col items-start justify-between rounded-[1.25rem] p-3.5 text-left text-sm font-semibold transition-colors',
                       type === option
-                        ? 'border-primary bg-secondary text-secondary-foreground ring-primary ring-1'
-                        : 'hover:bg-muted'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card hover:bg-secondary'
                     )}
                   >
-                    <Icon className="text-primary size-5" />
+                    <Icon className="size-5" />
                     {SPOT_TYPE_LABELS[option]}
                   </button>
                 )
@@ -495,9 +490,8 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             </div>
           </Field>
           <Field label="What fits?">
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-5 gap-2">
               {VEHICLE_TYPES.map(option => {
-                const Icon = VEHICLE_ICONS[option]
                 const on = vehicles.includes(option)
                 return (
                   <button
@@ -510,13 +504,13 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                       )
                     }
                     className={cn(
-                      'flex h-16 flex-col items-center justify-center gap-1 rounded-2xl border text-xs font-bold',
+                      'flex h-22 flex-col items-center justify-center gap-2 rounded-[1.25rem] text-xs font-semibold transition-colors',
                       on
-                        ? 'border-primary bg-secondary text-secondary-foreground ring-primary ring-1'
-                        : 'hover:bg-muted'
+                        ? 'bg-accent ring-primary text-foreground ring-2'
+                        : 'bg-card hover:bg-secondary'
                     )}
                   >
-                    <Icon className="size-5" />
+                    <VehicleArt vehicle={option} length={46} sideways />
                     {VEHICLE_LABELS[option].split(' ')[0]}
                   </button>
                 )
@@ -528,20 +522,20 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               <Button
                 variant="outline"
                 size="icon"
-                className="size-11 rounded-xl"
+                className="size-11"
                 aria-label="Fewer"
                 disabled={spaces <= 1}
                 onClick={() => setSpaces(s => s - 1)}
               >
                 <Minus />
               </Button>
-              <span className="w-8 text-center text-2xl font-extrabold tabular-nums">
+              <span className="w-8 text-center text-2xl font-semibold tracking-tight tabular-nums">
                 {spaces}
               </span>
               <Button
                 variant="outline"
                 size="icon"
-                className="size-11 rounded-xl"
+                className="size-11"
                 aria-label="More"
                 disabled={spaces >= MAX_SPACES_PER_SPOT}
                 onClick={() => setSpaces(s => s + 1)}
@@ -565,10 +559,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                       )
                     }
                     className={cn(
-                      'h-10 rounded-full border px-4 text-sm font-semibold',
+                      'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
                       on
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'hover:bg-muted'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-card hover:bg-secondary'
                     )}
                   >
                     {AMENITY_LABELS[option]}
@@ -605,9 +599,11 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
       {step === 2 ? (
         <section className="flex flex-col gap-6">
           <Field label="When is it free?">
-            <label className="bg-card flex items-center justify-between gap-3 rounded-2xl border p-4">
+            <label className="bg-card flex items-center justify-between gap-3 rounded-[1.5rem] p-4">
               <span>
-                <span className="block font-bold">Open around the clock</span>
+                <span className="block font-semibold">
+                  Open around the clock
+                </span>
                 <span className="text-muted-foreground text-sm">
                   Every day, any time
                 </span>
@@ -615,7 +611,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               <Switch checked={allDay} onCheckedChange={setAllDay} />
             </label>
             {allDay ? null : (
-              <ul className="bg-card divide-y rounded-2xl border">
+              <ul className="bg-card divide-y rounded-[1.5rem]">
                 {days.map((day, index) => (
                   <li
                     key={WEEKDAY_LABELS[index]}
@@ -630,7 +626,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                         )
                       }
                     />
-                    <span className="w-12 text-sm font-bold">
+                    <span className="w-12 text-sm font-semibold">
                       {WEEKDAY_LABELS[index]!.slice(0, 3)}
                     </span>
                     {day.open ? (
@@ -687,7 +683,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                     setHourly(event.target.value.replace(/[^\d.]/g, ''))
                   }
                   aria-label="Price per hour"
-                  className="min-w-0 flex-1 bg-transparent text-lg font-bold outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
                 />
                 <span className="text-muted-foreground shrink-0 text-sm">
                   per hour
@@ -703,7 +699,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                   }
                   aria-label="Price per day"
                   placeholder={String(Number(hourly || 0) * 24)}
-                  className="min-w-0 flex-1 bg-transparent text-lg font-bold outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
                 />
                 <span className="text-muted-foreground shrink-0 text-sm">
                   per day
@@ -724,13 +720,13 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                   aria-pressed={mode === option}
                   onClick={() => setMode(option)}
                   className={cn(
-                    'flex flex-col gap-1 rounded-2xl border p-4 text-left',
+                    'flex flex-col gap-1 rounded-[1.5rem] p-4 text-left',
                     mode === option
-                      ? 'border-primary bg-secondary ring-primary ring-1'
-                      : 'hover:bg-muted'
+                      ? 'bg-accent ring-primary ring-2'
+                      : 'bg-card hover:bg-secondary'
                   )}
                 >
-                  <span className="flex items-center gap-2 font-bold">
+                  <span className="flex items-center gap-2 font-semibold">
                     {option === 'instant' ? (
                       <Zap className="size-4" />
                     ) : (
@@ -771,7 +767,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             {photos.map((photo, index) => (
               <div
                 key={photo.id}
-                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border"
+                className="group relative aspect-[4/3] overflow-hidden rounded-[1.25rem]"
               >
                 {photo.url ? (
                   // eslint-disable-next-line @next/next/no-img-element -- already resized on upload
@@ -782,7 +778,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                   />
                 ) : null}
                 {index === 0 ? (
-                  <span className="bg-asphalt/80 absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-bold text-white">
+                  <span className="bg-foreground/80 text-background absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold">
                     Cover
                   </span>
                 ) : null}
@@ -801,7 +797,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 type="button"
                 onClick={() => fileInput.current?.click()}
                 disabled={uploading > 0}
-                className="text-primary hover:bg-secondary flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm font-bold"
+                className="text-primary hover:bg-secondary border-primary/30 flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-[1.25rem] border-2 border-dashed text-sm font-semibold"
               >
                 {uploading ? (
                   <LoaderCircle className="size-6 animate-spin" />
@@ -823,8 +819,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
 
       {step === 4 ? (
         <section className="flex flex-col gap-4">
-          <div className="bg-card flex flex-col gap-1 rounded-3xl border p-5">
-            <p className="text-xl font-extrabold">{details().title}</p>
+          <div className="bg-card flex flex-col gap-1 rounded-[1.75rem] p-5">
+            <p className="text-xl font-semibold tracking-tight">
+              {details().title}
+            </p>
             <p className="text-muted-foreground">{area}</p>
             <p className="mt-2 text-sm">
               {SPOT_TYPE_LABELS[type]}, fits{' '}
@@ -846,7 +844,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             </p>
           </div>
           {!photos.length ? (
-            <p className="bg-signal/25 rounded-2xl p-3 text-sm font-semibold">
+            <p className="bg-accent text-accent-foreground rounded-2xl p-3 text-sm font-semibold">
               Add at least one photo before publishing.
             </p>
           ) : null}
@@ -862,7 +860,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
           <Button
             variant="outline"
             size="lg"
-            className="h-12 rounded-2xl font-bold"
+            className="h-12"
             onClick={() => setStep(s => s - 1)}
           >
             Back
@@ -871,7 +869,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         {step < STEPS.length - 1 ? (
           <Button
             size="lg"
-            className="h-12 flex-1 rounded-2xl text-base font-bold"
+            className="h-12 flex-1 text-base"
             disabled={save.isPending || uploading > 0}
             onClick={() => void next()}
           >
@@ -885,7 +883,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
           ['active', 'paused', 'pending_review'].includes(spot.status) ? (
           <Button
             size="lg"
-            className="h-12 flex-1 rounded-2xl text-base font-bold"
+            className="h-12 flex-1 text-base"
             disabled={save.isPending}
             onClick={() =>
               void saveNow().then(() => {
@@ -899,7 +897,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         ) : (
           <Button
             size="lg"
-            className="h-12 flex-1 rounded-2xl text-base font-bold"
+            className="h-12 flex-1 text-base"
             disabled={!spotId || !photos.length || publish.isPending}
             onClick={() => spotId && publish.mutate(spotId)}
           >
@@ -922,7 +920,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-bold">{label}</span>
+      <span className="text-sm font-semibold">{label}</span>
       {children}
       {hint ? (
         <span className="text-muted-foreground text-xs">{hint}</span>

@@ -58,7 +58,7 @@ export function PlaceSearch({
 
   return (
     <div className={cn('relative', className)}>
-      <div className="bg-card flex h-13 items-center gap-2 rounded-2xl pr-1.5 pl-4 shadow-[0_8px_30px_-12px_rgb(20_22_27/0.35)] ring-1 ring-black/5">
+      <div className="bg-card focus-within:ring-primary/30 flex h-14 items-center gap-3 rounded-full pr-1.5 pl-5 ring-1 ring-black/5 transition-shadow focus-within:ring-4">
         <Search className="text-muted-foreground size-5 shrink-0" />
         <input
           ref={input}
@@ -77,7 +77,7 @@ export function PlaceSearch({
           // On the first visit the search box is the whole task.
           autoFocus={autoFocus}
           enterKeyHint="search"
-          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-base font-semibold outline-none"
+          className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-base font-medium outline-none"
         />
         {editing && text ? (
           <button
@@ -88,7 +88,7 @@ export function PlaceSearch({
               setText('')
               setResults([])
             }}
-            className="text-muted-foreground hover:bg-muted flex size-9 items-center justify-center rounded-xl"
+            className="text-muted-foreground hover:bg-muted flex size-9 items-center justify-center rounded-full"
           >
             <X className="size-4" />
           </button>
@@ -97,7 +97,7 @@ export function PlaceSearch({
           type="button"
           onClick={onLocate}
           aria-label="Use my location"
-          className="bg-secondary text-secondary-foreground flex size-10 shrink-0 items-center justify-center rounded-xl"
+          className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
         >
           {locating ? (
             <LoaderCircle className="size-5 animate-spin" />
@@ -108,7 +108,7 @@ export function PlaceSearch({
       </div>
 
       {showing ? (
-        <ul className="bg-card absolute inset-x-0 top-[calc(100%+0.5rem)] z-20 overflow-hidden rounded-2xl py-1 shadow-xl ring-1 ring-black/5">
+        <ul className="bg-card absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-3xl py-2 shadow-xl ring-1 ring-black/5">
           {results.map(place => (
             <li key={`${place.lat},${place.lng},${place.label}`}>
               <button
@@ -119,9 +119,11 @@ export function PlaceSearch({
                   setEditing(false)
                   input.current?.blur()
                 }}
-                className="hover:bg-muted flex w-full items-start gap-3 px-4 py-3 text-left"
+                className="hover:bg-muted flex w-full items-center gap-3 px-4 py-2.5 text-left"
               >
-                <MapPin className="text-primary mt-0.5 size-4 shrink-0" />
+                <span className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
+                  <MapPin className="size-4" />
+                </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-semibold">{place.label}</span>
                   <span className="text-muted-foreground truncate text-sm">

@@ -6,17 +6,23 @@ import {
   SEARCH_RADIUS_KM
 } from '@parkhop/core/constants'
 import {
-  distanceLabel,
-  durationLabel,
   formatMoney,
-  SPOT_TYPE_LABELS,
+  VEHICLE_LABELS,
   VEHICLE_TYPES
 } from '@parkhop/core/parking'
 import { keepPreviousData } from '@tanstack/react-query'
-import { List, RotateCw, SlidersHorizontal, Zap } from 'lucide-react'
+import {
+  CalendarClock,
+  Car,
+  LocateFixed,
+  Map as MapIcon,
+  RotateCw,
+  Zap
+} from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import {
+  parseAsBoolean,
   parseAsFloat,
   parseAsInteger,
   parseAsIsoDateTime,
@@ -26,15 +32,17 @@ import {
 } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
 import { searchSpotsAction } from '~/app/(main)/actions/search'
-import { Rating } from '~/components/parking/rating'
-import { SpotPhoto } from '~/components/parking/spot-photo'
-import { Button } from '~/components/ui/button'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle
-} from '~/components/ui/sheet'
+  BackButton,
+  Chip,
+  PageHeader,
+  RoundButton,
+  SectionTitle
+} from '~/components/parking/kit'
+import { SpotCard, SpotRow } from '~/components/parking/spot-cards'
+import { Button } from '~/components/ui/button'
+import { Skeleton } from '~/components/ui/skeleton'
+import { useIsMobile } from '~/hooks/use-mobile'
 import { cn } from '~/lib/cn'
 import { guessHome } from '~/lib/geocode'
 import { useSafeActionQuery } from '~/lib/safe-action-client'
@@ -49,28 +57,32 @@ const SpotsMap = dynamic(
   { ssr: false, loading: () => <div className="bg-muted size-full" /> }
 )
 
-type Result = NonNullable<
-  NonNullable<Awaited<ReturnType<typeof searchSpotsAction>>>['data']
->['spots'][number]
+const SORTS = ['nearest', 'cheapest', 'rated'] as const
+const SORT_LABELS: Record<(typeof SORTS)[number], string> = {
+  nearest: 'Nearest',
+  cheapest: 'Cheapest',
+  rated: 'Top Rated'
+}
 
-/** Where the spot page should open: the same stay you searched for. */
-/** Phones have the search on top and the cards below, floating over the map. */
+/** Room around framed results for what floats over the map. */
 function framePadding(wide: boolean) {
   return wide
     ? { top: 80, bottom: 80, left: 80, right: 80 }
-    : { top: 150, bottom: 250, left: 50, right: 50 }
+    : { top: 110, bottom: 210, left: 50, right: 50 }
 }
 
+/** Where the spot page should open: the same stay you searched for. */
 export function spotHref(id: string, start: Date, minutes: number) {
   return `/spots/${id}?at=${encodeURIComponent(start.toISOString())}&mins=${minutes}`
 }
 
 /**
- * Finding a spot: a map of free spots near a place, priced for your stay.
+ * Finding a spot. Phones get a list first, nearest spots as photo cards,
+ * with the map a tap away; wide screens show the list beside the map.
  * Everything you choose lives in the address bar, so a search can be
  * shared or reloaded.
  */
-export function FindView() {
+export function FindView({ user }: { user: { name: string } | null }) {
   const [query, setQuery] = useQueryStates({
     lat: parseAsFloat,
     lng: parseAsFloat,
@@ -78,8 +90,12 @@ export function FindView() {
     at: parseAsIsoDateTime,
     mins: parseAsInteger.withDefault(DEFAULT_STAY_MINUTES),
     vehicle: parseAsStringLiteral(VEHICLE_TYPES),
-    r: parseAsFloat.withDefault(SEARCH_RADIUS_KM)
+    r: parseAsFloat.withDefault(SEARCH_RADIUS_KM),
+    sort: parseAsStringLiteral(SORTS).withDefault('nearest'),
+    instant: parseAsBoolean.withDefault(false),
+    map: parseAsBoolean.withDefault(false)
   })
+  const isMobile = useIsMobile()
   const [home] = useState(guessHome)
   const [now] = useState(nextStart)
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null)
@@ -87,7 +103,6 @@ export function FindView() {
   const [moved, setMoved] = useState<{ lat: number; lng: number } | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [stayOpen, setStayOpen] = useState(false)
-  const [listOpen, setListOpen] = useState(false)
   const cards = useRef(new Map<string, HTMLAnchorElement>())
 
   const hasPlace = query.lat !== null && query.lng !== null
@@ -108,7 +123,15 @@ export function FindView() {
       : undefined,
     { enabled: hasPlace, placeholderData: keepPreviousData }
   )
-  const spots = search.data?.spots ?? []
+  const spots = (search.data?.spots ?? [])
+    .filter(spot => !query.instant || spot.bookingMode === 'instant')
+    .sort((a, b) =>
+      query.sort === 'cheapest'
+        ? a.price - b.price
+        : query.sort === 'rated'
+          ? (b.rating ?? 0) - (a.rating ?? 0)
+          : a.km - b.km
+    )
 
   function locate() {
     if (!navigator.geolocation) {
@@ -158,20 +181,14 @@ export function FindView() {
     label: formatMoney(spot.price, spot.currency)
   }))
   const center = hasPlace ? { lat: query.lat!, lng: query.lng! } : home
-  const summary = hasPlace
-    ? search.isLoading
-      ? 'Looking for spots…'
-      : spots.length
-        ? `${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} within ${query.r} km`
-        : `No free spots within ${query.r} km`
-    : null
+  const mapOpen = isMobile && query.map && hasPlace
+  const href = (id: string) => spotHref(id, start, query.mins)
 
   const searchBox = (
     <PlaceSearch
       value={query.place}
       near={center}
       locating={locating}
-      autoFocus={!hasPlace}
       onPick={place => {
         setMoved(null)
         setSelectedId(null)
@@ -185,146 +202,244 @@ export function FindView() {
       onLocate={locate}
     />
   )
-  const stayButton = (
-    <button
-      type="button"
-      onClick={() => setStayOpen(true)}
-      className="bg-card flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold shadow-[0_6px_20px_-10px_rgb(20_22_27/0.4)] ring-1 ring-black/5"
-    >
-      <SlidersHorizontal className="text-primary size-4" />
-      {staySummary(stay)}
-    </button>
+
+  const stayChips = (
+    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      <Chip onClick={() => setStayOpen(true)}>
+        <CalendarClock />
+        {staySummary(stay)}
+      </Chip>
+      <Chip onClick={() => setStayOpen(true)}>
+        <Car />
+        {query.vehicle ? VEHICLE_LABELS[query.vehicle] : 'Any Vehicle'}
+      </Chip>
+    </div>
   )
+
+  const sortChips = (
+    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      {SORTS.map(sort => (
+        <Chip
+          key={sort}
+          selected={query.sort === sort}
+          onClick={() => void setQuery({ sort })}
+        >
+          {SORT_LABELS[sort]}
+        </Chip>
+      ))}
+      <Chip
+        selected={query.instant}
+        onClick={() => void setQuery({ instant: !query.instant })}
+      >
+        <Zap />
+        Instant Book
+      </Chip>
+    </div>
+  )
+
+  const summary = search.isLoading
+    ? 'Looking for spots…'
+    : spots.length
+      ? `${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} within ${query.r} km`
+      : `No free spots within ${query.r} km`
+
   const widen =
-    hasPlace &&
-    !search.isLoading &&
-    !spots.length &&
-    query.r < MAX_SEARCH_RADIUS_KM ? (
+    !search.isLoading && !spots.length && query.r < MAX_SEARCH_RADIUS_KM ? (
       <Button
-        className="rounded-full"
+        size="lg"
         onClick={() =>
           void setQuery({ r: Math.min(query.r * 3, MAX_SEARCH_RADIUS_KM) })
         }
       >
-        Search {Math.min(query.r * 3, MAX_SEARCH_RADIUS_KM)} km
+        Search Within {Math.min(query.r * 3, MAX_SEARCH_RADIUS_KM)} km
       </Button>
     ) : null
 
-  return (
-    <div className="relative h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] md:grid md:h-[calc(100dvh-3.5rem)] md:grid-cols-[26rem_1fr]">
-      {/* Wide screens: search and the list on the left, the map on the right. */}
-      <aside className="hidden min-h-0 flex-col border-r md:flex">
-        <div className="flex flex-col gap-3 border-b p-4">
-          {searchBox}
-          <div className="flex items-center gap-2">{stayButton}</div>
+  const results = hasPlace ? (
+    <div className="flex flex-col gap-6">
+      {search.isLoading ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-64 rounded-[1.75rem] md:h-24" />
+          <Skeleton className="h-24 rounded-[1.5rem]" />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {hasPlace ? (
+      ) : spots.length ? (
+        <>
+          {/* Phones: the closest few as big photo cards. */}
+          <section className="flex flex-col gap-3 md:hidden">
+            <SectionTitle
+              title="Nearby"
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void setQuery({ map: true })}
+                >
+                  <MapIcon />
+                  View on Map
+                </Button>
+              }
+            />
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+              {spots.slice(0, 6).map(spot => (
+                <SpotCard
+                  key={spot.id}
+                  spot={spot}
+                  href={href(spot.id)}
+                  minutes={query.mins}
+                  className="w-[72%] max-w-72 shrink-0 snap-start"
+                />
+              ))}
+            </div>
+          </section>
+          <section className="flex flex-col gap-3">
+            <SectionTitle
+              title={isMobile ? 'All Spots' : summary}
+              action={
+                isMobile ? (
+                  <span className="text-muted-foreground text-sm">
+                    {spots.length} within {query.r} km
+                  </span>
+                ) : null
+              }
+            />
             <div className="flex flex-col gap-3">
-              <p className="text-muted-foreground text-sm font-semibold">
-                {summary}
-              </p>
               {spots.map(spot => (
                 <SpotRow
                   key={spot.id}
                   spot={spot}
-                  href={spotHref(spot.id, start, query.mins)}
+                  href={href(spot.id)}
                   minutes={query.mins}
-                  selected={spot.id === selectedId}
+                  selected={!isMobile && spot.id === selectedId}
                   onHover={() => setSelectedId(spot.id)}
                 />
               ))}
-              {widen ? <div>{widen}</div> : null}
             </div>
-          ) : (
-            <FirstLook onLocate={locate} locating={locating} />
-          )}
+          </section>
+        </>
+      ) : (
+        <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] px-6 py-10 text-center">
+          <p className="text-lg font-semibold">No free spots here yet</p>
+          <p className="text-muted-foreground max-w-xs text-sm">
+            {query.instant
+              ? 'Turn off Instant Book or try a wider area.'
+              : 'Try a different time, or search a wider area.'}
+          </p>
+          {widen}
         </div>
-      </aside>
+      )}
+    </div>
+  ) : (
+    <>
+      <FirstLook onLocate={locate} locating={locating} />
+      <HowItWorks />
+    </>
+  )
 
-      <div className="relative size-full min-h-0">
-        <SpotsMap
-          center={center}
-          zoom={hasPlace ? 14 : home.zoom}
-          pins={pins}
-          selectedId={selectedId}
-          me={me}
-          place={hasPlace && !me ? center : null}
-          onSelect={setSelectedId}
-          onMoved={setMoved}
-          padding={framePadding}
+  return (
+    <div className="md:-mb-12 md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[30rem_1fr]">
+      <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-full md:max-w-none md:overflow-y-auto md:px-6 md:pt-2 md:pb-8">
+        <PageHeader
+          title="Explore"
+          className="md:hidden"
+          action={
+            user ? (
+              <Link
+                href="/account"
+                aria-label="Account"
+                className="bg-primary text-primary-foreground flex size-11 items-center justify-center rounded-full text-sm font-semibold"
+              >
+                {initials(user.name)}
+              </Link>
+            ) : (
+              <Button asChild variant="outline">
+                <Link href="/login?callbackUrl=%2Ffind">Log In</Link>
+              </Button>
+            )
+          }
         />
+        {searchBox}
+        {hasPlace ? (
+          <>
+            {stayChips}
+            {sortChips}
+          </>
+        ) : null}
+        {results}
+      </div>
 
-        {/* Phones: the search floats over the map. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:hidden">
-          <div className="pointer-events-auto">{searchBox}</div>
-          {hasPlace ? (
-            <div className="pointer-events-auto flex gap-2">{stayButton}</div>
+      {/* Wide screens: the map beside the list. Phones: full screen on demand. */}
+      {!isMobile || mapOpen ? (
+        <div
+          className={cn(
+            'relative',
+            mapOpen
+              ? 'bg-background fixed inset-0 z-50'
+              : 'hidden overflow-hidden md:mr-6 md:mb-6 md:block md:rounded-[2rem]'
+          )}
+        >
+          <SpotsMap
+            center={center}
+            zoom={hasPlace ? 14 : home.zoom}
+            pins={pins}
+            selectedId={selectedId}
+            me={me}
+            place={hasPlace && !me ? center : null}
+            onSelect={setSelectedId}
+            onMoved={setMoved}
+            padding={framePadding}
+          />
+
+          {mapOpen ? (
+            <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+              <BackButton fallback="/find" className="shadow-md" />
+              <div className="bg-card flex h-11 min-w-0 flex-1 items-center rounded-full px-4 text-sm font-semibold shadow-md">
+                <span className="truncate">{query.place}</span>
+              </div>
+              <RoundButton
+                aria-label="Use my location"
+                onClick={locate}
+                className="shadow-md"
+              >
+                <LocateFixed />
+              </RoundButton>
+            </div>
+          ) : null}
+
+          {moved && hasPlace ? (
+            <div className="absolute inset-x-0 top-[calc(env(safe-area-inset-top)+4.75rem)] flex justify-center md:top-4">
+              <Button
+                className="shadow-lg"
+                onClick={() => {
+                  void setQuery({ ...moved, place: 'This area' })
+                  setMoved(null)
+                }}
+              >
+                <RotateCw />
+                Search This Area
+              </Button>
+            </div>
+          ) : null}
+
+          {mapOpen && spots.length ? (
+            <div className="no-scrollbar absolute inset-x-0 bottom-0 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+              {spots.map(spot => (
+                <SpotRow
+                  key={spot.id}
+                  ref={element => {
+                    if (element) cards.current.set(spot.id, element)
+                    else cards.current.delete(spot.id)
+                  }}
+                  spot={spot}
+                  href={href(spot.id)}
+                  minutes={query.mins}
+                  selected={spot.id === selectedId}
+                  className="w-[88%] shrink-0 snap-center shadow-xl"
+                />
+              ))}
+            </div>
           ) : null}
         </div>
-
-        {moved && hasPlace ? (
-          <div className="absolute inset-x-0 top-36 flex justify-center md:top-4">
-            <button
-              type="button"
-              onClick={() => {
-                void setQuery({ ...moved, place: 'This area' })
-                setMoved(null)
-              }}
-              className="bg-asphalt flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold text-white shadow-lg"
-            >
-              <RotateCw className="size-4" />
-              Search This Area
-            </button>
-          </div>
-        ) : null}
-
-        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 pb-3 md:hidden">
-          {hasPlace ? (
-            <>
-              <div className="flex items-center justify-between gap-2 px-3">
-                <span className="bg-card rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ring-1 ring-black/5">
-                  {summary}
-                </span>
-                {spots.length ? (
-                  <button
-                    type="button"
-                    onClick={() => setListOpen(true)}
-                    className="bg-card flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ring-1 ring-black/5"
-                  >
-                    <List className="size-3.5" />
-                    List
-                  </button>
-                ) : null}
-              </div>
-              {spots.length ? (
-                <div className="flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-3 pb-1">
-                  {spots.map(spot => (
-                    <SpotRow
-                      key={spot.id}
-                      ref={element => {
-                        if (element) cards.current.set(spot.id, element)
-                        else cards.current.delete(spot.id)
-                      }}
-                      spot={spot}
-                      href={spotHref(spot.id, start, query.mins)}
-                      minutes={query.mins}
-                      selected={spot.id === selectedId}
-                      className="w-[85%] shrink-0 snap-center"
-                    />
-                  ))}
-                </div>
-              ) : widen ? (
-                <div className="flex justify-center">{widen}</div>
-              ) : null}
-            </>
-          ) : (
-            <div className="px-3">
-              <FirstLook onLocate={locate} locating={locating} card />
-            </div>
-          )}
-        </div>
-      </div>
+      ) : null}
 
       <StayPicker
         open={stayOpen}
@@ -338,135 +453,89 @@ export function FindView() {
           })
         }
       />
-
-      <Sheet open={listOpen} onOpenChange={setListOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[85dvh] gap-0 rounded-t-3xl p-0"
-        >
-          <div className="p-5 pb-3">
-            <SheetTitle className="text-xl font-extrabold">
-              {summary}
-            </SheetTitle>
-            <SheetDescription>{staySummary(stay)}</SheetDescription>
-          </div>
-          <div className="flex flex-col gap-3 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-            {spots.map(spot => (
-              <SpotRow
-                key={spot.id}
-                spot={spot}
-                href={spotHref(spot.id, start, query.mins)}
-                minutes={query.mins}
-              />
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   )
 }
 
-/** The first thing you see: one clear way to start. */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .map(part => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+}
+
+/** Before a search: one clear way to start. */
 function FirstLook({
   onLocate,
-  locating,
-  card
+  locating
 }: {
   onLocate: () => void
   locating: boolean
-  card?: boolean
 }) {
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3',
-        card && 'bg-card rounded-3xl p-5 shadow-xl ring-1 ring-black/5'
-      )}
-    >
-      <p className="text-xl leading-tight font-extrabold">
+    <section className="bg-primary text-primary-foreground relative flex flex-col gap-4 overflow-hidden rounded-[1.75rem] p-6">
+      <span
+        aria-hidden
+        className="absolute -top-6 -right-4 text-[11rem] leading-none font-bold opacity-10 select-none"
+      >
+        P
+      </span>
+      <p className="relative max-w-64 text-2xl leading-tight font-semibold tracking-tight">
         Park at a home near where you&apos;re going.
       </p>
-      <p className="text-muted-foreground text-sm">
+      <p className="relative max-w-72 text-sm opacity-80">
         Locals rent out driveways, garages, and building spots by the hour.
+        Search a place above, or start from where you are.
       </p>
       <Button
         size="lg"
+        variant="secondary"
         onClick={onLocate}
         disabled={locating}
-        className="h-12 rounded-2xl text-base font-bold"
+        className="bg-card text-foreground hover:bg-card/90 relative self-start"
       >
-        {locating ? 'Finding You…' : 'Find Parking Near Me'}
+        <LocateFixed />
+        {locating ? 'Finding You…' : 'Use My Location'}
       </Button>
-    </div>
+    </section>
   )
 }
 
-/** One spot in a list or the carousel: photo, name, distance, and the price for your stay. */
-function SpotRow({
-  spot,
-  href,
-  minutes,
-  selected,
-  onHover,
-  className,
-  ref
-}: {
-  spot: Result
-  href: string
-  minutes: number
-  selected?: boolean
-  onHover?: () => void
-  className?: string
-  ref?: React.Ref<HTMLAnchorElement>
-}) {
+const STEPS = [
+  {
+    title: 'Search where you are going',
+    text: 'See free spots at homes nearby, priced for your stay.'
+  },
+  {
+    title: 'Book and pay in the app',
+    text: 'Instant Book spots are yours at once; others confirm within hours.'
+  },
+  {
+    title: 'Park with your pass',
+    text: 'The address, gate details, and directions unlock when you book.'
+  }
+]
+
+/** Three steps, in order, for a first-time driver. */
+function HowItWorks() {
   return (
-    <Link
-      ref={ref}
-      href={href}
-      onMouseEnter={onHover}
-      className={cn(
-        'bg-card flex gap-3 rounded-2xl p-2.5 shadow-[0_8px_24px_-14px_rgb(20_22_27/0.45)] ring-1 ring-black/5 transition-shadow',
-        selected && 'ring-primary ring-2',
-        className
-      )}
-    >
-      <SpotPhoto
-        src={spot.photo}
-        type={spot.type}
-        alt={spot.title}
-        className="size-22 shrink-0 rounded-xl"
-      />
-      <div className="flex min-w-0 flex-1 flex-col py-0.5">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-2 leading-tight font-bold">{spot.title}</h3>
-        </div>
-        <p className="text-muted-foreground mt-0.5 truncate text-xs">
-          {distanceLabel(spot.km)} away, {SPOT_TYPE_LABELS[spot.type]}
-        </p>
-        <div className="mt-auto flex items-end justify-between gap-2">
-          <span className="flex items-center gap-2">
-            <Rating
-              rating={spot.rating}
-              count={spot.ratingCount}
-              className="text-xs"
-            />
-            {spot.bookingMode === 'instant' ? (
-              <span className="bg-signal/40 flex items-center gap-0.5 rounded-full px-1.5 text-[11px] font-bold">
-                <Zap className="size-3" />
-                Instant
-              </span>
-            ) : null}
-          </span>
-          <span className="text-right leading-none">
-            <span className="text-lg font-extrabold tabular-nums">
-              {formatMoney(spot.price, spot.currency)}
+    <section className="flex flex-col gap-3">
+      <SectionTitle title="How It Works" />
+      <ol className="bg-card flex flex-col gap-1 rounded-[1.75rem] p-2">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="flex items-start gap-3 p-3">
+            <span className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+              {index + 1}
             </span>
-            <span className="text-muted-foreground block text-[11px]">
-              for {durationLabel(minutes)}
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold">{step.title}</span>
+              <span className="text-muted-foreground text-sm">{step.text}</span>
             </span>
-          </span>
-        </div>
-      </div>
-    </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
