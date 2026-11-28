@@ -35,7 +35,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Spots you host</strong>: the address, map location, access
-            instructions, photos, opening hours, and prices.
+            instructions, photos, arrival guide photos and markings, opening
+            hours, and prices.
           </li>
           <li>
             <strong>Reviews</strong>: the rating and words you leave after a
@@ -75,7 +76,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>The driver, once a booking is confirmed</strong>: the exact
-            address and access instructions.
+            address, access instructions, and the arrival guide photos the host
+            added.
           </li>
           <li>
             <strong>The host, for each booking</strong>: the driver&apos;s first

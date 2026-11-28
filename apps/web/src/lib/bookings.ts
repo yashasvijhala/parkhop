@@ -87,7 +87,7 @@ async function notify(booking: Booking, notice: Notice) {
   try {
     const spot = await db.query.spotsTable.findFirst({
       where: eq(spotsTable.id, booking.spotId),
-      columns: { title: true, area: true, timeZone: true }
+      columns: { title: true, area: true, timeZone: true, spaces: true }
     })
     const people = await db
       .select({ id: usersTable.id, email: usersTable.email })
@@ -118,14 +118,19 @@ async function notify(booking: Booking, notice: Notice) {
         : null
     const place = `${spot.title} in ${spot.area}`
     const paid = formatMoney(booking.hostPayout, booking.currency)
+    // Name the bay only when there is more than one to choose from.
+    const bay =
+      booking.bay && spot.spaces > 1
+        ? ` Your bay is number ${booking.bay}.`
+        : ''
 
     if (notice === 'confirmed' || notice === 'accepted') {
       await send(
         email(booking.driverId),
         'Your spot is booked',
         [
-          `${place}, ${when}.`,
-          'Open your pass for the exact address and how to get in.'
+          `${place}, ${when}.${bay}`,
+          'Open your pass for the exact address, directions, and the way in to your space.'
         ],
         { label: 'Open My Pass', url: pass }
       )
@@ -134,7 +139,11 @@ async function notify(booking: Booking, notice: Notice) {
       await send(
         email(booking.hostId),
         'New booking at your spot',
-        [`${place}, ${when}.`, `You earn ${paid}.`],
+        [
+          `${place}, ${when}.`,
+          bay ? `The driver is parking in bay ${booking.bay}.` : '',
+          `You earn ${paid}.`
+        ].filter(Boolean),
         { label: 'See Booking', url: host }
       )
     }

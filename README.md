@@ -12,12 +12,14 @@ For drivers:
 - Map with price pins and a swipeable card list, nearest first
 - Instant Book, or Ask First where the host accepts within 12 hours and the card is only held
 - A parking pass with the exact address, access instructions, plate, and directions in Google or Apple Maps
+- Get There: a route map from where you are, then the host's photo guide with arrows to your own numbered bay
 - Free cancellation up to a cut-off set by the admin, with automatic refunds
 - Reviews after a stay
 
 For hosts:
 
-- A 5-step listing: location pin, space and vehicle sizes, opening hours and price, photos, publish
+- A 6-step listing: location pin, space and vehicle sizes, opening hours and price, photos, arrival guide, publish
+- An arrival guide: photos of the way in, an arrow drawn along the route, and each bay outlined and numbered, so drivers at a house with several spaces park in the right one
 - Payouts through Stripe Connect, in the host's own currency and country
 - Requests to accept or decline, upcoming stays, earnings, and pause or edit at any time
 - The exact address stays private until a booking is confirmed; the public pin is offset by 120 m

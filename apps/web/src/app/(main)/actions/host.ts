@@ -72,6 +72,8 @@ export const getHostOverviewAction = authActionClient.action(
       endAt: bookingsTable.endAt,
       vehicle: bookingsTable.vehicle,
       plate: bookingsTable.plate,
+      bay: bookingsTable.bay,
+      spaces: spotsTable.spaces,
       note: bookingsTable.note,
       currency: bookingsTable.currency,
       hostPayout: bookingsTable.hostPayout,

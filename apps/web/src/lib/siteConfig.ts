@@ -17,6 +17,6 @@ export const siteConfig = {
     email: 'hello@parkhop.app'
   },
   legal: {
-    lastUpdated: 'November 27, 2026'
+    lastUpdated: 'November 28, 2026'
   }
 }

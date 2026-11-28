@@ -202,8 +202,10 @@ Hosting is not a role. An account becomes a host by listing a spot, and every sp
 
 ### Marketplace
 
-- **Spots** ([src/app/(main)/actions/spots.ts](<src/app/(main)/actions/spots.ts>)): a 5-step editor saves a draft, then submits it. When `reviewNewSpots` is on, a new spot waits in `pending_review` until an admin approves it. Drivers see a public pin offset by `PUBLIC_PIN_OFFSET_METRES`; the exact address and access instructions appear only on a confirmed booking.
+- **Spots** ([src/app/(main)/actions/spots.ts](<src/app/(main)/actions/spots.ts>)): a 6-step editor saves a draft, then submits it. When `reviewNewSpots` is on, a new spot waits in `pending_review` until an admin approves it. Drivers see a public pin offset by `PUBLIC_PIN_OFFSET_METRES`; the exact address and access instructions appear only on a confirmed booking.
 - **Search** ([src/app/(main)/actions/search.ts](<src/app/(main)/actions/search.ts>)): a bounding box on `(status, lat, lng)`, then exact distance, opening hours (`isOpenFor` in the spot's time zone), vehicle fit, and free spaces. Results come back nearest first.
+- **Arrival guide**: spot photos have a `kind`. `gallery` photos are public; `arrival` photos and `spots.arrival` (steps with a caption, an arrow path, and bay boxes, all in 0 to 1 photo units) are returned only by `getBookingAction` for a confirmed stay. Keep every public photo query filtered to `kind = 'gallery'`. `GuideOverlay` draws the marks for both the editor and the pass.
+- **Bays**: `createBookingAction` gives each booking the lowest bay from 1 to `spaces` not held by an overlapping booking (`heldBays`, `freeBay`). Bays in the guide are numbered in order across steps (`bayNumbers`), so bay 2 in a booking is the second box the host drew.
 - **Booking modes**: Instant Book charges at checkout. Ask First authorizes the card and the host has `REQUEST_EXPIRY_HOURS` to accept, which captures it; declining or expiry releases the hold.
 - **Overbooking**: `createBooking` takes `pg_advisory_xact_lock(hashtext(spotId))` and counts bookings that hold a space (`holdsSpace` in [src/lib/bookings.ts](src/lib/bookings.ts)) inside one transaction. Keep both if you touch it.
 - **Expiry**: unpaid checkouts and unanswered requests stop holding a space at `expiresAt`. The daily cron at `/api/cron/expire-bookings` and the host page mark them and release card holds.

@@ -32,7 +32,7 @@ import {
   setSpotLiveAction,
   submitSpotAction
 } from '~/app/(main)/actions/spots'
-import { PageHeader } from '~/components/parking/kit'
+import { PageHeader, Pill } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { SpotStatusBadge } from '~/components/parking/status-badge'
@@ -261,6 +261,9 @@ export function HostView() {
                   </p>
                   <div className="mt-1 flex items-center gap-2 text-sm">
                     <Plate plate={stay.plate} className="text-xs" />
+                    {stay.bay && stay.spaces > 1 ? (
+                      <Pill tone="soft">Bay {stay.bay}</Pill>
+                    ) : null}
                     <span className="text-muted-foreground truncate">
                       {stay.driverName}
                     </span>
