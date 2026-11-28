@@ -11,6 +11,7 @@ import {
   AMENITIES,
   type Amenity,
   AMENITY_LABELS,
+  type ArrivalStep,
   BOOKING_MODES,
   type BookingMode,
   formatMoney,
@@ -48,17 +49,16 @@ import { useEffect, useRef, useState } from 'react'
 import {
   addSpotPhotoAction,
   removeSpotPhotoAction,
+  saveArrivalGuideAction,
   saveSpotAction,
   submitSpotAction
 } from '~/app/(main)/actions/spots'
-import { generateUploadUrlAction } from '~/app/actions/uploads'
 import { PageHeader } from '~/components/parking/kit'
 import { VehicleArt } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
 import { Switch } from '~/components/ui/switch'
 import { cn } from '~/lib/cn'
 import { placeAt } from '~/lib/geocode'
-import { blobToDataUrl, resizeImage } from '~/lib/resize-image'
 import { useSafeActionMutation } from '~/lib/safe-action-client'
 import {
   toastActionError,
@@ -66,6 +66,8 @@ import {
   toastSuccessMessage
 } from '~/lib/toast-message'
 import { PlaceSearch } from '../../../find/_components/place-search'
+import { ArrivalGuideEditor } from './arrival-guide-editor'
+import { uploadImage } from './upload-image'
 
 const PinPickerMap = dynamic(
   () => import('~/components/map/map-view').then(m => m.PinPickerMap),
@@ -86,6 +88,7 @@ const STEPS = [
   'The Space',
   'Hours and Price',
   'Photos',
+  'Arrival Guide',
   'Publish'
 ] as const
 
@@ -112,6 +115,8 @@ export type EditableSpot = {
   timeZone: string
   hours: WeeklyHours
   photos: { id: string; url: string | null }[]
+  arrivalPhotos: { id: string; url: string | null }[]
+  arrival: ArrivalStep[]
 }
 
 function guessCurrency(): Currency {
@@ -155,6 +160,12 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   const [step, setStep] = useState(0)
   const [spotId, setSpotId] = useState(spot?.id ?? null)
   const [photos, setPhotos] = useState(spot?.photos ?? [])
+  const [arrivalPhotos, setArrivalPhotos] = useState(spot?.arrivalPhotos ?? [])
+  const [arrival, setArrival] = useState<ArrivalStep[]>(spot?.arrival ?? [])
+  const saveGuide = useSafeActionMutation(saveArrivalGuideAction, {
+    onError: error =>
+      toastActionError(error, 'The arrival guide was not saved. Try again.')
+  })
   const [uploading, setUploading] = useState(0)
   const fileInput = useRef<HTMLInputElement>(null)
   const currency0 = spot?.currency ?? guessCurrency()
@@ -285,6 +296,18 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         return
       }
     }
+    if (step === 4 && spotId) {
+      const saved = await saveGuide
+        .mutateAsync({
+          spotId,
+          steps: arrival.map(own => ({
+            ...own,
+            caption: own.caption.trim()
+          }))
+        })
+        .catch(() => null)
+      if (!saved) return
+    }
     setStep(s => Math.min(s + 1, STEPS.length - 1))
     window.scrollTo({ top: 0 })
   }
@@ -299,29 +322,9 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
     for (const file of chosen) {
       setUploading(count => count + 1)
       try {
-        const blob = await resizeImage(file)
-        const started = await generateUploadUrlAction({
-          filename: file.name.replace(/\.\w+$/, '.webp'),
-          mimeType: 'image/webp',
-          size: blob.size
-        })
-        const target = started?.data
-        if (!target)
-          throw new Error(started?.serverError ?? 'Upload did not start')
-        let image: string
-        if (target.mode === 'r2') {
-          const put = await fetch(target.uploadUrl, {
-            method: 'PUT',
-            body: blob,
-            headers: { 'Content-Type': 'image/webp' }
-          })
-          if (!put.ok) throw new Error('Upload failed')
-          image = target.key
-        } else {
-          image = await blobToDataUrl(blob)
-        }
+        const image = await uploadImage(file)
         const added = await addSpotPhotoAction({ spotId, image })
-        if (added?.data) setPhotos(added.data)
+        if (added?.data) setPhotos(added.data.photos)
         else throw new Error(added?.serverError ?? 'Photo was not saved')
       } catch (error) {
         toastErrorMessage(
@@ -336,7 +339,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   }
 
   const removePhoto = useSafeActionMutation(removeSpotPhotoAction, {
-    onSuccess: next => setPhotos(next ?? []),
+    onSuccess: next => setPhotos(next?.photos ?? []),
     onError: error =>
       toastActionError(error, 'The photo was not removed. Try again.')
   })
@@ -371,7 +374,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             {STEPS[step]}
           </h1>
         </div>
-        <ol className="grid grid-cols-5 gap-1.5" aria-label="Progress">
+        <ol className="grid grid-cols-6 gap-1.5" aria-label="Progress">
           {STEPS.map((label, index) => (
             <li key={label}>
               <button
@@ -817,7 +820,21 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         </section>
       ) : null}
 
-      {step === 4 ? (
+      {step === 4 && spotId ? (
+        <ArrivalGuideEditor
+          spotId={spotId}
+          spaces={spaces}
+          photos={arrivalPhotos}
+          steps={arrival}
+          onPhotos={(next, steps) => {
+            setArrivalPhotos(next)
+            setArrival(steps)
+          }}
+          onSteps={setArrival}
+        />
+      ) : null}
+
+      {step === 5 ? (
         <section className="flex flex-col gap-4">
           <div className="bg-card flex flex-col gap-1 rounded-[1.75rem] p-5">
             <p className="text-xl font-semibold tracking-tight">
@@ -855,7 +872,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         </section>
       ) : null}
 
-      <footer className="bg-background sticky bottom-[calc(env(safe-area-inset-bottom)+4rem)] -mx-4 flex gap-2 border-t px-4 py-3 md:bottom-0">
+      <footer className="bg-background sticky bottom-0 -mx-4 flex gap-2 border-t px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
         {step > 0 ? (
           <Button
             variant="outline"
@@ -870,14 +887,16 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
           <Button
             size="lg"
             className="h-12 flex-1 text-base"
-            disabled={save.isPending || uploading > 0}
+            disabled={save.isPending || saveGuide.isPending || uploading > 0}
             onClick={() => void next()}
           >
-            {save.isPending
+            {save.isPending || saveGuide.isPending
               ? 'Saving…'
               : step === 3
                 ? 'Continue'
-                : 'Save and Continue'}
+                : step === 4 && !arrival.length
+                  ? 'Skip for Now'
+                  : 'Save and Continue'}
           </Button>
         ) : spot &&
           ['active', 'paused', 'pending_review'].includes(spot.status) ? (

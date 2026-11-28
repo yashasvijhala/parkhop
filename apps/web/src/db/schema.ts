@@ -5,7 +5,12 @@
  * Every foreign key leads an index and declares an explicit `onDelete`;
  * `tests/db/fk-indexes.test.ts` enforces both.
  */
-import type { Amenity, VehicleType, WeeklyHours } from '@parkhop/core/parking'
+import type {
+  Amenity,
+  ArrivalStep,
+  VehicleType,
+  WeeklyHours
+} from '@parkhop/core/parking'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -25,6 +30,7 @@ import {
   cancelledByEnum,
   currencyEnum,
   paymentStatusEnum,
+  photoKindEnum,
   spotStatusEnum,
   spotTypeEnum,
   supportTicketPriorityEnum,
@@ -303,6 +309,8 @@ export const spotsTable = pgTable(
     accessInstructions: text('access_instructions'),
     timeZone: varchar('time_zone').notNull(),
     hours: jsonb('hours').$type<WeeklyHours>().notNull(),
+    /** The arrival guide drivers see once booked: photos, arrows, and bays. */
+    arrival: jsonb('arrival').$type<ArrivalStep[]>().notNull().default([]),
     /** Why an admin asked for changes. */
     reviewNote: text('review_note'),
     ratingSum: integer('rating_sum').notNull().default(0),
@@ -331,10 +339,11 @@ export const spotPhotosTable = pgTable(
       .references(() => spotsTable.id, { onDelete: 'cascade' }),
     /** An R2 object key, or a data URL while R2 is off. */
     image: text('image').notNull(),
+    kind: photoKindEnum('kind').notNull().default('gallery'),
     position: integer('position').notNull().default(0),
     ...commonFieldDefs.dates
   },
-  table => [index().on(table.spotId, table.position)]
+  table => [index().on(table.spotId, table.kind, table.position)]
 )
 
 // ─── Bookings ───────────────────────────────────────────────────
@@ -362,6 +371,8 @@ export const bookingsTable = pgTable(
     startAt: commonFieldDefs.date('start_at').notNull(),
     endAt: commonFieldDefs.date('end_at').notNull(),
     vehicle: vehicleTypeEnum('vehicle').notNull(),
+    /** Which of the spot's spaces is yours, from 1. */
+    bay: integer('bay'),
     plate: varchar('plate').notNull(),
     note: text('note'),
     currency: currencyEnum('currency').notNull(),
@@ -404,7 +415,8 @@ export const bookingsTable = pgTable(
       table.platformFee,
       table.refundedAmount
     ]),
-    check('bookings_end_after_start', sql`${table.endAt} > ${table.startAt}`)
+    check('bookings_end_after_start', sql`${table.endAt} > ${table.startAt}`),
+    check('bookings_bay_positive', sql`${table.bay} >= 1`)
   ]
 )
 

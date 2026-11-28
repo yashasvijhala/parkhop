@@ -61,6 +61,39 @@ export const AMENITY_LABELS: Record<Amenity, string> = {
   guard: 'Security Guard'
 }
 
+// ─── Arrival guide ──────────────────────────────────────────────
+
+/** A point on a photo, from 0 to 1 across and down, so it fits any size. */
+export type GuidePoint = [number, number]
+
+/** A parking bay outlined on a photo, in the same 0 to 1 units. */
+export type GuideBay = { x: number; y: number; w: number; h: number }
+
+/**
+ * One step of the way in: a photo, a line about it, an arrow the host drew
+ * along the route, and the bays outlined on it. Bays are numbered in order
+ * across all steps, starting at 1.
+ */
+export type ArrivalStep = {
+  photoId: string
+  caption: string
+  path: GuidePoint[]
+  bays: GuideBay[]
+}
+
+/** The bay numbers each step's outlines carry, counting across steps. */
+export function bayNumbers(steps: Pick<ArrivalStep, 'bays'>[]) {
+  let next = 1
+  return steps.map(step => step.bays.map(() => next++))
+}
+
+/** The lowest bay from 1 to `spaces` that no one else holds. */
+export function freeBay(spaces: number, held: Iterable<number | null>) {
+  const taken = new Set(held)
+  for (let bay = 1; bay <= spaces; bay++) if (!taken.has(bay)) return bay
+  return null
+}
+
 export const BOOKING_MODES = ['instant', 'request'] as const
 export type BookingMode = (typeof BOOKING_MODES)[number]
 

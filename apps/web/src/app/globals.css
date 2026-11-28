@@ -254,9 +254,27 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
 }
 
+/* Chevrons along an arrival route light up in turn, pointing the way. */
+.ph-chevron {
+  animation: ph-chevron 1.2s ease-in-out infinite;
+}
+
+@keyframes ph-chevron {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ph-pin {
     transition: none;
+  }
+  .ph-chevron {
+    animation: none;
   }
 }
 

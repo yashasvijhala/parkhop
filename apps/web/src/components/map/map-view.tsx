@@ -61,6 +61,7 @@ export function SpotsMap({
   selectedId,
   me,
   place,
+  line,
   onSelect,
   onMoved,
   interactive = true,
@@ -75,6 +76,8 @@ export function SpotsMap({
   me?: Point | null
   /** The place you searched for, drawn as a small dark ring. */
   place?: Point | null
+  /** A dashed line between two points, such as you and your spot. */
+  line?: [Point, Point] | null
   onSelect?: (id: string) => void
   onMoved?: (center: Point) => void
   interactive?: boolean
@@ -214,6 +217,51 @@ export function SpotsMap({
     }
     meMarker.current.setLngLat([me.lng, me.lat])
   }, [map, me])
+
+  const lineKey = line
+    ? line.map(point => `${point.lng},${point.lat}`).join(';')
+    : ''
+  useEffect(() => {
+    const instance = map.current
+    if (!instance) return
+    const coordinates = lineKey
+      ? lineKey.split(';').map(pair => pair.split(',').map(Number))
+      : []
+    const draw = () => {
+      const data = {
+        type: 'Feature' as const,
+        properties: {},
+        geometry: { type: 'LineString' as const, coordinates }
+      }
+      const source = instance.getSource('ph-line') as
+        maplibregl.GeoJSONSource | undefined
+      if (source) {
+        source.setData(data)
+        return
+      }
+      const color =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--primary')
+          .trim() || '#1b74e4'
+      instance.addSource('ph-line', { type: 'geojson', data })
+      instance.addLayer({
+        id: 'ph-line',
+        type: 'line',
+        source: 'ph-line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': color,
+          'line-width': 4,
+          'line-dasharray': [1, 2]
+        }
+      })
+    }
+    if (instance.isStyleLoaded()) draw()
+    else instance.once('load', draw)
+    return () => {
+      instance.off('load', draw)
+    }
+  }, [map, lineKey])
 
   const placeLat = place?.lat
   const placeLng = place?.lng

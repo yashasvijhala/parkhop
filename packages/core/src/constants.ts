@@ -14,6 +14,15 @@ export const MAX_SPOT_PHOTOS = 6
 /** Spots one host can list. */
 export const MAX_SPOTS_PER_HOST = 20
 
+/** Photos in a spot's arrival guide, shown to drivers once they have booked. */
+export const MAX_ARRIVAL_STEPS = 4
+
+/** Points in one arrow path drawn on an arrival photo. */
+export const MAX_PATH_POINTS = 12
+
+/** Characters in an arrival step's caption. */
+export const MAX_STEP_CAPTION_LENGTH = 140
+
 /** Identical spaces one listing can offer, such as three bays in a lot. */
 export const MAX_SPACES_PER_SPOT = 50
 

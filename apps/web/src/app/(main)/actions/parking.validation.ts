@@ -2,7 +2,9 @@ import {
   CURRENCIES,
   MAX_ACCESS_INSTRUCTIONS_LENGTH,
   MAX_ADDRESS_LENGTH,
+  MAX_ARRIVAL_STEPS,
   MAX_BOOKING_NOTE_LENGTH,
+  MAX_PATH_POINTS,
   MAX_PLATE_LENGTH,
   MAX_PRICE_MINOR,
   MAX_REASON_LENGTH,
@@ -10,7 +12,8 @@ import {
   MAX_SEARCH_RADIUS_KM,
   MAX_SPACES_PER_SPOT,
   MAX_SPOT_DESCRIPTION_LENGTH,
-  MAX_SPOT_TITLE_LENGTH
+  MAX_SPOT_TITLE_LENGTH,
+  MAX_STEP_CAPTION_LENGTH
 } from '@parkhop/core/constants'
 import {
   AMENITIES,
@@ -121,7 +124,30 @@ export const saveSpotSchema = z.object({
 
 export const addSpotPhotoSchema = z.object({
   spotId: stringValidation,
-  image: imageUrlValidation.refine(Boolean, 'Choose a photo.')
+  image: imageUrlValidation.refine(Boolean, 'Choose a photo.'),
+  /** Gallery photos are public; arrival photos show only after booking. */
+  kind: z.enum(['gallery', 'arrival']).default('gallery')
+})
+
+/** A share of a photo's width or height, from 0 to 1. */
+const fraction = z.number().min(0).max(1)
+
+export const saveArrivalGuideSchema = z.object({
+  spotId: stringValidation,
+  steps: z
+    .array(
+      z.object({
+        photoId: stringValidation,
+        caption: z.string().trim().max(MAX_STEP_CAPTION_LENGTH),
+        path: z.array(z.tuple([fraction, fraction])).max(MAX_PATH_POINTS),
+        bays: z
+          .array(
+            z.object({ x: fraction, y: fraction, w: fraction, h: fraction })
+          )
+          .max(MAX_SPACES_PER_SPOT)
+      })
+    )
+    .max(MAX_ARRIVAL_STEPS)
 })
 
 export const setSpotLiveSchema = z.object({

@@ -1,6 +1,10 @@
 'use server'
 
-import { MAX_SPOT_PHOTOS, MAX_SPOTS_PER_HOST } from '@parkhop/core/constants'
+import {
+  MAX_ARRIVAL_STEPS,
+  MAX_SPOT_PHOTOS,
+  MAX_SPOTS_PER_HOST
+} from '@parkhop/core/constants'
 import { publicPin } from '@parkhop/core/parking'
 import { and, asc, count, desc, eq } from 'drizzle-orm'
 import { db } from '~/db'
@@ -24,6 +28,7 @@ import { paymentsEnabled } from '~/lib/stripe'
 import { stringValidation } from '~/lib/validations'
 import {
   addSpotPhotoSchema,
+  saveArrivalGuideSchema,
   saveSpotSchema,
   setSpotLiveSchema
 } from './parking.validation'
@@ -39,13 +44,37 @@ async function loadOwnSpot(spotId: string, userId: string) {
   return spot
 }
 
-async function photosOf(spotId: string) {
+type PhotoKind = 'gallery' | 'arrival'
+
+const PHOTO_LIMITS: Record<PhotoKind, { max: number; full: string }> = {
+  gallery: {
+    max: MAX_SPOT_PHOTOS,
+    full: `A spot shows up to ${MAX_SPOT_PHOTOS} photos. Remove one to add another.`
+  },
+  arrival: {
+    max: MAX_ARRIVAL_STEPS,
+    full: `The arrival guide has up to ${MAX_ARRIVAL_STEPS} steps. Remove one to add another.`
+  }
+}
+
+async function photosOf(spotId: string, kind: PhotoKind = 'gallery') {
   const photos = await db
     .select()
     .from(spotPhotosTable)
-    .where(eq(spotPhotosTable.spotId, spotId))
+    .where(
+      and(eq(spotPhotosTable.spotId, spotId), eq(spotPhotosTable.kind, kind))
+    )
     .orderBy(asc(spotPhotosTable.position), asc(spotPhotosTable.createdAt))
   return photos.map(photo => ({ id: photo.id, url: photoUrl(photo) }))
+}
+
+/** Your spot's editing view: details, gallery, and the arrival guide. */
+async function editable(spot: typeof spotsTable.$inferSelect) {
+  const [photos, arrivalPhotos] = await Promise.all([
+    photosOf(spot.id),
+    photosOf(spot.id, 'arrival')
+  ])
+  return { ...spot, photos, arrivalPhotos }
 }
 
 /** Your spots, newest first, each with its cover photo. */
@@ -72,8 +101,7 @@ export const getMySpotAction = authActionClient
     withWideEvent(
       'getMySpotAction',
       async ({ parsedInput: spotId, ctx: { user } }) => {
-        const spot = await loadOwnSpot(spotId, user.id)
-        return { ...spot, photos: await photosOf(spot.id) }
+        return editable(await loadOwnSpot(spotId, user.id))
       }
     )
   )
@@ -130,25 +158,43 @@ export const addSpotPhotoAction = authActionClient
   .action(
     withWideEvent(
       'addSpotPhotoAction',
-      async ({ parsedInput: { spotId, image }, ctx: { user } }) => {
+      async ({ parsedInput: { spotId, image, kind }, ctx: { user } }) => {
         const spot = await loadOwnSpot(spotId, user.id)
         assertPersistableImageValue(image)
         const [row] = await db
           .select({ value: count() })
           .from(spotPhotosTable)
-          .where(eq(spotPhotosTable.spotId, spot.id))
+          .where(
+            and(
+              eq(spotPhotosTable.spotId, spot.id),
+              eq(spotPhotosTable.kind, kind)
+            )
+          )
         const position = row?.value ?? 0
-        if (position >= MAX_SPOT_PHOTOS) {
+        if (position >= PHOTO_LIMITS[kind].max) {
           throw new AppError(
             AppErrorCode.QUOTA_EXCEEDED,
-            `A spot shows up to ${MAX_SPOT_PHOTOS} photos. Remove one to add another.`
+            PHOTO_LIMITS[kind].full
           )
         }
         if (isR2Key(image)) await confirmUpload(image, user.id)
-        await db
+        const [photo] = await db
           .insert(spotPhotosTable)
-          .values({ spotId: spot.id, image, position })
-        return photosOf(spot.id)
+          .values({ spotId: spot.id, image, kind, position })
+          .returning({ id: spotPhotosTable.id })
+        if (kind === 'arrival') {
+          // Each arrival photo is a step; it starts with no caption or marks.
+          await db
+            .update(spotsTable)
+            .set({
+              arrival: [
+                ...spot.arrival,
+                { photoId: photo!.id, caption: '', path: [], bays: [] }
+              ]
+            })
+            .where(eq(spotsTable.id, spot.id))
+        }
+        return editable(await loadOwnSpot(spot.id, user.id))
       }
     )
   )
@@ -172,7 +218,53 @@ export const removeSpotPhotoAction = authActionClient
         }
         await db.delete(spotPhotosTable).where(eq(spotPhotosTable.id, photoId))
         await deleteOwnedFileQuietly(photo.photo.image, user.id)
-        return photosOf(photo.photo.spotId)
+        const spot = await loadOwnSpot(photo.photo.spotId, user.id)
+        if (spot.arrival.some(step => step.photoId === photoId)) {
+          await db
+            .update(spotsTable)
+            .set({
+              arrival: spot.arrival.filter(step => step.photoId !== photoId)
+            })
+            .where(eq(spotsTable.id, spot.id))
+        }
+        return editable(await loadOwnSpot(spot.id, user.id))
+      }
+    )
+  )
+
+/**
+ * Saves the arrival guide: each step's caption, the arrow drawn along the
+ * route, and the bays outlined. Steps must use this spot's arrival photos,
+ * and there can be no more bays than spaces.
+ */
+export const saveArrivalGuideAction = authActionClient
+  .inputSchema(saveArrivalGuideSchema)
+  .action(
+    withWideEvent(
+      'saveArrivalGuideAction',
+      async ({ parsedInput: { spotId, steps }, ctx: { user } }) => {
+        const spot = await loadOwnSpot(spotId, user.id)
+        const photos = new Set(
+          (await photosOf(spot.id, 'arrival')).map(photo => photo.id)
+        )
+        if (steps.some(step => !photos.has(step.photoId))) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'A photo in the guide was removed. Reload and try again.'
+          )
+        }
+        const bays = steps.reduce((sum, step) => sum + step.bays.length, 0)
+        if (bays > spot.spaces) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            `This spot has ${spot.spaces} ${spot.spaces === 1 ? 'space' : 'spaces'}, so outline up to ${spot.spaces} ${spot.spaces === 1 ? 'bay' : 'bays'}.`
+          )
+        }
+        await db
+          .update(spotsTable)
+          .set({ arrival: steps })
+          .where(eq(spotsTable.id, spot.id))
+        return editable(await loadOwnSpot(spot.id, user.id))
       }
     )
   )
@@ -193,7 +285,12 @@ export const submitSpotAction = authActionClient
           db
             .select({ value: count() })
             .from(spotPhotosTable)
-            .where(eq(spotPhotosTable.spotId, spot.id)),
+            .where(
+              and(
+                eq(spotPhotosTable.spotId, spot.id),
+                eq(spotPhotosTable.kind, 'gallery')
+              )
+            ),
           db.query.hostAccountsTable.findFirst({
             where: eq(hostAccountsTable.userId, user.id)
           }),

@@ -16,7 +16,6 @@ import {
   KeyRound,
   LoaderCircle,
   MapPin,
-  Navigation,
   Star
 } from 'lucide-react'
 import Link from 'next/link'
@@ -40,6 +39,7 @@ import {
   useSafeActionQuery
 } from '~/lib/safe-action-client'
 import { toastActionError, toastSuccessMessage } from '~/lib/toast-message'
+import { GetThere } from './get-there'
 
 /**
  * Your parking pass. While the payment settles it shows progress; once
@@ -123,8 +123,6 @@ export function PassView({ bookingId }: { bookingId: string }) {
     booking.startAt.getTime() - booking.freeCancellationHours * 3_600_000
   )
   const refundable = booking.status !== 'confirmed' || freeUntil.getTime() > now
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`
-  const apple = `https://maps.apple.com/?daddr=${spot.lat},${spot.lng}`
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-10 md:pt-6">
@@ -166,6 +164,15 @@ export function PassView({ bookingId }: { bookingId: string }) {
           </Notice>
         ) : null}
 
+        {/* Drivers see their bay in Get There, below. */}
+        {booking.bay && spot.spaces > 1 && data.role !== 'driver' ? (
+          <p className="bg-accent text-accent-foreground flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium">
+            Their bay
+            <span className="text-lg font-semibold tabular-nums">
+              {booking.bay}
+            </span>
+          </p>
+        ) : null}
         {confirmed && spot.address ? (
           <section className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
@@ -178,21 +185,6 @@ export function PassView({ bookingId }: { bookingId: string }) {
                 <p className="text-sm whitespace-pre-line">
                   {spot.accessInstructions}
                 </p>
-              </div>
-            ) : null}
-            {!ended ? (
-              <div className="grid grid-cols-2 gap-2">
-                <Button asChild size="lg">
-                  <a href={directions} target="_blank" rel="noreferrer">
-                    <Navigation />
-                    Google Maps
-                  </a>
-                </Button>
-                <Button asChild size="lg" variant="secondary">
-                  <a href={apple} target="_blank" rel="noreferrer">
-                    Apple Maps
-                  </a>
-                </Button>
               </div>
             ) : null}
           </section>
@@ -222,6 +214,10 @@ export function PassView({ bookingId }: { bookingId: string }) {
           )}
         </dl>
       </PassTicket>
+
+      {data.role === 'driver' && confirmed && spot.address && !ended ? (
+        <GetThere spot={spot} guide={data.guide} bay={booking.bay} />
+      ) : null}
 
       {data.reviewable ? (
         <ReviewForm bookingId={booking.id} onDone={() => void refetch()} />

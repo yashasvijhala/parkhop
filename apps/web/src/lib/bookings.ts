@@ -32,15 +32,15 @@ export function holdsSpace(now = new Date()) {
   )!
 }
 
-/** Bookings at `spotId` that hold a space during any part of the stay. */
-export async function takenSpaces(
+/** The bay of every booking holding a space at `spotId` during the stay. */
+export async function heldBays(
   client: Tx | typeof db,
   spotId: string,
   start: Date,
   end: Date
 ) {
-  const [row] = await client
-    .select({ value: sql<number>`count(*)::int` })
+  const rows = await client
+    .select({ bay: bookingsTable.bay })
     .from(bookingsTable)
     .where(
       and(
@@ -50,7 +50,7 @@ export async function takenSpaces(
         gt(bookingsTable.endAt, start)
       )
     )
-  return row?.value ?? 0
+  return rows.map(row => row.bay)
 }
 
 /** For many spots at once: how many spaces each has taken during the stay. */

@@ -6,7 +6,9 @@ import {
   REVIEW_WINDOW_DAYS
 } from '@parkhop/core/constants'
 import {
+  bayNumbers,
   billedMinutes,
+  freeBay,
   isOpenFor,
   quote,
   stayLabel,
@@ -24,7 +26,7 @@ import {
   usersTable
 } from '~/db/schema'
 import { env } from '~/env'
-import { cancelBooking, settleCheckout, takenSpaces } from '~/lib/bookings'
+import { cancelBooking, heldBays, settleCheckout } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
 import { photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
@@ -134,7 +136,10 @@ export const createBookingAction = authActionClient
           await tx.execute(
             sql`select pg_advisory_xact_lock(hashtext(${spot.id}))`
           )
-          if ((await takenSpaces(tx, spot.id, start, end)) >= spot.spaces) {
+          const held = await heldBays(tx, spot.id, start, end)
+          const bay =
+            held.length < spot.spaces ? freeBay(spot.spaces, held) : null
+          if (bay === null) {
             throw new AppError(
               AppErrorCode.CONFLICT,
               'Someone just booked this spot for that time. Choose another time or spot.'
@@ -150,6 +155,7 @@ export const createBookingAction = authActionClient
               startAt: start,
               endAt: end,
               vehicle,
+              bay,
               plate,
               note,
               currency: spot.currency,
@@ -276,9 +282,12 @@ export const getMyBookingsAction = authActionClient.action(
           .select()
           .from(spotPhotosTable)
           .where(
-            inArray(
-              spotPhotosTable.spotId,
-              rows.map(row => row.booking.spotId)
+            and(
+              inArray(
+                spotPhotosTable.spotId,
+                rows.map(row => row.booking.spotId)
+              ),
+              eq(spotPhotosTable.kind, 'gallery')
             )
           )
           .orderBy(asc(spotPhotosTable.position))
@@ -333,16 +342,41 @@ export const getBookingAction = authActionClient
           )
         }
         const { booking, spot } = row
-        const [photo, review] = await Promise.all([
+        const revealed = booking.status === 'confirmed' || role !== 'driver'
+        const [photo, review, guidePhotos] = await Promise.all([
           db.query.spotPhotosTable.findFirst({
-            where: eq(spotPhotosTable.spotId, spot.id),
+            where: and(
+              eq(spotPhotosTable.spotId, spot.id),
+              eq(spotPhotosTable.kind, 'gallery')
+            ),
             orderBy: asc(spotPhotosTable.position)
           }),
           db.query.reviewsTable.findFirst({
             where: eq(reviewsTable.bookingId, booking.id)
-          })
+          }),
+          revealed && spot.arrival.length
+            ? db
+                .select()
+                .from(spotPhotosTable)
+                .where(
+                  and(
+                    eq(spotPhotosTable.spotId, spot.id),
+                    eq(spotPhotosTable.kind, 'arrival')
+                  )
+                )
+            : []
         ])
-        const revealed = booking.status === 'confirmed' || role !== 'driver'
+        // The way in, with each step's photo; only once the stay is confirmed.
+        const numbers = bayNumbers(spot.arrival)
+        const guide = revealed
+          ? spot.arrival.flatMap((step, index) => {
+              const image = guidePhotos.find(own => own.id === step.photoId)
+              const url = image ? photoUrl(image) : null
+              return url
+                ? [{ ...step, url, bayNumbers: numbers[index] ?? [] }]
+                : []
+            })
+          : []
         const reviewable =
           role === 'driver' &&
           booking.status === 'confirmed' &&
@@ -368,8 +402,10 @@ export const getBookingAction = authActionClient
             lng: revealed ? spot.lng : spot.publicLng,
             address: revealed ? spot.address : null,
             accessInstructions: revealed ? spot.accessInstructions : null,
+            spaces: spot.spaces,
             photo: photo ? photoUrl(photo) : null
           },
+          guide,
           hostFirstName: row.hostName?.split(' ')[0] ?? 'Your host',
           review: review ?? null,
           reviewable

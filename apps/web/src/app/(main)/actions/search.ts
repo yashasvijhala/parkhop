@@ -35,7 +35,12 @@ async function coverPhotos(spotIds: string[]) {
       image: spotPhotosTable.image
     })
     .from(spotPhotosTable)
-    .where(inArray(spotPhotosTable.spotId, spotIds))
+    .where(
+      and(
+        inArray(spotPhotosTable.spotId, spotIds),
+        eq(spotPhotosTable.kind, 'gallery')
+      )
+    )
     .orderBy(asc(spotPhotosTable.position), asc(spotPhotosTable.createdAt))
   const covers = new Map<string, string | null>()
   for (const photo of photos) {
@@ -169,7 +174,12 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         db
           .select()
           .from(spotPhotosTable)
-          .where(eq(spotPhotosTable.spotId, spot.id))
+          .where(
+            and(
+              eq(spotPhotosTable.spotId, spot.id),
+              eq(spotPhotosTable.kind, 'gallery')
+            )
+          )
           .orderBy(
             asc(spotPhotosTable.position),
             asc(spotPhotosTable.createdAt)

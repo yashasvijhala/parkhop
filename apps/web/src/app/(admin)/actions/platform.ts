@@ -158,9 +158,12 @@ export const getAdminSpotsAction = adminActionClient
               .select()
               .from(spotPhotosTable)
               .where(
-                inArray(
-                  spotPhotosTable.spotId,
-                  rows.map(row => row.spot.id)
+                and(
+                  inArray(
+                    spotPhotosTable.spotId,
+                    rows.map(row => row.spot.id)
+                  ),
+                  eq(spotPhotosTable.kind, 'gallery')
                 )
               )
               .orderBy(asc(spotPhotosTable.position))

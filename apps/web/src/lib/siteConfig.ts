@@ -11,8 +11,8 @@ export const siteConfig = {
   tagline: 'Park at a local home.',
   description:
     'Find and book parking at homes near where you are going, or earn from your empty driveway.',
-  logo: '/logo.svg',
-  logoDark: '/logo-dark.svg',
+  logo: '/logo.png',
+  logoDark: '/logo-dark.png',
   contact: {
     email: 'hello@parkhop.app'
   },

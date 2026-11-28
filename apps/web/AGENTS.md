@@ -298,7 +298,7 @@ Every colour lives in [src/theme.ts](src/theme.ts), for light and dark. The root
 
 Screens are built from the pieces in [src/components/parking/kit.tsx](src/components/parking/kit.tsx) (chips, round buttons, page headers, pills, panels) and the spot cards in [src/components/parking/spot-cards.tsx](src/components/parking/spot-cards.tsx). Reuse them so screens stay consistent.
 
-Never hardcode the product name. Read `siteConfig.name` from [src/lib/siteConfig.ts](src/lib/siteConfig.ts). The mark is `public/logo.svg` and `public/logo-dark.svg`, a white P on the primary blue; regenerate the PNG icons from it when it changes.
+Never hardcode the product name. Read `siteConfig.name` from [src/lib/siteConfig.ts](src/lib/siteConfig.ts). The logo is `public/logo.png` (the app icon: a white P with a car in its bay, on blue) and `public/logo-mark.png` (the blue P alone, on transparent). The favicon, app icons, and manifest icons are made from the same artwork.
 
 Pictures:
 

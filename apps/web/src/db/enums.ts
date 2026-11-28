@@ -37,6 +37,8 @@ export const bookingModeEnum = pgEnum('booking_mode_enum', BOOKING_MODES)
 export const bookingStatusEnum = pgEnum('booking_status_enum', BOOKING_STATUSES)
 export const vehicleTypeEnum = pgEnum('vehicle_type_enum', VEHICLE_TYPES)
 export const currencyEnum = pgEnum('currency_enum', CURRENCIES)
+/** Gallery photos are public; arrival photos show only after booking. */
+export const photoKindEnum = pgEnum('photo_kind_enum', ['gallery', 'arrival'])
 
 /**
  * - **unpaid**: no card charge yet
