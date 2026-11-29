@@ -340,15 +340,76 @@ export function HostView({
   const shown =
     filter === 'today' ? arrivingToday : filter === 'upcoming' ? stays : []
   const notLive = mySpots.filter(spot => spot.status !== 'active')
+  const liveCount = mySpots.length - notLive.length
+  const firstTotal = data?.earnings[0]
 
   return (
     <Page>
-      <header className="flex flex-wrap items-end justify-between gap-4 pt-2">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          Welcome back{firstName ? `, ${firstName}` : ''}
-        </h1>
-        {listAction}
-      </header>
+      <section className="bg-primary text-primary-foreground relative overflow-hidden rounded-[2rem] p-6 md:p-8">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-10 -right-4 text-[14rem] leading-none font-bold opacity-[0.07] select-none"
+        >
+          P
+        </span>
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium opacity-80">
+              Hi{firstName ? `, ${firstName}` : ''}
+            </p>
+            <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
+              Here&apos;s your hosting today
+            </h1>
+          </div>
+          {mySpots.length ? (
+            <Button
+              asChild
+              className="bg-card text-primary hover:bg-card/90 h-11 rounded-full px-5"
+            >
+              <Link href="/host/spots/new">
+                <Plus />
+                List a Space
+              </Link>
+            </Button>
+          ) : null}
+        </div>
+        {mySpots.length ? (
+          <div className="relative mt-6 grid max-w-2xl grid-cols-3 gap-2.5 md:gap-3">
+            {[
+              {
+                href: '/host/earnings',
+                value: firstTotal
+                  ? formatMoney(firstTotal.total, firstTotal.currency)
+                  : '0',
+                label: 'Earned so far'
+              },
+              {
+                href: '/host/listings',
+                value: `${liveCount}/${mySpots.length}`,
+                label: 'Spots live'
+              },
+              {
+                href: '/host/calendar',
+                value: String(stays.length),
+                label: stays.length === 1 ? 'Stay ahead' : 'Stays ahead'
+              }
+            ].map(stat => (
+              <Link
+                key={stat.label}
+                href={stat.href}
+                className="rounded-2xl bg-white/12 p-3.5 transition-colors hover:bg-white/18 md:p-4"
+              >
+                <span className="block truncate text-xl font-semibold tabular-nums md:text-2xl">
+                  {stat.value}
+                </span>
+                <span className="text-xs opacity-80 md:text-sm">
+                  {stat.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       {!mySpots.length ? <ListFirstSpot /> : null}
 
@@ -414,8 +475,8 @@ export function HostView({
                 className={cn(
                   'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors',
                   filter === option.key
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'bg-card hover:border-foreground/40'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
                 )}
               >
                 {option.label} ({option.count})
@@ -561,7 +622,7 @@ export function HostView({
 /** A quiet grey box with one line, as Airbnb shows when a list is empty. */
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-secondary/60 text-muted-foreground flex min-h-36 items-center justify-center rounded-3xl px-6 py-10 text-center text-[15px]">
+    <div className="bg-accent/50 text-muted-foreground border-primary/20 flex min-h-36 items-center justify-center rounded-3xl border border-dashed px-6 py-10 text-center text-[15px]">
       {children}
     </div>
   )

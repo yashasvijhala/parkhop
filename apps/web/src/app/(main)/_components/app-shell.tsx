@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowLeftRight } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Logo } from '~/components/logo'
@@ -35,9 +36,9 @@ function hidesTabs(pathname: string) {
  * sidebar that folds to icons, with your next stay and your spots in it.
  */
 /**
- * The app frame, after Airbnb's. Computers get one top bar: the logo, this
- * mode's pages as plain text in the middle, and "Switch to hosting" with the
- * account menu on the right. Phones get a floating tab bar at the bottom.
+ * The app frame. Computers get one top bar, as Uber and Park+ do: the logo
+ * with this mode's pages beside it as pill tabs, then "Switch to hosting"
+ * and the account menu on the right. Phones get a floating tab bar.
  */
 export function AppShell({
   user,
@@ -65,18 +66,18 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="bg-background/85 sticky top-0 z-30 hidden border-b backdrop-blur-xl md:block">
-        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-6 px-8">
+      <header className="bg-background/90 sticky top-0 z-30 hidden border-b backdrop-blur-xl md:block">
+        <div className="flex h-16 items-center gap-8 px-6">
           <Link
             href={hosting ? '/host' : '/find'}
             aria-label={hosting ? 'Today' : 'Find Parking'}
-            className="w-fit text-lg"
+            className="shrink-0 text-lg"
           >
-            <Logo size={30} />
+            <Logo size={32} />
           </Link>
 
           <nav aria-label="Main" className="flex items-center gap-1">
-            {nav.map(({ href, label }) => {
+            {nav.map(({ href, label, Icon }) => {
               const on = isActive(href, pathname)
               return (
                 <Link
@@ -84,28 +85,30 @@ export function AppShell({
                   href={signedInHref(href, signedIn)}
                   aria-current={on ? 'page' : undefined}
                   className={cn(
-                    'relative flex h-16 items-center px-4 text-[15px] transition-colors',
+                    'flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium transition-colors',
                     on
-                      ? 'text-foreground font-semibold'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-accent text-primary font-semibold'
+                      : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                   )}
                 >
+                  <Icon className="size-4" strokeWidth={on ? 2.4 : 2} />
                   {label}
-                  {on ? (
-                    <span className="bg-foreground absolute inset-x-4 bottom-0 h-0.5 rounded-full" />
-                  ) : null}
                 </Link>
               )
             })}
           </nav>
 
-          <div className="flex items-center justify-end gap-2">
-            <Link
-              href={switchLink.href}
-              className="hover:bg-secondary rounded-full px-4 py-2 text-sm font-semibold transition-colors"
+          <div className="ml-auto flex items-center gap-3">
+            <Button
+              asChild
+              variant="outline"
+              className="h-10 rounded-full px-4"
             >
-              {switchLink.label}
-            </Link>
+              <Link href={switchLink.href}>
+                <ArrowLeftRight />
+                {switchLink.label}
+              </Link>
+            </Button>
             {user ? (
               <UserMenu
                 user={user}
@@ -113,7 +116,7 @@ export function AppShell({
                 wrapperClassName="flex items-center gap-1"
               />
             ) : (
-              <Button asChild size="sm">
+              <Button asChild className="h-10">
                 <Link
                   href={`/login?callbackUrl=${encodeURIComponent(pathname)}`}
                 >

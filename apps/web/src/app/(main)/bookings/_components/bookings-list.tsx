@@ -106,7 +106,7 @@ export function BookingsList() {
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-start gap-2 border-t pt-8">
+        <div className="bg-accent/50 border-primary/20 flex flex-col items-center gap-2 rounded-3xl border border-dashed px-6 py-12 text-center">
           <p className="text-xl font-semibold tracking-tight">
             {tab === 'upcoming' ? 'Nothing booked yet' : 'No past stays'}
           </p>
@@ -114,7 +114,7 @@ export function BookingsList() {
             Book a spot and your pass, with the address and how to get in, shows
             up here.
           </p>
-          <Button asChild size="lg" variant="outline" className="mt-3">
+          <Button asChild size="lg" className="mt-3">
             <Link href="/find">Find Parking</Link>
           </Button>
         </div>
