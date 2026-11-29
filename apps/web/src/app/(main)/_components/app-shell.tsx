@@ -11,13 +11,13 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ThemeToggle } from '~/components/theme-toggle'
 import { Button } from '~/components/ui/button'
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger
 } from '~/components/ui/sidebar'
-import { UserMenu } from '~/components/user-menu'
 import { cn } from '~/lib/cn'
 import { AppSidebar, isHosting, signedInHref } from './app-sidebar'
 
@@ -80,18 +80,13 @@ export function AppShell({
 
   return (
     <SidebarProvider defaultOpen={sidebarOpen} className="min-h-dvh">
-      <AppSidebar signedIn={!!user} isAdmin={isAdmin} />
+      <AppSidebar user={user} isAdmin={isAdmin || isSuperAdmin} />
       <SidebarInset className="bg-background min-w-0">
-        <header className="bg-background/80 sticky top-0 z-30 hidden h-16 items-center gap-3 px-4 backdrop-blur-xl md:flex">
-          <SidebarTrigger className="size-9 rounded-full" />
+        <header className="bg-background/80 sticky top-0 z-30 hidden h-14 items-center gap-3 px-4 backdrop-blur-xl md:flex">
+          <SidebarTrigger className="text-muted-foreground size-9 rounded-full" />
           <div className="ml-auto flex items-center gap-2">
-            {user ? (
-              <UserMenu
-                user={user}
-                isSuperAdmin={isSuperAdmin || isAdmin}
-                wrapperClassName="flex items-center gap-1"
-              />
-            ) : (
+            <ThemeToggle />
+            {user ? null : (
               <Button asChild>
                 <Link
                   href={`/login?callbackUrl=${encodeURIComponent(pathname)}`}

@@ -327,7 +327,10 @@ export const getHostCalendarAction = authActionClient.action(
           status: spotsTable.status,
           spaces: spotsTable.spaces,
           timeZone: spotsTable.timeZone,
-          blockedDates: spotsTable.blockedDates
+          blockedDates: spotsTable.blockedDates,
+          hours: spotsTable.hours,
+          hourlyPrice: spotsTable.hourlyPrice,
+          currency: spotsTable.currency
         })
         .from(spotsTable)
         .where(eq(spotsTable.hostId, user.id))

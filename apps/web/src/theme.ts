@@ -51,7 +51,7 @@ type Palette = {
   asphalt: string
   /** Bay lines and markings painted on the asphalt. */
   asphaltLine: string
-  /** The desktop side bar, in the app and the admin panel: dark in both modes. */
+  /** The desktop side bar, in the app and the admin panel. */
   sidebar: string
   sidebarForeground: string
   sidebarPrimary: string
@@ -98,14 +98,14 @@ const light: Palette = {
   infoForeground: '#ffffff',
   asphalt: '#1b2130',
   asphaltLine: '#f3f5fa',
-  sidebar: '#0e1320',
-  sidebarForeground: '#c9cedb',
+  sidebar: '#ffffff',
+  sidebarForeground: '#4a5161',
   sidebarPrimary: '#0052e5',
   sidebarPrimaryForeground: '#ffffff',
-  sidebarAccent: 'rgb(255 255 255 / 8%)',
-  sidebarAccentForeground: '#ffffff',
-  sidebarBorder: 'rgb(255 255 255 / 8%)',
-  sidebarRing: '#4c94ff',
+  sidebarAccent: '#eef3fe',
+  sidebarAccentForeground: '#0052e5',
+  sidebarBorder: '#e8eaef',
+  sidebarRing: '#0052e5',
   chart1: '#0052e5',
   chart2: '#0e1320',
   chart3: '#7aa7ff',
