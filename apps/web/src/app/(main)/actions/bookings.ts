@@ -113,10 +113,12 @@ export const createBookingAction = authActionClient
             `This spot does not fit a ${VEHICLE_LABELS[vehicle].toLowerCase()}.`
           )
         }
-        if (!isOpenFor(spot.hours, spot.timeZone, start, end)) {
+        if (
+          !isOpenFor(spot.hours, spot.timeZone, start, end, spot.blockedDates)
+        ) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
-            "The spot isn't open for all of that time. Check its hours and try again."
+            "The spot isn't open for all of that time. Check its hours and closed days, and try again."
           )
         }
         const fees = quote(

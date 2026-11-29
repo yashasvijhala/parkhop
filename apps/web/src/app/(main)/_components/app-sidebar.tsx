@@ -2,13 +2,17 @@
 
 import { dayLabel, timeLabel } from '@parkhop/core/parking'
 import {
+  CalendarDays,
+  Car,
   House,
+  LayoutDashboard,
   Plus,
   Search,
   ShieldCheck,
   Smartphone,
   Ticket,
   UserRound,
+  Wallet,
   type LucideIcon
 } from 'lucide-react'
 import Image from 'next/image'
@@ -40,11 +44,26 @@ import { useSafeActionQuery } from '~/lib/safe-action-client'
 const ACTIVE =
   'h-10 rounded-full px-3 data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-semibold'
 
-const NAV: { href: string; label: string; Icon: LucideIcon }[] = [
+type NavItem = { href: string; label: string; Icon: LucideIcon }
+
+/** Parking: finding a spot and your passes. */
+const PARKING_NAV: NavItem[] = [
   { href: '/find', label: 'Find Parking', Icon: Search },
-  { href: '/bookings', label: 'My Bookings', Icon: Ticket },
-  { href: '/host', label: 'Host a Spot', Icon: House }
+  { href: '/bookings', label: 'My Bookings', Icon: Ticket }
 ]
+
+/** Hosting: your spots, who is coming, and what you have earned. */
+const HOSTING_NAV: NavItem[] = [
+  { href: '/host', label: 'Today', Icon: LayoutDashboard },
+  { href: '/host/calendar', label: 'Calendar', Icon: CalendarDays },
+  { href: '/host/listings', label: 'Listings', Icon: House },
+  { href: '/host/earnings', label: 'Earnings', Icon: Wallet }
+]
+
+/** Hosting is everything under /host; the rest of the app is parking. */
+export function isHosting(pathname: string) {
+  return pathname === '/host' || pathname.startsWith('/host/')
+}
 
 const SPOT_DOT: Record<string, string> = {
   active: 'bg-success',
@@ -74,8 +93,15 @@ export function AppSidebar({
   isAdmin: boolean
 }) {
   const pathname = usePathname()
+  const hosting = isHosting(pathname)
   const active = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`)
+    href === '/host'
+      ? pathname === href
+      : href === '/host/listings'
+        ? pathname.startsWith('/host/listings') ||
+          pathname.startsWith('/host/spots/')
+        : pathname === href || pathname.startsWith(`${href}/`)
+  const nav = hosting ? HOSTING_NAV : PARKING_NAV
   const bookings = useSafeActionQuery(
     'my-bookings',
     getMyBookingsAction,
@@ -111,7 +137,39 @@ export function AppSidebar({
             className="group-data-[collapsible=icon]:[&>span:last-child]:hidden"
           />
         </Link>
-        {next ? (
+        <div
+          role="group"
+          aria-label="Mode"
+          className="grid grid-cols-2 rounded-full bg-white/7 p-1 group-data-[collapsible=icon]:hidden"
+        >
+          {(
+            [
+              { label: 'Parking', href: '/find', on: !hosting, Icon: Car },
+              {
+                label: 'Hosting',
+                href: signedInHref('/host', signedIn),
+                on: hosting,
+                Icon: House
+              }
+            ] as const
+          ).map(({ label, href, on, Icon }) => (
+            <Link
+              key={label}
+              href={href}
+              aria-current={on ? 'page' : undefined}
+              className={cn(
+                'flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition-colors',
+                on
+                  ? 'text-sidebar bg-white'
+                  : 'text-sidebar-foreground hover:text-white'
+              )}
+            >
+              <Icon className="size-3.5" />
+              {label}
+            </Link>
+          ))}
+        </div>
+        {next && !hosting ? (
           <Link
             href={`/bookings/${next.id}`}
             className={cn(
@@ -155,14 +213,12 @@ export function AppSidebar({
       <SidebarContent className="px-1">
         <SidebarGroup>
           <SidebarMenu className="gap-1">
-            {NAV.map(({ href, label, Icon }) => (
+            {nav.map(({ href, label, Icon }) => (
               <SidebarMenuItem key={href}>
                 <SidebarMenuButton
                   asChild
                   tooltip={label}
-                  isActive={
-                    active(href) && !pathname.startsWith('/host/spots/')
-                  }
+                  isActive={active(href)}
                   className={ACTIVE}
                 >
                   <Link href={signedInHref(href, signedIn)}>
@@ -175,7 +231,7 @@ export function AppSidebar({
           </SidebarMenu>
         </SidebarGroup>
 
-        {signedIn ? (
+        {signedIn && hosting ? (
           <SidebarGroup>
             <SidebarGroupLabel>Your Spots</SidebarGroupLabel>
             <SidebarGroupAction asChild title="New Spot">

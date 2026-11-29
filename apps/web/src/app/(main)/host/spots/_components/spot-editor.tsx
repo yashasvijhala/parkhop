@@ -46,7 +46,7 @@ import {
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
   addSpotPhotoAction,
@@ -164,7 +164,11 @@ const TIMES = Array.from({ length: 97 }, (_, index) => index * 15)
 export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [step, setStep] = useState(0)
+  const params = useSearchParams()
+  // A saved spot opens as a listing editor; ?step= jumps to a section.
+  const [step, setStep] = useState(() =>
+    spot ? Math.min(Math.max(Number(params.get('step')) || 0, 0), 5) : 0
+  )
   const [spotId, setSpotId] = useState(spot?.id ?? null)
   const [photos, setPhotos] = useState(spot?.photos ?? [])
   const [arrivalPhotos, setArrivalPhotos] = useState(spot?.arrivalPhotos ?? [])
@@ -299,6 +303,26 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   ]
   const problem = problems[Math.min(step, 2)] ?? null
 
+  /** Listing editor: save this section and stay on it. */
+  async function saveSection() {
+    if (problem) {
+      toastErrorMessage(problem)
+      return
+    }
+    try {
+      if (step < 3) await saveNow()
+      if (step === 4 && spotId) {
+        await saveGuide.mutateAsync({
+          spotId,
+          steps: arrival.map(own => ({ ...own, caption: own.caption.trim() }))
+        })
+      }
+      toastSuccessMessage('Saved. Drivers see the change now.')
+    } catch {
+      // The mutation already showed what went wrong.
+    }
+  }
+
   async function next() {
     if (problem) {
       toastErrorMessage(problem)
@@ -394,7 +418,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
     <div className="mx-auto w-full max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12 xl:gap-16">
       <div className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-col gap-4">
-          <PageHeader back="/host" title={spotId ? 'Edit Spot' : 'New Spot'} />
+          <PageHeader
+            back="/host/listings"
+            title={spot ? 'Listing Editor' : 'New Spot'}
+          />
           <div>
             <p className="text-primary text-sm font-semibold">
               Step {step + 1} of {STEPS.length}
@@ -403,7 +430,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               {STEPS[step]}
             </h1>
           </div>
-          <ol className="grid grid-cols-6 gap-1.5" aria-label="Progress">
+          <ol
+            className={cn('grid grid-cols-6 gap-1.5', spot && 'lg:hidden')}
+            aria-label="Progress"
+          >
             {STEPS.map((label, index) => (
               <li key={label}>
                 <button
@@ -978,55 +1008,87 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         ) : null}
 
         <footer className="bg-background sticky bottom-0 -mx-4 flex gap-2 border-t px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-          {step > 0 ? (
-            <Button
-              variant="outline"
-              size="lg"
-              className="h-12"
-              onClick={() => setStep(s => s - 1)}
-            >
-              Back
-            </Button>
-          ) : null}
-          {step < STEPS.length - 1 ? (
-            <Button
-              size="lg"
-              className="h-12 flex-1 text-base"
-              disabled={save.isPending || saveGuide.isPending || uploading > 0}
-              onClick={() => void next()}
-            >
-              {save.isPending || saveGuide.isPending
-                ? 'Saving…'
-                : step === 3
-                  ? 'Continue'
-                  : step === 4 && !arrival.length
-                    ? 'Skip for Now'
-                    : 'Save and Continue'}
-            </Button>
-          ) : spot &&
-            ['active', 'paused', 'pending_review'].includes(spot.status) ? (
-            <Button
-              size="lg"
-              className="h-12 flex-1 text-base"
-              disabled={save.isPending}
-              onClick={() =>
-                void saveNow().then(() => {
-                  toastSuccessMessage('Changes saved')
-                  router.push('/host')
-                })
-              }
-            >
-              Save Changes
-            </Button>
+          {spot && step < STEPS.length - 1 ? (
+            <>
+              <Button
+                size="lg"
+                className="h-12 flex-1 text-base"
+                disabled={
+                  save.isPending || saveGuide.isPending || uploading > 0
+                }
+                onClick={() => void saveSection()}
+              >
+                {save.isPending || saveGuide.isPending
+                  ? 'Saving…'
+                  : 'Save Changes'}
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-12"
+                onClick={() => {
+                  setStep(s => s + 1)
+                  window.scrollTo({ top: 0 })
+                }}
+              >
+                Next: {STEPS[step + 1]}
+              </Button>
+            </>
           ) : (
-            <Button
-              size="lg"
-              className="h-12 flex-1 text-base"
-              disabled={!spotId || !photos.length || publish.isPending}
-              onClick={() => spotId && publish.mutate(spotId)}
-            >
-              {publish.isPending ? 'Publishing…' : 'Publish Spot'}
-            </Button>
+            <>
+              {step > 0 ? (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="h-12"
+                  onClick={() => setStep(s => s - 1)}
+                >
+                  Back
+                </Button>
+              ) : null}
+              {step < STEPS.length - 1 ? (
+                <Button
+                  size="lg"
+                  className="h-12 flex-1 text-base"
+                  disabled={
+                    save.isPending || saveGuide.isPending || uploading > 0
+                  }
+                  onClick={() => void next()}
+                >
+                  {save.isPending || saveGuide.isPending
+                    ? 'Saving…'
+                    : step === 3
+                      ? 'Continue'
+                      : step === 4 && !arrival.length
+                        ? 'Skip for Now'
+                        : 'Save and Continue'}
+                </Button>
+              ) : spot &&
+                ['active', 'paused', 'pending_review'].includes(spot.status) ? (
+                <Button
+                  size="lg"
+                  className="h-12 flex-1 text-base"
+                  disabled={save.isPending}
+                  onClick={() =>
+                    void saveNow().then(() => {
+                      toastSuccessMessage('Changes saved')
+                      router.push('/host')
+                    })
+                  }
+                >
+                  Save Changes
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  className="h-12 flex-1 text-base"
+                  disabled={!spotId || !photos.length || publish.isPending}
+                  onClick={() => spotId && publish.mutate(spotId)}
+                >
+                  {publish.isPending ? 'Publishing…' : 'Publish Spot'}
+                </Button>
+              )}
+            </>
           )}
         </footer>
       </div>

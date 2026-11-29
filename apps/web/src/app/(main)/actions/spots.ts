@@ -5,7 +5,7 @@ import {
   MAX_SPOT_PHOTOS,
   MAX_SPOTS_PER_HOST
 } from '@parkhop/core/constants'
-import { publicPin } from '@parkhop/core/parking'
+import { localDate, publicPin } from '@parkhop/core/parking'
 import { and, asc, count, desc, eq } from 'drizzle-orm'
 import { db } from '~/db'
 import {
@@ -30,6 +30,7 @@ import {
   addSpotPhotoSchema,
   saveArrivalGuideSchema,
   saveSpotSchema,
+  setBlockedDatesSchema,
   setSpotLiveSchema
 } from './parking.validation'
 
@@ -265,6 +266,28 @@ export const saveArrivalGuideAction = authActionClient
           .set({ arrival: steps })
           .where(eq(spotsTable.id, spot.id))
         return editable(await loadOwnSpot(spot.id, user.id))
+      }
+    )
+  )
+
+/**
+ * Closes a spot on the given days, replacing the days it had. Past days are
+ * dropped, and bookings already made are kept: the host is told about them.
+ */
+export const setBlockedDatesAction = authActionClient
+  .inputSchema(setBlockedDatesSchema)
+  .action(
+    withWideEvent(
+      'setBlockedDatesAction',
+      async ({ parsedInput: { spotId, dates }, ctx: { user } }) => {
+        const spot = await loadOwnSpot(spotId, user.id)
+        const today = localDate(new Date(), spot.timeZone)
+        const kept = [...new Set(dates)].filter(date => date >= today).sort()
+        await db
+          .update(spotsTable)
+          .set({ blockedDates: kept })
+          .where(eq(spotsTable.id, spot.id))
+        return { spotId: spot.id, blockedDates: kept }
       }
     )
   )

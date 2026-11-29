@@ -26,6 +26,9 @@ export const MAX_STEP_CAPTION_LENGTH = 140
 /** Identical spaces one listing can offer, such as three bays in a lot. */
 export const MAX_SPACES_PER_SPOT = 50
 
+/** Days a host can have closed at once on one spot. */
+export const MAX_BLOCKED_DATES = 366
+
 export const MAX_SPOT_TITLE_LENGTH = 80
 export const MAX_SPOT_DESCRIPTION_LENGTH = 1_000
 export const MAX_ACCESS_INSTRUCTIONS_LENGTH = 1_000

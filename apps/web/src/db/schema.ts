@@ -309,6 +309,8 @@ export const spotsTable = pgTable(
     accessInstructions: text('access_instructions'),
     timeZone: varchar('time_zone').notNull(),
     hours: jsonb('hours').$type<WeeklyHours>().notNull(),
+    /** Days the host closed, as "2026-12-24" in the spot's time zone. */
+    blockedDates: jsonb('blocked_dates').$type<string[]>().notNull().default([]),
     /** The arrival guide drivers see once booked: photos, arrows, and bays. */
     arrival: jsonb('arrival').$type<ArrivalStep[]>().notNull().default([]),
     /** Why an admin asked for changes. */

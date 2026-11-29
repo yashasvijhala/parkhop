@@ -307,3 +307,60 @@ export const getHostHistoryAction = authActionClient.action(
       .limit(50)
   })
 )
+
+/** How far ahead the host calendar looks. */
+const CALENDAR_DAYS = 120
+
+/**
+ * The host calendar: each spot with its closed days, and every live booking
+ * from yesterday to four months ahead.
+ */
+export const getHostCalendarAction = authActionClient.action(
+  withWideEvent('getHostCalendarAction', async ({ ctx: { user } }) => {
+    const from = new Date(Date.now() - 86_400_000)
+    const to = new Date(Date.now() + CALENDAR_DAYS * 86_400_000)
+    const [spots, bookings] = await Promise.all([
+      db
+        .select({
+          id: spotsTable.id,
+          title: spotsTable.title,
+          status: spotsTable.status,
+          spaces: spotsTable.spaces,
+          timeZone: spotsTable.timeZone,
+          blockedDates: spotsTable.blockedDates
+        })
+        .from(spotsTable)
+        .where(eq(spotsTable.hostId, user.id))
+        .orderBy(desc(spotsTable.createdAt)),
+      db
+        .select({
+          id: bookingsTable.id,
+          spotId: bookingsTable.spotId,
+          status: bookingsTable.status,
+          startAt: bookingsTable.startAt,
+          endAt: bookingsTable.endAt,
+          plate: bookingsTable.plate,
+          bay: bookingsTable.bay,
+          driverName: usersTable.name
+        })
+        .from(bookingsTable)
+        .leftJoin(usersTable, eq(usersTable.id, bookingsTable.driverId))
+        .where(
+          and(
+            eq(bookingsTable.hostId, user.id),
+            inArray(bookingsTable.status, ['confirmed', 'requested']),
+            gte(bookingsTable.endAt, from),
+            lt(bookingsTable.startAt, to)
+          )
+        )
+        .orderBy(asc(bookingsTable.startAt))
+    ])
+    return {
+      spots,
+      bookings: bookings.map(booking => ({
+        ...booking,
+        driverName: booking.driverName?.split(' ')[0] ?? 'A driver'
+      }))
+    }
+  })
+)

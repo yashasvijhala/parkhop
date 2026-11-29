@@ -6,9 +6,11 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
   Banknote,
+  CalendarDays,
   Check,
   CircleAlert,
   ExternalLink,
+  Eye,
   Pause,
   Pencil,
   Play,
@@ -21,6 +23,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
   answerRequestAction,
+  getHostHistoryAction,
   getHostOverviewAction,
   payoutsDashboardAction,
   refreshPayoutsAction,
@@ -38,6 +41,7 @@ import { SpotPhoto } from '~/components/parking/spot-photo'
 import { SpotStatusBadge } from '~/components/parking/status-badge'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
+import { cn } from '~/lib/cn'
 import {
   useSafeActionMutation,
   useSafeActionQuery
@@ -73,10 +77,16 @@ function guessCountry(): keyof typeof PAYOUT_COUNTRIES {
 }
 
 /**
- * The Host tab: requests to answer first, then upcoming stays, earnings,
- * your spots, and payouts.
+ * Hosting, in the sections Airbnb and JustPark hosts know: Today (requests
+ * to answer, who is arriving, setup), Listings, and Earnings. The calendar
+ * has its own page.
  */
-export function HostView() {
+export function HostView({
+  section = 'today'
+}: {
+  /** Today: what needs you. Listings: your spots. Earnings: money in. */
+  section?: 'today' | 'listings' | 'earnings'
+}) {
   const queryClient = useQueryClient()
   const router = useRouter()
   const params = useSearchParams()
@@ -146,24 +156,197 @@ export function HostView() {
   }
   const data = overview.data
   const mySpots = spots.data ?? []
+  const liveSpots = mySpots.filter(spot => spot.status === 'active').length
+  const listAction = mySpots.length ? (
+    <Button asChild>
+      <Link href="/host/spots/new">
+        <Plus />
+        List a Space
+      </Link>
+    </Button>
+  ) : null
 
-  return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-7 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-6">
-      <PageHeader
-        title="Host"
-        action={
-          mySpots.length ? (
-            <Button asChild>
-              <Link href="/host/spots/new">
-                <Plus />
-                List a Space
+  if (section === 'listings') {
+    return (
+      <Page>
+        <PageHeader title="Listings" action={listAction} />
+        {!mySpots.length ? <ListFirstSpot /> : null}
+        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {mySpots.map(spot => (
+            <li
+              key={spot.id}
+              className="bg-card flex flex-col overflow-hidden rounded-[1.75rem] p-2"
+            >
+              <Link
+                href={`/host/spots/${spot.id}`}
+                className="group relative block overflow-hidden rounded-[1.35rem]"
+              >
+                <SpotPhoto
+                  src={spot.photo}
+                  type={spot.type}
+                  alt={spot.title}
+                  className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <span className="absolute top-2.5 left-2.5">
+                  <SpotStatusBadge status={spot.status} />
+                </span>
               </Link>
-            </Button>
-          ) : null
-        }
-      />
+              <div className="flex flex-1 flex-col gap-1 px-2 pt-3">
+                <p className="line-clamp-1 font-semibold">
+                  {spot.title || 'Untitled spot'}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  {formatMoney(spot.hourlyPrice, spot.currency)} an hour,{' '}
+                  {spot.area || 'no address yet'}
+                </p>
+                {spot.status === 'rejected' && spot.reviewNote ? (
+                  <p className="bg-destructive/10 text-destructive mt-1 flex gap-2 rounded-2xl p-3 text-sm">
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                    {spot.reviewNote}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2 px-2 pt-3 pb-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/host/spots/${spot.id}`}>
+                    <Pencil />
+                    Edit
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/host/calendar">
+                    <CalendarDays />
+                    Calendar
+                  </Link>
+                </Button>
+                {spot.status === 'active' ? (
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                  >
+                    <Link
+                      href={`/spots/${spot.id}`}
+                      aria-label="View as a driver"
+                      title="View as a driver"
+                    >
+                      <Eye />
+                    </Link>
+                  </Button>
+                ) : null}
+                {spot.status === 'draft' || spot.status === 'rejected' ? (
+                  <Button
+                    size="sm"
+                    disabled={submit.isPending}
+                    onClick={() => submit.mutate(spot.id)}
+                  >
+                    <Send />
+                    {spot.status === 'draft' ? 'Publish' : 'Resubmit'}
+                  </Button>
+                ) : null}
+                {spot.status === 'active' ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    aria-label="Pause bookings"
+                    title="Pause bookings"
+                    disabled={live.isPending}
+                    onClick={() =>
+                      live.mutate({ spotId: spot.id, live: false })
+                    }
+                  >
+                    <Pause />
+                  </Button>
+                ) : null}
+                {spot.status === 'paused' ? (
+                  <Button
+                    size="sm"
+                    disabled={live.isPending}
+                    onClick={() => live.mutate({ spotId: spot.id, live: true })}
+                  >
+                    <Play />
+                    Go Live
+                  </Button>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Page>
+    )
+  }
+
+  if (section === 'earnings') {
+    return (
+      <Page>
+        <PageHeader title="Earnings" />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {data?.earnings.length ? (
+            data.earnings.map(total => (
+              <div
+                key={total.currency}
+                className="bg-primary text-primary-foreground rounded-[1.75rem] p-5"
+              >
+                <p className="text-sm opacity-80">Earned so far</p>
+                <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
+                  {formatMoney(total.total, total.currency)}
+                </p>
+                <p className="text-sm opacity-80">
+                  from {total.stays} {total.stays === 1 ? 'stay' : 'stays'}
+                </p>
+              </div>
+            ))
+          ) : (
+            <div className="bg-card rounded-[1.75rem] p-5">
+              <p className="text-muted-foreground text-sm">Earned so far</p>
+              <p className="mt-1 text-3xl font-semibold tracking-tight">0</p>
+              <p className="text-muted-foreground text-sm">
+                Each stay is paid out after it ends.
+              </p>
+            </div>
+          )}
+        </div>
+        {data ? <Payouts data={data} /> : null}
+        <EarningsHistory />
+      </Page>
+    )
+  }
+
+  const nextStays = data?.upcoming ?? []
+  const firstTotal = data?.earnings[0]
+  return (
+    <Page>
+      <PageHeader title="Today" action={listAction} />
 
       {!mySpots.length ? <ListFirstSpot /> : null}
+
+      {mySpots.length ? (
+        <div className="grid grid-cols-3 gap-2.5 md:gap-3">
+          <Stat
+            href="/host/earnings"
+            label="Earned so far"
+            value={
+              firstTotal
+                ? formatMoney(firstTotal.total, firstTotal.currency)
+                : '0'
+            }
+          />
+          <Stat
+            href="/host/listings"
+            label={liveSpots === 1 ? 'Spot live' : 'Spots live'}
+            value={`${liveSpots}/${mySpots.length}`}
+          />
+          <Stat
+            href="/host/calendar"
+            label={nextStays.length === 1 ? 'Stay ahead' : 'Stays ahead'}
+            value={String(nextStays.length)}
+          />
+        </div>
+      ) : null}
+
+      {data && !data.account?.chargesEnabled ? <Payouts data={data} /> : null}
 
       {data?.requests.length ? (
         <section className="flex flex-col gap-3">
@@ -243,148 +426,141 @@ export function HostView() {
         </section>
       ) : null}
 
-      {data ? <Payouts data={data} /> : null}
-
-      {data?.upcoming.length ? (
+      {nextStays.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight">Coming Up</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Arriving</h2>
           <ul className="bg-card divide-y rounded-[1.75rem]">
-            {data.upcoming.map(stay => (
+            {nextStays.map(stay => (
               <li key={stay.id}>
                 <Link
                   href={`/bookings/${stay.id}`}
-                  className="flex flex-col gap-1 p-4"
+                  className="hover:bg-secondary/50 flex items-center gap-4 p-4 transition-colors"
                 >
-                  <p className="truncate font-semibold">{stay.spotTitle}</p>
-                  <p className="text-muted-foreground text-sm">
-                    {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
-                  </p>
-                  <div className="mt-1 flex items-center gap-2 text-sm">
-                    <Plate plate={stay.plate} className="text-xs" />
-                    {stay.bay && stay.spaces > 1 ? (
-                      <Pill tone="soft">Bay {stay.bay}</Pill>
-                    ) : null}
-                    <span className="text-muted-foreground truncate">
-                      {stay.driverName}
+                  <span className="bg-accent text-accent-foreground flex w-14 shrink-0 flex-col items-center rounded-2xl py-2 leading-tight">
+                    <span className="text-[11px] font-semibold uppercase">
+                      {stay.startAt.toLocaleDateString('en-GB', {
+                        weekday: 'short',
+                        timeZone: stay.timeZone
+                      })}
                     </span>
-                  </div>
+                    <span className="text-xl font-bold tabular-nums">
+                      {stay.startAt.toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        timeZone: stay.timeZone
+                      })}
+                    </span>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="truncate font-semibold">
+                      {stay.driverName} at {stay.spotTitle}
+                    </span>
+                    <span className="text-muted-foreground text-sm">
+                      {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
+                    </span>
+                    <span className="flex items-center gap-2 text-sm">
+                      <Plate plate={stay.plate} className="text-xs" />
+                      {stay.bay && stay.spaces > 1 ? (
+                        <Pill tone="soft">Bay {stay.bay}</Pill>
+                      ) : null}
+                    </span>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         </section>
-      ) : null}
-
-      {data?.earnings.length ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Earned So Far
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {data.earnings.map(total => (
-              <div
-                key={total.currency}
-                className="bg-card rounded-[1.75rem] p-5"
-              >
-                <p className="text-3xl font-semibold tracking-tight tabular-nums">
-                  {formatMoney(total.total, total.currency)}
-                </p>
-                <p className="text-muted-foreground text-sm">
-                  from {total.stays} {total.stays === 1 ? 'stay' : 'stays'}
-                </p>
-              </div>
-            ))}
+      ) : mySpots.length && !data?.requests.length ? (
+        <section className="bg-card flex flex-col items-start gap-3 rounded-[1.75rem] p-6">
+          <CalendarDays className="text-primary size-7" />
+          <div>
+            <p className="font-semibold">No one is booked yet</p>
+            <p className="text-muted-foreground text-sm">
+              New bookings and requests show up here. Keep your calendar open
+              and your photos clear to get found.
+            </p>
           </div>
+          <Button asChild variant="outline">
+            <Link href="/host/calendar">Open Calendar</Link>
+          </Button>
         </section>
       ) : null}
+    </Page>
+  )
+}
 
-      {mySpots.length ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight">Your Spots</h2>
-          <ul className="flex flex-col gap-3">
-            {mySpots.map(spot => (
-              <li
-                key={spot.id}
-                className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-3"
-              >
-                <div className="flex gap-3">
-                  <SpotPhoto
-                    src={spot.photo}
-                    type={spot.type}
-                    alt={spot.title}
-                    className="size-20 shrink-0 rounded-2xl"
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={`/spots/${spot.id}`}
-                        className="line-clamp-2 font-semibold hover:underline"
-                      >
-                        {spot.title}
-                      </Link>
-                      <SpotStatusBadge status={spot.status} />
-                    </div>
-                    <p className="text-muted-foreground text-sm">
-                      {formatMoney(spot.hourlyPrice, spot.currency)} an hour,{' '}
-                      {spot.area}
-                    </p>
-                  </div>
-                </div>
-                {spot.status === 'rejected' && spot.reviewNote ? (
-                  <p className="bg-destructive/10 text-destructive flex gap-2 rounded-2xl p-3 text-sm">
-                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
-                    {spot.reviewNote}
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/host/spots/${spot.id}`}>
-                      <Pencil />
-                      Edit
-                    </Link>
-                  </Button>
-                  {spot.status === 'draft' || spot.status === 'rejected' ? (
-                    <Button
-                      size="sm"
-                      disabled={submit.isPending}
-                      onClick={() => submit.mutate(spot.id)}
-                    >
-                      <Send />
-                      {spot.status === 'draft' ? 'Publish' : 'Resubmit'}
-                    </Button>
-                  ) : null}
-                  {spot.status === 'active' ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={live.isPending}
-                      onClick={() =>
-                        live.mutate({ spotId: spot.id, live: false })
-                      }
-                    >
-                      <Pause />
-                      Pause
-                    </Button>
-                  ) : null}
-                  {spot.status === 'paused' ? (
-                    <Button
-                      size="sm"
-                      disabled={live.isPending}
-                      onClick={() =>
-                        live.mutate({ spotId: spot.id, live: true })
-                      }
-                    >
-                      <Play />
-                      Go Live
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+/** The host pages' frame: wide on computers, a column on phones. */
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-2">
+      {children}
     </div>
+  )
+}
+
+/** One number on Today, leading to its page. */
+function Stat({
+  href,
+  label,
+  value
+}: {
+  href: string
+  label: string
+  value: string
+}) {
+  return (
+    <Link
+      href={href}
+      className="bg-card hover:ring-primary/40 flex flex-col gap-0.5 rounded-[1.5rem] p-4 ring-1 ring-transparent transition-shadow"
+    >
+      <span className="truncate text-xl font-semibold tracking-tight tabular-nums md:text-2xl">
+        {value}
+      </span>
+      <span className="text-muted-foreground text-xs md:text-sm">{label}</span>
+    </Link>
+  )
+}
+
+const HISTORY_LABELS: Record<string, string> = {
+  confirmed: 'Paid',
+  cancelled: 'Cancelled',
+  declined: 'Declined',
+  expired: 'Expired'
+}
+
+/** Past stays, newest first, with what each paid. */
+function EarningsHistory() {
+  const { data } = useSafeActionQuery('host-history', getHostHistoryAction)
+  if (!data?.length) return null
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold tracking-tight">Past Stays</h2>
+      <ul className="bg-card divide-y rounded-[1.75rem]">
+        {data.map(stay => (
+          <li key={stay.id} className="flex items-center gap-3 p-4">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-semibold">{stay.spotTitle}</span>
+              <span className="text-muted-foreground text-sm">
+                {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
+              </span>
+            </span>
+            <span className="flex flex-col items-end">
+              <span
+                className={cn(
+                  'font-semibold tabular-nums',
+                  stay.status !== 'confirmed' &&
+                    'text-muted-foreground line-through'
+                )}
+              >
+                {formatMoney(stay.hostPayout, stay.currency)}
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {HISTORY_LABELS[stay.status] ?? stay.status}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

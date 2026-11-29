@@ -231,21 +231,40 @@ export function localClock(date: Date, timeZone: string) {
   return { weekday, minute: Number(part('hour')) * 60 + Number(part('minute')) }
 }
 
+/** The calendar date of `date` in `timeZone`, as "2026-12-24". */
+export function localDate(date: Date, timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date)
+}
+
+/** A calendar date as "2026-12-24". */
+export const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
+
 /**
  * True when the spot is open for the whole stay, in the spot's own time
- * zone. A stay that runs past midnight needs both days open across it.
+ * zone. A stay that runs past midnight needs both days open across it, and
+ * no day it touches may be one the host blocked.
  */
 export function isOpenFor(
   hours: WeeklyHours,
   timeZone: string,
   start: Date,
-  end: Date
+  end: Date,
+  blockedDates: readonly string[] = []
 ) {
   if (end <= start) return false
+  const blocked = new Set(blockedDates)
   let cursor = start.getTime()
   const stop = end.getTime()
   while (cursor < stop) {
     const { weekday, minute } = localClock(new Date(cursor), timeZone)
+    if (blocked.size && blocked.has(localDate(new Date(cursor), timeZone))) {
+      return false
+    }
     const day = hours[weekday]
     if (!day) return false
     const left = Math.min((stop - cursor) / 60_000, 1440 - minute)

@@ -3,6 +3,7 @@ import {
   MAX_ACCESS_INSTRUCTIONS_LENGTH,
   MAX_ADDRESS_LENGTH,
   MAX_ARRIVAL_STEPS,
+  MAX_BLOCKED_DATES,
   MAX_BOOKING_NOTE_LENGTH,
   MAX_PATH_POINTS,
   MAX_PLATE_LENGTH,
@@ -18,6 +19,7 @@ import {
 import {
   AMENITIES,
   BOOKING_MODES,
+  DATE_KEY,
   normalisePlate,
   SPOT_TYPES,
   VEHICLE_TYPES
@@ -257,4 +259,12 @@ export const startPayoutsSchema = z.object({
   country: z.enum(
     Object.keys(PAYOUT_COUNTRIES) as [keyof typeof PAYOUT_COUNTRIES]
   )
+})
+
+/** The days a host closes a spot, replacing the list it had. */
+export const setBlockedDatesSchema = z.object({
+  spotId: stringValidation,
+  dates: z
+    .array(z.string().regex(DATE_KEY, 'Use dates like 2026-12-24.'))
+    .max(MAX_BLOCKED_DATES, `Block up to ${MAX_BLOCKED_DATES} days at a time.`)
 })

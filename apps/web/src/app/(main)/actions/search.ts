@@ -96,7 +96,13 @@ export const searchSpotsAction = actionClient
             ({ spot, km }) =>
               km <= radiusKm &&
               (!vehicle || spot.vehicles.includes(vehicle)) &&
-              isOpenFor(spot.hours, spot.timeZone, start, end)
+              isOpenFor(
+                spot.hours,
+                spot.timeZone,
+                start,
+                end,
+                spot.blockedDates
+              )
           )
         const taken = await takenSpacesBySpot(
           nearby.map(({ spot }) => spot.id),
@@ -204,7 +210,13 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
       if (start && end && end > start) {
         const minutes = billedMinutes(start, end)
         const taken = await takenSpacesBySpot([spot.id], start, end)
-        const open = isOpenFor(spot.hours, spot.timeZone, start, end)
+        const open = isOpenFor(
+          spot.hours,
+          spot.timeZone,
+          start,
+          end,
+          spot.blockedDates
+        )
         stay = {
           minutes,
           available:

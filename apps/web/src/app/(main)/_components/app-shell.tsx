@@ -1,6 +1,14 @@
 'use client'
 
-import { House, Search, Ticket, UserRound } from 'lucide-react'
+import {
+  CalendarDays,
+  House,
+  LayoutDashboard,
+  Search,
+  Ticket,
+  UserRound,
+  Wallet
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Button } from '~/components/ui/button'
@@ -11,12 +19,22 @@ import {
 } from '~/components/ui/sidebar'
 import { UserMenu } from '~/components/user-menu'
 import { cn } from '~/lib/cn'
-import { AppSidebar, signedInHref } from './app-sidebar'
+import { AppSidebar, isHosting, signedInHref } from './app-sidebar'
 
-const TABS = [
+/** Parking tabs; "Host" switches to hosting. */
+const PARKING_TABS = [
   { href: '/find', label: 'Explore', Icon: Search },
   { href: '/bookings', label: 'Bookings', Icon: Ticket },
   { href: '/host', label: 'Host', Icon: House },
+  { href: '/account', label: 'Account', Icon: UserRound }
+] as const
+
+/** Hosting tabs, like Airbnb's: Today first. Account holds the switch back. */
+const HOSTING_TABS = [
+  { href: '/host', label: 'Today', Icon: LayoutDashboard },
+  { href: '/host/calendar', label: 'Calendar', Icon: CalendarDays },
+  { href: '/host/listings', label: 'Listings', Icon: House },
+  { href: '/host/earnings', label: 'Earnings', Icon: Wallet },
   { href: '/account', label: 'Account', Icon: UserRound }
 ] as const
 
@@ -55,7 +73,9 @@ export function AppShell({
 }) {
   const pathname = usePathname()
   const active = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`)
+    href === '/host'
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`)
   const tabs = !hidesTabs(pathname)
 
   return (
@@ -99,27 +119,29 @@ export function AppShell({
             className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center md:hidden"
           >
             <ul className="bg-card flex items-center gap-1.5 rounded-full p-1.5 shadow-[0_12px_40px_-12px_rgb(14_19_32/0.35)] ring-1 ring-black/5">
-              {TABS.map(({ href, label, Icon }) => {
-                const on = active(href)
-                return (
-                  <li key={href}>
-                    <Link
-                      href={signedInHref(href, !!user)}
-                      aria-current={on ? 'page' : undefined}
-                      aria-label={label}
-                      className={cn(
-                        'flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
-                        on
-                          ? 'bg-primary text-primary-foreground px-5'
-                          : 'bg-secondary/70 text-foreground/70 w-12'
-                      )}
-                    >
-                      <Icon className="size-5" strokeWidth={on ? 2.3 : 2} />
-                      {on ? label : null}
-                    </Link>
-                  </li>
-                )
-              })}
+              {(isHosting(pathname) ? HOSTING_TABS : PARKING_TABS).map(
+                ({ href, label, Icon }) => {
+                  const on = active(href)
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={signedInHref(href, !!user)}
+                        aria-current={on ? 'page' : undefined}
+                        aria-label={label}
+                        className={cn(
+                          'flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
+                          on
+                            ? 'bg-primary text-primary-foreground px-5'
+                            : 'bg-secondary/70 text-foreground/70 w-12'
+                        )}
+                      >
+                        <Icon className="size-5" strokeWidth={on ? 2.3 : 2} />
+                        {on ? label : null}
+                      </Link>
+                    </li>
+                  )
+                }
+              )}
             </ul>
           </nav>
         ) : null}
