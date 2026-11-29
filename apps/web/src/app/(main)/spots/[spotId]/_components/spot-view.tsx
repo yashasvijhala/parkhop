@@ -191,7 +191,7 @@ function SpotPage({
             </p>
           </header>
 
-          <section className="bg-card grid grid-cols-3 divide-x rounded-[1.75rem] py-4">
+          <section className="bg-card grid grid-cols-3 divide-x rounded-[1.75rem] border py-4">
             <Fact
               value={formatMoney(spot.hourlyPrice, spot.currency)}
               label="per hour"
@@ -226,7 +226,7 @@ function SpotPage({
                 return (
                   <li
                     key={option}
-                    className="bg-card flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium"
+                    className="bg-card flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium"
                   >
                     <Icon className="text-primary size-4" />
                     {VEHICLE_LABELS[option]}
@@ -236,7 +236,7 @@ function SpotPage({
               {spot.amenities.map(amenity => (
                 <li
                   key={amenity}
-                  className="bg-card flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium"
+                  className="bg-card flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium"
                 >
                   <Check className="text-success size-4" />
                   {AMENITY_LABELS[amenity]}
@@ -261,7 +261,7 @@ function SpotPage({
               <h2 className="text-lg font-semibold tracking-tight">
                 Opening Hours
               </h2>
-              <dl className="bg-card grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-[1.75rem] p-5 text-sm">
+              <dl className="bg-card grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-[1.75rem] border p-5 text-sm">
                 {spot.hours.map((day, index) => (
                   <div key={WEEKDAY_LABELS[index]} className="contents">
                     <dt className="text-muted-foreground">
@@ -298,7 +298,7 @@ function SpotPage({
             </p>
           </section>
 
-          <section className="bg-card flex items-center gap-3 rounded-[1.75rem] p-4">
+          <section className="bg-card flex items-center gap-3 rounded-[1.75rem] border p-4">
             <span className="bg-accent text-accent-foreground flex size-12 items-center justify-center rounded-full text-lg font-semibold">
               {data.host.firstName[0]}
             </span>
@@ -332,7 +332,7 @@ function SpotPage({
                 {data.reviews.map(review => (
                   <li
                     key={review.id}
-                    className="bg-card flex flex-col gap-1 rounded-[1.5rem] p-4"
+                    className="bg-card flex flex-col gap-1 rounded-[1.5rem] border p-4"
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-semibold">{review.name}</span>
@@ -355,18 +355,31 @@ function SpotPage({
         </article>
 
         <aside className="hidden md:sticky md:top-20 md:flex md:flex-col md:gap-3">
-          {isMobile ? null : form}
-          <div className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-4">
-            <BookBar draft={draft} onContinue={() => setConfirmOpen(true)} />
-            <BookHint draft={draft} />
-          </div>
+          {data.isHost ? (
+            <OwnerPanel spotId={spot.id} />
+          ) : (
+            <>
+              {isMobile ? null : form}
+              <div className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-4">
+                <BookBar
+                  draft={draft}
+                  onContinue={() => setConfirmOpen(true)}
+                />
+                <BookHint draft={draft} />
+              </div>
+            </>
+          )}
         </aside>
       </div>
 
       {/* Phones: the total and Continue stay in reach. */}
-      <div className="h-28 md:hidden" />
-      <div className="bg-card fixed inset-x-0 bottom-0 z-30 rounded-t-[2rem] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-[0_-12px_40px_-16px_rgb(14_19_32/0.3)] md:hidden">
-        <BookBar draft={draft} onContinue={() => setConfirmOpen(true)} />
+      <div className="h-32 md:h-16" />
+      <div className="bg-card fixed inset-x-0 bottom-0 z-30 rounded-t-[2rem] border-t px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-[0_-12px_40px_-16px_rgb(14_19_32/0.3)] md:hidden">
+        {data.isHost ? (
+          <OwnerActions spotId={spot.id} />
+        ) : (
+          <BookBar draft={draft} onContinue={() => setConfirmOpen(true)} />
+        )}
       </div>
 
       <ConfirmSheet
@@ -451,6 +464,40 @@ function SpotSkeleton() {
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-4 w-1/3" />
       </div>
+    </div>
+  )
+}
+
+/**
+ * Hosts looking at their own spot see this instead of a booking form they
+ * cannot use: what drivers see, and the way to change it.
+ */
+function OwnerPanel({ spotId }: { spotId: string }) {
+  return (
+    <div className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-5 shadow-[0_12px_32px_-20px_rgb(14_19_32/0.35)]">
+      <div>
+        <p className="text-lg font-semibold tracking-tight">
+          This is your listing
+        </p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          This is the page drivers see. You can&apos;t book your own spot, so
+          the booking form is hidden here.
+        </p>
+      </div>
+      <OwnerActions spotId={spotId} />
+    </div>
+  )
+}
+
+function OwnerActions({ spotId }: { spotId: string }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <Button asChild className="h-12">
+        <Link href={`/host/spots/${spotId}`}>Edit Listing</Link>
+      </Button>
+      <Button asChild variant="outline" className="h-12">
+        <Link href="/host/calendar">Calendar</Link>
+      </Button>
     </div>
   )
 }

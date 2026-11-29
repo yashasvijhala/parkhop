@@ -167,7 +167,7 @@ export function Pill({
 export function Panel({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('bg-card rounded-[1.75rem] p-4', className)}
+      className={cn('bg-card rounded-[1.75rem] border p-4', className)}
       {...props}
     />
   )

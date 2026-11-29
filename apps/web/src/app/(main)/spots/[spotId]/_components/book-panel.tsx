@@ -451,7 +451,7 @@ export function ConfirmSheet({
           </div>
 
           <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-4">
-            <span className="bg-card flex size-10 shrink-0 items-center justify-center rounded-full">
+            <span className="bg-card flex size-10 shrink-0 items-center justify-center rounded-full border">
               <CreditCard className="size-5" />
             </span>
             <span className="flex min-w-0 flex-col">

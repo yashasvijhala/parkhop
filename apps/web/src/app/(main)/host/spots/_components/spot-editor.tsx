@@ -415,7 +415,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   ].map((filled, index) => filled && (index < step || Boolean(spot)))
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12 xl:gap-16">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12 xl:gap-16">
       <div className="flex min-w-0 flex-col gap-6">
         <header className="flex flex-col gap-4">
           <PageHeader
@@ -559,7 +559,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                       aria-pressed={on}
                       onClick={() => setType(option)}
                       className={cn(
-                        'group bg-card flex flex-col overflow-hidden rounded-[1.35rem] p-1.5 text-left text-sm font-semibold transition-shadow',
+                        'group bg-card flex flex-col overflow-hidden rounded-[1.35rem] border p-1.5 text-left text-sm font-semibold transition-shadow',
                         on
                           ? 'ring-primary ring-2'
                           : 'hover:shadow-[0_14px_30px_-20px_rgb(14_19_32/0.5)]'
@@ -708,7 +708,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         {step === 2 ? (
           <section className="flex flex-col gap-6">
             <Field label="When is it free?">
-              <label className="bg-card flex items-center justify-between gap-3 rounded-[1.5rem] p-4">
+              <label className="bg-card flex items-center justify-between gap-3 rounded-[1.5rem] border p-4">
                 <span>
                   <span className="block font-semibold">
                     Open around the clock
@@ -720,7 +720,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 <Switch checked={allDay} onCheckedChange={setAllDay} />
               </label>
               {allDay ? null : (
-                <ul className="bg-card divide-y rounded-[1.5rem]">
+                <ul className="bg-card divide-y rounded-[1.5rem] border">
                   {days.map((day, index) => (
                     <li
                       key={WEEKDAY_LABELS[index]}
@@ -968,7 +968,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
 
         {step === 5 ? (
           <section className="flex flex-col gap-4">
-            <div className="bg-card flex flex-col gap-1 rounded-[1.75rem] p-5">
+            <div className="bg-card flex flex-col gap-1 rounded-[1.75rem] border p-5">
               <p className="text-xl font-semibold tracking-tight">
                 {details().title}
               </p>
@@ -1150,7 +1150,7 @@ function EditorAside({
           <p className="text-muted-foreground text-sm font-semibold">
             How drivers see it
           </p>
-          <div className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-2 pb-4 shadow-[0_24px_50px_-30px_rgb(14_19_32/0.4)]">
+          <div className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-2 pb-4 shadow-[0_24px_50px_-30px_rgb(14_19_32/0.4)]">
             <div className="relative overflow-hidden rounded-[1.35rem]">
               <SpotPhoto
                 src={preview.photo}
@@ -1205,7 +1205,7 @@ function EditorAside({
           </div>
         </div>
 
-        <ol className="bg-card flex flex-col rounded-[1.75rem] p-2">
+        <ol className="bg-card flex flex-col rounded-[1.75rem] border p-2">
           {steps.map((label, index) => {
             const current = index === step
             const reachable = canJump || index <= step

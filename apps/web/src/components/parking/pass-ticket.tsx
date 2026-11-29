@@ -48,7 +48,7 @@ export function PassTicket({
   return (
     <article
       className={cn(
-        'bg-card relative overflow-hidden rounded-[2rem] shadow-[0_30px_70px_-40px_rgb(14_19_32/0.55)]',
+        'bg-card relative overflow-hidden rounded-[2rem] border shadow-[0_30px_70px_-40px_rgb(14_19_32/0.55)]',
         className
       )}
     >

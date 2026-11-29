@@ -1,7 +1,6 @@
 'use client'
 
 import { formatMoney, stayLabel } from '@parkhop/core/parking'
-import { Ticket } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { getMyBookingsAction } from '~/app/(main)/actions/bookings'
@@ -34,7 +33,7 @@ export function BookingsList() {
       <PageHeader title="My Bookings" />
       <div
         role="tablist"
-        className="bg-card grid grid-cols-2 rounded-full p-1.5"
+        className="bg-card grid grid-cols-2 rounded-full border p-1.5"
       >
         {(['upcoming', 'past'] as const).map(value => (
           <button
@@ -69,7 +68,7 @@ export function BookingsList() {
             <li key={booking.id}>
               <Link
                 href={`/bookings/${booking.id}`}
-                className="bg-card flex gap-3 rounded-[1.75rem] p-2.5 transition-shadow hover:shadow-md"
+                className="bg-card flex gap-3 rounded-[1.75rem] border p-2.5 transition-shadow hover:shadow-md"
               >
                 <SpotPhoto
                   src={booking.photo}
@@ -107,18 +106,15 @@ export function BookingsList() {
           ))}
         </ul>
       ) : (
-        <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] px-6 py-14 text-center">
-          <span className="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-full">
-            <Ticket className="size-7" />
-          </span>
-          <p className="text-lg font-semibold">
+        <div className="flex flex-col items-start gap-2 border-t pt-8">
+          <p className="text-xl font-semibold tracking-tight">
             {tab === 'upcoming' ? 'Nothing booked yet' : 'No past stays'}
           </p>
-          <p className="text-muted-foreground max-w-xs text-sm">
+          <p className="text-muted-foreground max-w-sm">
             Book a spot and your pass, with the address and how to get in, shows
             up here.
           </p>
-          <Button asChild size="lg" className="mt-2">
+          <Button asChild size="lg" variant="outline" className="mt-3">
             <Link href="/find">Find Parking</Link>
           </Button>
         </div>

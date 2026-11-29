@@ -68,7 +68,7 @@ type Palette = {
 }
 
 const light: Palette = {
-  background: '#f3f4f7',
+  background: '#ffffff',
   foreground: '#0e1320',
   card: '#ffffff',
   cardForeground: '#0e1320',
@@ -76,15 +76,15 @@ const light: Palette = {
   popoverForeground: '#0e1320',
   primary: '#0052e5',
   primaryForeground: '#ffffff',
-  secondary: '#eceef3',
+  secondary: '#f2f3f6',
   secondaryForeground: '#0e1320',
-  muted: '#eceef3',
+  muted: '#f2f3f6',
   mutedForeground: '#6b7180',
   accent: '#e9f2fd',
   accentForeground: '#0052e5',
   destructive: '#e5484d',
   destructiveForeground: '#ffffff',
-  border: '#e5e7ed',
+  border: '#e4e6eb',
   input: '#dde1e9',
   ring: '#0052e5',
   signal: '#0052e5',

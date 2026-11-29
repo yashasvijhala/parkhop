@@ -1,42 +1,19 @@
 'use client'
 
-import {
-  CalendarDays,
-  House,
-  LayoutDashboard,
-  Search,
-  Ticket,
-  UserRound,
-  Wallet
-} from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { ThemeToggle } from '~/components/theme-toggle'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { Logo } from '~/components/logo'
 import { Button } from '~/components/ui/button'
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger
-} from '~/components/ui/sidebar'
+import { UserMenu } from '~/components/user-menu'
 import { cn } from '~/lib/cn'
-import { AppSidebar, isHosting, signedInHref } from './app-sidebar'
-
-/** Parking tabs; "Host" switches to hosting. */
-const PARKING_TABS = [
-  { href: '/find', label: 'Explore', Icon: Search },
-  { href: '/bookings', label: 'Bookings', Icon: Ticket },
-  { href: '/host', label: 'Host', Icon: House },
-  { href: '/account', label: 'Account', Icon: UserRound }
-] as const
-
-/** Hosting tabs, like Airbnb's: Today first. Account holds the switch back. */
-const HOSTING_TABS = [
-  { href: '/host', label: 'Today', Icon: LayoutDashboard },
-  { href: '/host/calendar', label: 'Calendar', Icon: CalendarDays },
-  { href: '/host/listings', label: 'Listings', Icon: House },
-  { href: '/host/earnings', label: 'Earnings', Icon: Wallet },
-  { href: '/account', label: 'Account', Icon: UserRound }
-] as const
+import {
+  ACCOUNT_TAB,
+  HOSTING_NAV,
+  isActive,
+  isHosting,
+  PARKING_NAV,
+  signedInHref
+} from './app-nav'
 
 type ShellUser = { name: string; email: string; image: string | null }
 
@@ -57,37 +34,86 @@ function hidesTabs(pathname: string) {
  * reach, and each screen draws its own header. Wider screens get a dark
  * sidebar that folds to icons, with your next stay and your spots in it.
  */
+/**
+ * The app frame, after Airbnb's. Computers get one top bar: the logo, this
+ * mode's pages as plain text in the middle, and "Switch to hosting" with the
+ * account menu on the right. Phones get a floating tab bar at the bottom.
+ */
 export function AppShell({
   user,
   isAdmin,
   isSuperAdmin,
-  sidebarOpen,
   children
 }: {
   user: ShellUser | null
   isAdmin: boolean
   isSuperAdmin: boolean
-  /** The sidebar's last state on this browser, from its cookie. */
-  sidebarOpen: boolean
   children: React.ReactNode
 }) {
   const pathname = usePathname()
-  const active = (href: string) =>
-    href === '/host'
-      ? pathname === href
-      : pathname === href || pathname.startsWith(`${href}/`)
+  const params = useSearchParams()
+  const hosting = isHosting(pathname, params.get('as'))
+  const nav = hosting ? HOSTING_NAV : PARKING_NAV
   const tabs = !hidesTabs(pathname)
+  const signedIn = Boolean(user)
+  const switchLink = hosting
+    ? { href: '/find', label: 'Switch to parking' }
+    : {
+        href: signedInHref('/host', signedIn),
+        label: signedIn ? 'Switch to hosting' : 'List your space'
+      }
 
   return (
-    <SidebarProvider defaultOpen={sidebarOpen} className="min-h-dvh">
-      <AppSidebar user={user} isAdmin={isAdmin || isSuperAdmin} />
-      <SidebarInset className="bg-background min-w-0">
-        <header className="bg-background/80 sticky top-0 z-30 hidden h-14 items-center gap-3 px-4 backdrop-blur-xl md:flex">
-          <SidebarTrigger className="text-muted-foreground size-9 rounded-full" />
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-            {user ? null : (
-              <Button asChild>
+    <div className="flex min-h-dvh flex-col">
+      <header className="bg-background/85 sticky top-0 z-30 hidden border-b backdrop-blur-xl md:block">
+        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-6 px-8">
+          <Link
+            href={hosting ? '/host' : '/find'}
+            aria-label={hosting ? 'Today' : 'Find Parking'}
+            className="w-fit text-lg"
+          >
+            <Logo size={30} />
+          </Link>
+
+          <nav aria-label="Main" className="flex items-center gap-1">
+            {nav.map(({ href, label }) => {
+              const on = isActive(href, pathname)
+              return (
+                <Link
+                  key={href}
+                  href={signedInHref(href, signedIn)}
+                  aria-current={on ? 'page' : undefined}
+                  className={cn(
+                    'relative flex h-16 items-center px-4 text-[15px] transition-colors',
+                    on
+                      ? 'text-foreground font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {label}
+                  {on ? (
+                    <span className="bg-foreground absolute inset-x-4 bottom-0 h-0.5 rounded-full" />
+                  ) : null}
+                </Link>
+              )
+            })}
+          </nav>
+
+          <div className="flex items-center justify-end gap-2">
+            <Link
+              href={switchLink.href}
+              className="hover:bg-secondary rounded-full px-4 py-2 text-sm font-semibold transition-colors"
+            >
+              {switchLink.label}
+            </Link>
+            {user ? (
+              <UserMenu
+                user={user}
+                isSuperAdmin={isSuperAdmin || isAdmin}
+                wrapperClassName="flex items-center gap-1"
+              />
+            ) : (
+              <Button asChild size="sm">
                 <Link
                   href={`/login?callbackUrl=${encodeURIComponent(pathname)}`}
                 >
@@ -96,51 +122,54 @@ export function AppShell({
               </Button>
             )}
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main
-          className={cn(
-            'flex-1',
-            // Room for the floating tab bar and the phone's home indicator.
-            tabs && 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-12'
-          )}
+      <main
+        className={cn(
+          'flex-1',
+          // Room for the floating tab bar and the phone's home indicator.
+          tabs && 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-12'
+        )}
+      >
+        {children}
+      </main>
+
+      {tabs ? (
+        <nav
+          aria-label="Tabs"
+          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center md:hidden"
         >
-          {children}
-        </main>
-
-        {tabs ? (
-          <nav
-            aria-label="Tabs"
-            className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center md:hidden"
-          >
-            <ul className="bg-card flex items-center gap-1.5 rounded-full p-1.5 shadow-[0_12px_40px_-12px_rgb(14_19_32/0.35)] ring-1 ring-black/5">
-              {(isHosting(pathname) ? HOSTING_TABS : PARKING_TABS).map(
-                ({ href, label, Icon }) => {
-                  const on = active(href)
-                  return (
-                    <li key={href}>
-                      <Link
-                        href={signedInHref(href, !!user)}
-                        aria-current={on ? 'page' : undefined}
-                        aria-label={label}
-                        className={cn(
-                          'flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
-                          on
-                            ? 'bg-primary text-primary-foreground px-5'
-                            : 'bg-secondary/70 text-foreground/70 w-12'
-                        )}
-                      >
-                        <Icon className="size-5" strokeWidth={on ? 2.3 : 2} />
-                        {on ? label : null}
-                      </Link>
-                    </li>
-                  )
-                }
-              )}
-            </ul>
-          </nav>
-        ) : null}
-      </SidebarInset>
-    </SidebarProvider>
+          <ul className="bg-card flex items-center gap-1.5 rounded-full p-1.5 shadow-[0_12px_40px_-12px_rgb(14_19_32/0.35)] ring-1 ring-black/5">
+            {[...nav, ACCOUNT_TAB].map(({ href, label, Icon }) => {
+              const on =
+                href === '/account'
+                  ? pathname.startsWith('/account')
+                  : isActive(href, pathname)
+              const target =
+                href === '/account' && hosting ? '/account?as=host' : href
+              return (
+                <li key={href}>
+                  <Link
+                    href={signedInHref(target, signedIn)}
+                    aria-current={on ? 'page' : undefined}
+                    aria-label={label}
+                    className={cn(
+                      'flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
+                      on
+                        ? 'bg-primary text-primary-foreground px-5'
+                        : 'bg-secondary/70 text-foreground/70 w-12'
+                    )}
+                  >
+                    <Icon className="size-5" strokeWidth={on ? 2.3 : 2} />
+                    {on ? label : null}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      ) : null}
+    </div>
   )
 }

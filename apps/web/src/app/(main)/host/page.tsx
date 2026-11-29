@@ -5,6 +5,6 @@ import { HostView } from './_components/host-view'
 export const metadata: Metadata = { title: 'Today' }
 
 export default async function HostPage() {
-  await requireSession('/host')
-  return <HostView />
+  const session = await requireSession('/host')
+  return <HostView firstName={session.user.name.split(' ')[0]} />
 }

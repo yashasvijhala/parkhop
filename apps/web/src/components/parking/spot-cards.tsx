@@ -56,7 +56,7 @@ export function SpotCard({
     <Link
       href={href}
       className={cn(
-        'bg-card group flex flex-col gap-3 rounded-[1.75rem] p-2 pb-4 transition-shadow hover:shadow-lg',
+        'bg-card group flex flex-col gap-3 rounded-[1.75rem] border p-2 pb-4 transition-shadow hover:shadow-lg',
         className
       )}
     >
@@ -115,7 +115,7 @@ export function SpotRow({
       href={href}
       onMouseEnter={onHover}
       className={cn(
-        'bg-card flex gap-3 rounded-[1.5rem] p-2.5 transition-shadow ring-inset hover:shadow-md',
+        'bg-card flex gap-3 rounded-[1.5rem] border p-2.5 transition-shadow ring-inset hover:shadow-md',
         selected ? 'ring-primary ring-2' : 'ring-0',
         className
       )}

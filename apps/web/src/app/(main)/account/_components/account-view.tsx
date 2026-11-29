@@ -12,7 +12,7 @@ import {
   UserRound
 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { createFeedbackAction } from '~/app/(main)/actions/feedbacks'
 import { ThemeToggle } from '~/components/theme-toggle'
@@ -38,6 +38,7 @@ export function AccountView({
   email: string
   isAdmin: boolean
 }) {
+  const hosting = useSearchParams().get('as') === 'host'
   const router = useRouter()
   const [rateOpen, setRateOpen] = useState(false)
   const links = [
@@ -63,38 +64,26 @@ export function AccountView({
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          href="/find"
-          className="bg-card hover:ring-primary/40 flex flex-col gap-3 rounded-[1.75rem] p-4 ring-1 ring-transparent transition-shadow"
-        >
-          <span className="bg-accent text-accent-foreground flex size-10 items-center justify-center rounded-full">
-            <Car className="size-5" />
+      <Link
+        href={hosting ? '/find' : '/host'}
+        className="bg-card hover:bg-secondary/60 flex items-center gap-4 rounded-[1.75rem] border p-4 transition-colors"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">
+            {hosting ? 'Switch to parking' : 'Switch to hosting'}
           </span>
-          <span>
-            <span className="block font-semibold">Parking</span>
-            <span className="text-muted-foreground text-sm">
-              Find a spot, see your passes
-            </span>
+          <span className="text-muted-foreground text-sm">
+            {hosting
+              ? 'Find a spot and see your passes.'
+              : 'Your spots, calendar, and earnings.'}
           </span>
-        </Link>
-        <Link
-          href="/host"
-          className="bg-primary text-primary-foreground flex flex-col gap-3 rounded-[1.75rem] p-4 transition-transform hover:-translate-y-0.5"
-        >
-          <span className="flex size-10 items-center justify-center rounded-full bg-white/18">
-            <House className="size-5" />
-          </span>
-          <span>
-            <span className="block font-semibold">Hosting</span>
-            <span className="text-sm opacity-80">
-              Your spots, calendar, earnings
-            </span>
-          </span>
-        </Link>
-      </div>
+        </span>
+        <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+          {hosting ? <Car className="size-5" /> : <House className="size-5" />}
+        </span>
+      </Link>
 
-      <ul className="bg-card divide-y overflow-hidden rounded-[1.75rem]">
+      <ul className="bg-card divide-y overflow-hidden rounded-[1.75rem] border">
         {links.map(({ href, label, Icon }) => (
           <li key={href}>
             <Link

@@ -117,7 +117,7 @@ export function HostCalendar() {
     return (
       <Frame>
         <PageHeader title="Calendar" />
-        <div className="bg-card flex flex-col items-center gap-3 rounded-3xl p-10 text-center">
+        <div className="bg-card flex flex-col items-center gap-3 rounded-3xl border p-10 text-center">
           <CalendarPlus className="text-primary size-9" />
           <p className="font-semibold">List a space to manage its calendar</p>
           <Button asChild>
@@ -287,9 +287,7 @@ export function HostCalendar() {
             ))}
             {cells.map((date, index) => {
               if (!date) {
-                return (
-                  <div key={`blank-${index}`} className="bg-card" />
-                )
+                return <div key={`blank-${index}`} className="bg-card" />
               }
               const past = date < today
               const closed = blocked.has(date)
@@ -348,7 +346,7 @@ export function HostCalendar() {
           </p>
         </section>
 
-        <aside className="bg-card flex flex-col gap-5 rounded-3xl p-5 lg:sticky lg:top-20">
+        <aside className="bg-card flex flex-col gap-5 rounded-3xl border p-5 lg:sticky lg:top-20">
           {selection.length ? (
             <>
               <div>
@@ -472,7 +470,7 @@ export function HostCalendar() {
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-10 md:px-8 md:pt-2">
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-10 md:px-8 md:pt-8">
       {children}
     </div>
   )

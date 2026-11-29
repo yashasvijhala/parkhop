@@ -69,7 +69,7 @@ export function GetThere({
   }
 
   return (
-    <section className="bg-card flex flex-col gap-4 rounded-[1.75rem] p-3">
+    <section className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-3">
       <div className="flex items-center justify-between gap-3 px-2 pt-2">
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Get There</h2>

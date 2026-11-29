@@ -211,7 +211,7 @@ export default function HomePage() {
             <li key={type}>
               <Link
                 href="/find"
-                className="group bg-card flex flex-col gap-3 rounded-[1.75rem] p-2 pb-4"
+                className="group bg-card flex flex-col gap-3 rounded-[1.75rem] border p-2 pb-4"
               >
                 <span className="overflow-hidden rounded-[1.35rem]">
                   <SpotPhoto
@@ -257,7 +257,7 @@ export default function HomePage() {
         {TRUST.map(({ Icon, title, body }) => (
           <div
             key={title}
-            className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-6"
+            className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-6"
           >
             <span className="bg-accent text-accent-foreground flex size-11 items-center justify-center rounded-full">
               <Icon className="size-5" />
@@ -272,7 +272,7 @@ export default function HomePage() {
         <h2 className="mb-6 text-4xl font-semibold tracking-tight">
           Questions
         </h2>
-        <div className="bg-card divide-y rounded-[1.75rem]">
+        <div className="bg-card divide-y rounded-[1.75rem] border">
           {FAQ.map(({ q, a }) => (
             <details key={q} className="group px-6 py-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
@@ -298,7 +298,7 @@ function Steps({
   steps: typeof DRIVER_STEPS
 }) {
   return (
-    <div className="bg-card flex flex-col gap-6 rounded-[2rem] p-6 sm:p-8">
+    <div className="bg-card flex flex-col gap-6 rounded-[2rem] border p-6 sm:p-8">
       <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
       <ol className="flex flex-col gap-5">
         {steps.map(({ Icon, title: step, body }, index) => (

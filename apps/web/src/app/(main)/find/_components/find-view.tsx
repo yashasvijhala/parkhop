@@ -317,7 +317,7 @@ export function FindView({ user }: { user: { name: string } | null }) {
           </section>
         </>
       ) : (
-        <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] px-6 py-10 text-center">
+        <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] border px-6 py-10 text-center">
           <p className="text-lg font-semibold">No free spots here yet</p>
           <p className="text-muted-foreground max-w-xs text-sm">
             {query.instant
@@ -337,7 +337,7 @@ export function FindView({ user }: { user: { name: string } | null }) {
 
   return (
     <div className="md:-mb-12 md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[30rem_1fr]">
-      <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-full md:max-w-none md:overflow-y-auto md:px-6 md:pt-2 md:pb-8">
+      <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-full md:max-w-none md:overflow-y-auto md:px-6 md:pt-8 md:pb-8">
         <PageHeader
           title="Explore"
           className="md:hidden"
@@ -392,7 +392,7 @@ export function FindView({ user }: { user: { name: string } | null }) {
           {mapOpen ? (
             <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
               <BackButton fallback="/find" className="shadow-md" />
-              <div className="bg-card flex h-11 min-w-0 flex-1 items-center rounded-full px-4 text-sm font-semibold shadow-md">
+              <div className="bg-card flex h-11 min-w-0 flex-1 items-center rounded-full border px-4 text-sm font-semibold shadow-md">
                 <span className="truncate">{query.place}</span>
               </div>
               <RoundButton
@@ -523,7 +523,7 @@ function HowItWorks() {
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle title="How It Works" />
-      <ol className="bg-card flex flex-col gap-1 rounded-[1.75rem] p-2">
+      <ol className="bg-card flex flex-col gap-1 rounded-[1.75rem] border p-2">
         {STEPS.map((step, index) => (
           <li key={step.title} className="flex items-start gap-3 p-3">
             <span className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">

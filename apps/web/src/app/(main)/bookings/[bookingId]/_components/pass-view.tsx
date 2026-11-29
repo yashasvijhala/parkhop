@@ -323,7 +323,7 @@ function ReviewForm({
       toastActionError(error, 'The review was not saved. Try again.')
   })
   return (
-    <section className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-5">
+    <section className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-5">
       <h2 className="flex items-center gap-2 font-semibold">
         <CircleCheck className="text-success size-5" />
         How was the spot?

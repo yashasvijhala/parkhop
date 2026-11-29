@@ -82,8 +82,11 @@ function guessCountry(): keyof typeof PAYOUT_COUNTRIES {
  * has its own page.
  */
 export function HostView({
-  section = 'today'
+  section = 'today',
+  firstName
 }: {
+  /** For the greeting on Today. */
+  firstName?: string
   /** Today: what needs you. Listings: your spots. Earnings: money in. */
   section?: 'today' | 'listings' | 'earnings'
 }) {
@@ -91,6 +94,10 @@ export function HostView({
   const router = useRouter()
   const params = useSearchParams()
   const overview = useSafeActionQuery('host-overview', getHostOverviewAction)
+  const [chosen, setFilter] = useState<
+    'today' | 'upcoming' | 'requests' | null
+  >(null)
+  const [now] = useState(() => new Date())
   const spots = useSafeActionQuery('my-spots', getMySpotsAction)
   const refreshed = useRef(false)
   const refresh = () =>
@@ -156,7 +163,6 @@ export function HostView({
   }
   const data = overview.data
   const mySpots = spots.data ?? []
-  const liveSpots = mySpots.filter(spot => spot.status === 'active').length
   const listAction = mySpots.length ? (
     <Button asChild>
       <Link href="/host/spots/new">
@@ -175,7 +181,7 @@ export function HostView({
           {mySpots.map(spot => (
             <li
               key={spot.id}
-              className="bg-card flex flex-col overflow-hidden rounded-[1.75rem] p-2"
+              className="bg-card flex flex-col overflow-hidden rounded-[1.75rem] border p-2"
             >
               <Link
                 href={`/host/spots/${spot.id}`}
@@ -299,7 +305,7 @@ export function HostView({
               </div>
             ))
           ) : (
-            <div className="bg-card rounded-[1.75rem] p-5">
+            <div className="bg-card rounded-[1.75rem] border p-5">
               <p className="text-muted-foreground text-sm">Earned so far</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight">0</p>
               <p className="text-muted-foreground text-sm">
@@ -314,209 +320,259 @@ export function HostView({
     )
   }
 
-  const nextStays = data?.upcoming ?? []
-  const firstTotal = data?.earnings[0]
+  const stays = data?.upcoming ?? []
+  const requests = data?.requests ?? []
+  const todayKey = (date: Date, timeZone: string) =>
+    date.toLocaleDateString('en-CA', { timeZone })
+  const arrivingToday = stays.filter(
+    stay =>
+      todayKey(stay.startAt, stay.timeZone) === todayKey(now, stay.timeZone)
+  )
+  const filters = [
+    { key: 'today', label: 'Arriving today', count: arrivingToday.length },
+    { key: 'upcoming', label: 'Upcoming', count: stays.length },
+    { key: 'requests', label: 'Requests', count: requests.length }
+  ] as const
+  // Requests waiting come first, then today's arrivals, until you pick.
+  const filter =
+    chosen ??
+    (requests.length ? 'requests' : arrivingToday.length ? 'today' : 'upcoming')
+  const shown =
+    filter === 'today' ? arrivingToday : filter === 'upcoming' ? stays : []
+  const notLive = mySpots.filter(spot => spot.status !== 'active')
+
   return (
     <Page>
-      <PageHeader title="Today" action={listAction} />
+      <header className="flex flex-wrap items-end justify-between gap-4 pt-2">
+        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+          Welcome back{firstName ? `, ${firstName}` : ''}
+        </h1>
+        {listAction}
+      </header>
 
       {!mySpots.length ? <ListFirstSpot /> : null}
 
-      {mySpots.length ? (
-        <div className="grid grid-cols-3 gap-2.5 md:gap-3">
-          <Stat
-            href="/host/earnings"
-            label="Earned so far"
-            value={
-              firstTotal
-                ? formatMoney(firstTotal.total, firstTotal.currency)
-                : '0'
-            }
-          />
-          <Stat
-            href="/host/listings"
-            label={liveSpots === 1 ? 'Spot live' : 'Spots live'}
-            value={`${liveSpots}/${mySpots.length}`}
-          />
-          <Stat
-            href="/host/calendar"
-            label={nextStays.length === 1 ? 'Stay ahead' : 'Stays ahead'}
-            value={String(nextStays.length)}
-          />
-        </div>
+      {data && mySpots.length && !data.account?.chargesEnabled ? (
+        <Payouts data={data} />
       ) : null}
 
-      {data && !data.account?.chargesEnabled ? <Payouts data={data} /> : null}
-
-      {data?.requests.length ? (
+      {notLive.length ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight">
-            Requests to answer ({data.requests.length})
+          <h2 className="text-xl font-semibold tracking-tight">
+            Your listings
           </h2>
-          {data.requests.map(request => (
-            <article
-              key={request.id}
-              className="bg-card ring-primary flex flex-col gap-3 rounded-[1.75rem] p-4 ring-2"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold">
-                    {request.driverName} wants to park at {request.spotTitle}
+          <ul className="flex flex-col gap-3">
+            {notLive.map(spot => (
+              <li
+                key={spot.id}
+                className="bg-card flex items-center gap-4 rounded-3xl border p-3 pr-4"
+              >
+                <SpotPhoto
+                  src={spot.photo}
+                  type={spot.type}
+                  alt=""
+                  className="size-16 shrink-0 rounded-2xl"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">
+                    {spot.title || 'Untitled spot'}
                   </p>
                   <p className="text-muted-foreground text-sm">
-                    {stayLabel(
-                      request.startAt,
-                      request.endAt,
-                      request.timeZone
-                    )}
+                    {spot.status === 'pending_review'
+                      ? 'In review. We check new spots within a day, then it goes live.'
+                      : spot.status === 'draft'
+                        ? 'Not published yet. Finish the steps to go live.'
+                        : spot.status === 'paused'
+                          ? 'Paused. Drivers cannot find it.'
+                          : (spot.reviewNote ??
+                            'Needs changes before it can go live.')}
                   </p>
                 </div>
-                <span className="text-lg font-semibold tracking-tight tabular-nums">
-                  {formatMoney(request.hostPayout, request.currency)}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Plate plate={request.plate} className="text-xs" />
-                {request.note ? (
-                  <span className="text-muted-foreground">
-                    &ldquo;{request.note}&rdquo;
-                  </span>
-                ) : null}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  disabled={answer.isPending}
-                  onClick={() =>
-                    answer.mutate({
-                      bookingId: request.id,
-                      accept: true,
-                      reason: ''
-                    })
-                  }
-                  className="h-11"
-                >
-                  <Check />
-                  Accept
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/host/spots/${spot.id}`}>
+                    {spot.status === 'pending_review' ? 'View' : 'Edit'}
+                  </Link>
                 </Button>
-                <Button
-                  variant="outline"
-                  disabled={answer.isPending}
-                  onClick={() =>
-                    answer.mutate({
-                      bookingId: request.id,
-                      accept: false,
-                      reason: ''
-                    })
-                  }
-                  className="h-11"
-                >
-                  <X />
-                  Decline
-                </Button>
-              </div>
-              <p className="text-muted-foreground text-xs">
-                Expires{' '}
-                {request.expiresAt
-                  ? momentLabel(request.expiresAt)
-                  : `in ${REQUEST_EXPIRY_HOURS} hours`}
-                . The driver is charged only if you accept.
-              </p>
-            </article>
-          ))}
-        </section>
-      ) : null}
-
-      {nextStays.length ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold tracking-tight">Arriving</h2>
-          <ul className="bg-card divide-y rounded-[1.75rem]">
-            {nextStays.map(stay => (
-              <li key={stay.id}>
-                <Link
-                  href={`/bookings/${stay.id}`}
-                  className="hover:bg-secondary/50 flex items-center gap-4 p-4 transition-colors"
-                >
-                  <span className="bg-accent text-accent-foreground flex w-14 shrink-0 flex-col items-center rounded-2xl py-2 leading-tight">
-                    <span className="text-[11px] font-semibold uppercase">
-                      {stay.startAt.toLocaleDateString('en-GB', {
-                        weekday: 'short',
-                        timeZone: stay.timeZone
-                      })}
-                    </span>
-                    <span className="text-xl font-bold tabular-nums">
-                      {stay.startAt.toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        timeZone: stay.timeZone
-                      })}
-                    </span>
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="truncate font-semibold">
-                      {stay.driverName} at {stay.spotTitle}
-                    </span>
-                    <span className="text-muted-foreground text-sm">
-                      {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
-                    </span>
-                    <span className="flex items-center gap-2 text-sm">
-                      <Plate plate={stay.plate} className="text-xs" />
-                      {stay.bay && stay.spaces > 1 ? (
-                        <Pill tone="soft">Bay {stay.bay}</Pill>
-                      ) : null}
-                    </span>
-                  </span>
-                </Link>
               </li>
             ))}
           </ul>
         </section>
-      ) : mySpots.length && !data?.requests.length ? (
-        <section className="bg-card flex flex-col items-start gap-3 rounded-[1.75rem] p-6">
-          <CalendarDays className="text-primary size-7" />
-          <div>
-            <p className="font-semibold">No one is booked yet</p>
-            <p className="text-muted-foreground text-sm">
-              New bookings and requests show up here. Keep your calendar open
-              and your photos clear to get found.
-            </p>
+      ) : null}
+
+      {mySpots.length ? (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-xl font-semibold tracking-tight">
+            Your bookings
+          </h2>
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+            {filters.map(option => (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={filter === option.key}
+                onClick={() => setFilter(option.key)}
+                className={cn(
+                  'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors',
+                  filter === option.key
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'bg-card hover:border-foreground/40'
+                )}
+              >
+                {option.label} ({option.count})
+              </button>
+            ))}
           </div>
-          <Button asChild variant="outline">
-            <Link href="/host/calendar">Open Calendar</Link>
-          </Button>
+
+          {filter === 'requests' ? (
+            requests.length ? (
+              <div className="flex flex-col gap-3">
+                {requests.map(request => (
+                  <article
+                    key={request.id}
+                    className="bg-card flex flex-col gap-3 rounded-3xl border p-5"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-semibold">
+                          {request.driverName} wants to park at{' '}
+                          {request.spotTitle}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                          {stayLabel(
+                            request.startAt,
+                            request.endAt,
+                            request.timeZone
+                          )}
+                        </p>
+                      </div>
+                      <span className="text-lg font-semibold tracking-tight tabular-nums">
+                        {formatMoney(request.hostPayout, request.currency)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <Plate plate={request.plate} className="text-xs" />
+                      {request.note ? (
+                        <span className="text-muted-foreground">
+                          &ldquo;{request.note}&rdquo;
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        disabled={answer.isPending}
+                        onClick={() =>
+                          answer.mutate({
+                            bookingId: request.id,
+                            accept: true,
+                            reason: ''
+                          })
+                        }
+                        className="h-11"
+                      >
+                        <Check />
+                        Accept
+                      </Button>
+                      <Button
+                        variant="outline"
+                        disabled={answer.isPending}
+                        onClick={() =>
+                          answer.mutate({
+                            bookingId: request.id,
+                            accept: false,
+                            reason: ''
+                          })
+                        }
+                        className="h-11"
+                      >
+                        <X />
+                        Decline
+                      </Button>
+                    </div>
+                    <p className="text-muted-foreground text-xs">
+                      Expires{' '}
+                      {request.expiresAt
+                        ? momentLabel(request.expiresAt)
+                        : `in ${REQUEST_EXPIRY_HOURS} hours`}
+                      . The driver is charged only if you accept.
+                    </p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <Empty>No requests waiting for you.</Empty>
+            )
+          ) : shown.length ? (
+            <ul className="bg-card divide-y rounded-3xl border">
+              {shown.map(stay => (
+                <li key={stay.id}>
+                  <Link
+                    href={`/bookings/${stay.id}`}
+                    className="hover:bg-secondary/40 flex items-center gap-4 p-4 transition-colors"
+                  >
+                    <span className="flex w-12 shrink-0 flex-col items-center leading-tight">
+                      <span className="text-muted-foreground text-xs font-medium">
+                        {stay.startAt.toLocaleDateString('en-GB', {
+                          weekday: 'short',
+                          timeZone: stay.timeZone
+                        })}
+                      </span>
+                      <span className="text-xl font-semibold tabular-nums">
+                        {stay.startAt.toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          timeZone: stay.timeZone
+                        })}
+                      </span>
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="truncate font-semibold">
+                        {stay.driverName}
+                        <span className="text-muted-foreground font-normal">
+                          {' '}
+                          at {stay.spotTitle}
+                        </span>
+                      </span>
+                      <span className="text-muted-foreground text-sm">
+                        {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
+                      </span>
+                      <span className="mt-1 flex items-center gap-2">
+                        <Plate plate={stay.plate} className="text-xs" />
+                        {stay.bay && stay.spaces > 1 ? (
+                          <Pill tone="soft">Bay {stay.bay}</Pill>
+                        ) : null}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>
+              {filter === 'today'
+                ? 'No one is arriving today.'
+                : 'No upcoming bookings yet. They show up here as soon as a driver books.'}
+            </Empty>
+          )}
         </section>
       ) : null}
     </Page>
   )
 }
 
-/** The host pages' frame: wide on computers, a column on phones. */
-function Page({ children }: { children: React.ReactNode }) {
+/** A quiet grey box with one line, as Airbnb shows when a list is empty. */
+function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-2">
+    <div className="bg-secondary/60 text-muted-foreground flex min-h-36 items-center justify-center rounded-3xl px-6 py-10 text-center text-[15px]">
       {children}
     </div>
   )
 }
 
-/** One number on Today, leading to its page. */
-function Stat({
-  href,
-  label,
-  value
-}: {
-  href: string
-  label: string
-  value: string
-}) {
+/** The host pages' frame: wide on computers, a column on phones. */
+function Page({ children }: { children: React.ReactNode }) {
   return (
-    <Link
-      href={href}
-      className="bg-card hover:ring-primary/40 flex flex-col gap-0.5 rounded-[1.5rem] p-4 ring-1 ring-transparent transition-shadow"
-    >
-      <span className="truncate text-xl font-semibold tracking-tight tabular-nums md:text-2xl">
-        {value}
-      </span>
-      <span className="text-muted-foreground text-xs md:text-sm">{label}</span>
-    </Link>
+    <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-8">
+      {children}
+    </div>
   )
 }
 
@@ -534,7 +590,7 @@ function EarningsHistory() {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-semibold tracking-tight">Past Stays</h2>
-      <ul className="bg-card divide-y rounded-[1.75rem]">
+      <ul className="bg-card divide-y rounded-[1.75rem] border">
         {data.map(stay => (
           <li key={stay.id} className="flex items-center gap-3 p-4">
             <span className="flex min-w-0 flex-1 flex-col">
@@ -649,7 +705,7 @@ function Payouts({ data }: { data: Overview }) {
   const ready = data.account?.chargesEnabled
   if (ready) {
     return (
-      <section className="bg-card flex flex-wrap items-center gap-3 rounded-[1.75rem] p-4">
+      <section className="bg-card flex flex-wrap items-center gap-3 rounded-[1.75rem] border p-4">
         <span className="bg-success/12 text-success flex size-11 shrink-0 items-center justify-center rounded-full">
           <BadgeCheck className="size-5" />
         </span>

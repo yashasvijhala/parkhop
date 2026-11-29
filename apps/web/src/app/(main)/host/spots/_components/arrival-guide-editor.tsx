@@ -255,7 +255,7 @@ function StepEditor({
         : 'Every space has a bay. Undo one to redraw it.'
 
   return (
-    <section className="bg-card flex flex-col gap-3 rounded-[1.75rem] p-3">
+    <section className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-3">
       <div className="flex items-center justify-between gap-2 px-1 pt-1">
         <h3 className="font-semibold">Step {index + 1}</h3>
         <Button
