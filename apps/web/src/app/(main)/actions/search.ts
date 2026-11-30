@@ -23,7 +23,11 @@ import { photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { actionClient, withWideEvent } from '~/lib/safe-action'
 import { paymentsEnabled } from '~/lib/stripe'
-import { getSpotSchema, searchSpotsSchema } from './parking.validation'
+import {
+  featuredSpotsSchema,
+  getSpotSchema,
+  searchSpotsSchema
+} from './parking.validation'
 
 /** The first photo of each spot, for cards and pins. */
 async function coverPhotos(spotIds: string[]) {
@@ -112,6 +116,79 @@ export const searchSpotsAction = actionClient
         const free = nearby
           .filter(({ spot }) => (taken.get(spot.id) ?? 0) < spot.spaces)
           .sort((a, b) => a.km - b.km)
+          .slice(0, MAX_SEARCH_RESULTS)
+        const covers = await coverPhotos(free.map(({ spot }) => spot.id))
+        const minutes = billedMinutes(start, end)
+        return {
+          minutes,
+          spots: free.map(({ spot, km }) => ({
+            id: spot.id,
+            freeSpaces: spot.spaces - (taken.get(spot.id) ?? 0),
+            title: spot.title,
+            area: spot.area,
+            type: spot.type,
+            vehicles: spot.vehicles,
+            amenities: spot.amenities,
+            bookingMode: spot.bookingMode,
+            currency: spot.currency,
+            hourlyPrice: spot.hourlyPrice,
+            price: stayPrice(
+              { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
+              minutes
+            ),
+            lat: spot.publicLat,
+            lng: spot.publicLng,
+            km,
+            rating: spot.ratingCount ? spot.ratingSum / spot.ratingCount : null,
+            ratingCount: spot.ratingCount,
+            photo: covers.get(spot.id) ?? null
+          }))
+        }
+      }
+    )
+  )
+
+/**
+ * Live spots to show before a search, so the first screen has real places
+ * on it: newest first, or nearest to `near` when given. Each is priced for
+ * the stay and free for all of it.
+ */
+export const featuredSpotsAction = actionClient
+  .inputSchema(featuredSpotsSchema)
+  .action(
+    withWideEvent(
+      'featuredSpotsAction',
+      async ({ parsedInput: { lat, lng, start, end } }) => {
+        const rows = await db
+          .select({ spot: spotsTable })
+          .from(spotsTable)
+          .leftJoin(
+            hostAccountsTable,
+            eq(hostAccountsTable.userId, spotsTable.hostId)
+          )
+          .where(bookable())
+          .orderBy(desc(spotsTable.createdAt))
+          .limit(MAX_SEARCH_RESULTS * 3)
+        const near =
+          lat !== undefined && lng !== undefined ? { lat, lng } : null
+        const open = rows
+          .map(({ spot }) => ({
+            spot,
+            km: near
+              ? distanceKm(near, { lat: spot.publicLat, lng: spot.publicLng })
+              : -1
+          }))
+          .filter(({ spot }) =>
+            isOpenFor(spot.hours, spot.timeZone, start, end, spot.blockedDates)
+          )
+        const taken = await takenSpacesBySpot(
+          open.map(({ spot }) => spot.id),
+          start,
+          end
+        )
+        const free = open
+          .filter(({ spot }) => (taken.get(spot.id) ?? 0) < spot.spaces)
+          .sort((a, b) => (near ? a.km - b.km : 0))
           .slice(0, MAX_SEARCH_RESULTS)
         const covers = await coverPhotos(free.map(({ spot }) => spot.id))
         const minutes = billedMinutes(start, end)

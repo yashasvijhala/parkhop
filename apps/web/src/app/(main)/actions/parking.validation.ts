@@ -173,6 +173,14 @@ export const searchSpotsSchema = z
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')
 
+export const featuredSpotsSchema = z
+  .object({
+    lat: latitude.optional(),
+    lng: longitude.optional(),
+    ...stay
+  })
+  .refine(value => value.end > value.start, 'End the stay after it starts.')
+
 export const getSpotSchema = z.object({
   spotId: stringValidation,
   start: z.coerce.date().optional(),

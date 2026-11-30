@@ -77,7 +77,9 @@ export function SpotCard({
       <div className="flex flex-col gap-1 px-2">
         <h3 className="line-clamp-1 font-semibold">{spot.title}</h3>
         <p className="text-muted-foreground line-clamp-1 text-sm">
-          {spot.area}, {distanceLabel(spot.km)} away
+          {spot.km >= 0
+            ? `${spot.area}, ${distanceLabel(spot.km)} away`
+            : spot.area}
         </p>
         <p className="mt-1 text-base font-semibold tabular-nums">
           {formatMoney(spot.price, spot.currency)}
@@ -115,7 +117,7 @@ export function SpotRow({
       href={href}
       onMouseEnter={onHover}
       className={cn(
-        'bg-card flex gap-3 rounded-[1.5rem] border p-2.5 transition-shadow ring-inset hover:shadow-md',
+        'bg-card flex min-w-0 gap-3 rounded-[1.5rem] border p-2.5 transition-shadow ring-inset hover:shadow-md',
         selected ? 'ring-primary ring-2' : 'ring-0',
         className
       )}
@@ -146,10 +148,12 @@ export function SpotRow({
             {formatMoney(spot.price, spot.currency)} for{' '}
             {durationLabel(minutes)}
           </Pill>
-          <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
-            <Navigation className="size-3.5" />
-            {distanceLabel(spot.km)}
-          </span>
+          {spot.km >= 0 ? (
+            <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
+              <Navigation className="size-3.5" />
+              {distanceLabel(spot.km)}
+            </span>
+          ) : null}
         </div>
       </div>
     </Link>

@@ -154,10 +154,11 @@ export function HostView({
 
   if (overview.isLoading || spots.isLoading) {
     return (
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pt-6">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-40 rounded-[1.75rem]" />
-        <Skeleton className="h-40 rounded-[1.75rem]" />
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:px-8 md:pt-8">
+        <Skeleton className="h-52 rounded-[2rem]" />
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-24 rounded-3xl" />
+        <Skeleton className="h-24 rounded-3xl" />
       </div>
     )
   }
@@ -345,7 +346,7 @@ export function HostView({
 
   return (
     <Page>
-      <section className="bg-primary text-primary-foreground relative overflow-hidden rounded-[2rem] p-6 md:p-8">
+      <section className="bg-primary text-primary-foreground relative overflow-hidden rounded-[1.75rem] p-5 md:rounded-[2rem] md:p-8">
         <span
           aria-hidden
           className="pointer-events-none absolute -top-10 -right-4 text-[14rem] leading-none font-bold opacity-[0.07] select-none"
@@ -357,14 +358,14 @@ export function HostView({
             <p className="text-sm font-medium opacity-80">
               Hi{firstName ? `, ${firstName}` : ''}
             </p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-4xl">
               Here&apos;s your hosting today
             </h1>
           </div>
           {mySpots.length ? (
             <Button
               asChild
-              className="bg-card text-primary hover:bg-card/90 h-11 rounded-full px-5"
+              className="bg-card text-primary hover:bg-card/90 h-10 rounded-full px-4 md:h-11 md:px-5"
             >
               <Link href="/host/spots/new">
                 <Plus />
@@ -374,14 +375,14 @@ export function HostView({
           ) : null}
         </div>
         {mySpots.length ? (
-          <div className="relative mt-6 grid max-w-2xl grid-cols-3 gap-2.5 md:gap-3">
+          <div className="relative mt-5 grid max-w-2xl grid-cols-3 gap-2 md:mt-6 md:gap-3">
             {[
               {
                 href: '/host/earnings',
                 value: firstTotal
                   ? formatMoney(firstTotal.total, firstTotal.currency)
                   : '0',
-                label: 'Earned so far'
+                label: 'Earned'
               },
               {
                 href: '/host/listings',

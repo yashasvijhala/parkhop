@@ -88,7 +88,7 @@ export function PageHeader({
   action,
   className
 }: {
-  title: string
+  title: React.ReactNode
   /** Where Back goes when there is no history. Makes the title centred. */
   back?: string
   action?: React.ReactNode
@@ -112,7 +112,7 @@ export function PageHeader({
     <header
       className={cn('flex items-center justify-between gap-3 py-2', className)}
     >
-      <h1 className="text-[28px] leading-tight font-semibold tracking-tight">
+      <h1 className="text-2xl leading-tight font-semibold tracking-tight">
         {title}
       </h1>
       {action}

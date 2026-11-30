@@ -132,7 +132,7 @@ export function AppShell({
         className={cn(
           'flex-1',
           // Room for the floating tab bar and the phone's home indicator.
-          tabs && 'pb-[calc(env(safe-area-inset-bottom)+6.5rem)] md:pb-12'
+          tabs && 'pb-[calc(env(safe-area-inset-bottom)+5.5rem)] md:pb-12'
         )}
       >
         {children}
@@ -141,9 +141,9 @@ export function AppShell({
       {tabs ? (
         <nav
           aria-label="Tabs"
-          className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 flex justify-center md:hidden"
+          className="bg-card/95 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
         >
-          <ul className="bg-card flex items-center gap-1.5 rounded-full p-1.5 shadow-[0_12px_40px_-12px_rgb(14_19_32/0.35)] ring-1 ring-black/5">
+          <ul className="mx-auto flex max-w-lg">
             {[...nav, ACCOUNT_TAB].map(({ href, label, Icon }) => {
               const on =
                 href === '/account'
@@ -152,20 +152,20 @@ export function AppShell({
               const target =
                 href === '/account' && hosting ? '/account?as=host' : href
               return (
-                <li key={href}>
+                <li key={href} className="flex-1">
                   <Link
                     href={signedInHref(target, signedIn)}
                     aria-current={on ? 'page' : undefined}
-                    aria-label={label}
                     className={cn(
-                      'flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all',
-                      on
-                        ? 'bg-primary text-primary-foreground px-5'
-                        : 'bg-secondary/70 text-foreground/70 w-12'
+                      'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+                      on ? 'text-primary' : 'text-muted-foreground'
                     )}
                   >
-                    <Icon className="size-5" strokeWidth={on ? 2.3 : 2} />
-                    {on ? label : null}
+                    <Icon
+                      className="size-[22px]"
+                      strokeWidth={on ? 2.4 : 1.9}
+                    />
+                    {label}
                   </Link>
                 </li>
               )

@@ -199,14 +199,14 @@
   position: relative;
   padding: 6px 10px;
   border-radius: 10px;
-  background: var(--foreground);
-  color: var(--background);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font:
     700 13px/1 var(--font-inter),
     sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.55);
+  box-shadow: 0 8px 18px -8px color-mix(in oklab, var(--primary) 70%, black);
   transition:
     transform 150ms ease,
     background-color 150ms ease;
@@ -229,9 +229,13 @@
 }
 
 .ph-pin[data-selected='true'] {
-  background: var(--signal);
-  color: var(--signal-foreground);
+  background: var(--card);
+  color: var(--primary);
   transform: translateY(-2px) scale(1.12);
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 10px 22px -8px color-mix(in oklab, var(--primary) 70%, black);
+  z-index: 2;
 }
 
 /* You, on the map. */
@@ -283,6 +287,31 @@
 @layer components {
   /* A form field in the host flow: tall enough for a thumb. */
   .input-field {
-    @apply bg-card focus-visible:ring-ring/15 focus-within:ring-ring/15 focus-within:border-foreground focus-visible:border-foreground h-13 w-full rounded-2xl border px-4 text-base outline-none focus-within:ring-4 focus-visible:ring-4;
+    @apply bg-card focus-visible:ring-ring/15 focus-within:ring-ring/15 focus-within:border-primary focus-visible:border-primary h-13 w-full rounded-2xl border px-4 text-base outline-none focus-within:ring-4 focus-visible:ring-4;
+  }
+}
+
+/* Loading placeholders: a soft light sweep rather than a flat grey pulse. */
+@keyframes ph-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.ph-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--card) 70%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: ph-shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-shimmer {
+    animation: none;
   }
 }

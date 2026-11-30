@@ -6,6 +6,7 @@ import {
   SEARCH_RADIUS_KM
 } from '@parkhop/core/constants'
 import {
+  durationLabel,
   formatMoney,
   VEHICLE_LABELS,
   VEHICLE_TYPES
@@ -31,7 +32,11 @@ import {
   useQueryStates
 } from 'nuqs'
 import { useEffect, useRef, useState } from 'react'
-import { searchSpotsAction } from '~/app/(main)/actions/search'
+import {
+  featuredSpotsAction,
+  searchSpotsAction
+} from '~/app/(main)/actions/search'
+import { Logo } from '~/components/logo'
 import {
   BackButton,
   Chip,
@@ -123,6 +128,13 @@ export function FindView({ user }: { user: { name: string } | null }) {
       : undefined,
     { enabled: hasPlace, placeholderData: keepPreviousData }
   )
+  // Before a search: live spots on Parkhop, so the first screen has places.
+  const featured = useSafeActionQuery(
+    'featured-spots',
+    featuredSpotsAction,
+    { start, end, ...(me ?? {}) },
+    { enabled: !hasPlace, placeholderData: keepPreviousData }
+  )
   const spots = (search.data?.spots ?? [])
     .filter(spot => !query.instant || spot.bookingMode === 'instant')
     .sort((a, b) =>
@@ -174,13 +186,20 @@ export function FindView({ user }: { user: { name: string } | null }) {
     minutes: query.mins,
     vehicle: query.vehicle
   }
-  const pins = spots.map(spot => ({
+  const featuredSpots = featured.data?.spots ?? []
+  const pins = (hasPlace ? spots : featuredSpots).map(spot => ({
     id: spot.id,
     lat: spot.lat,
     lng: spot.lng,
     label: formatMoney(spot.price, spot.currency)
   }))
-  const center = hasPlace ? { lat: query.lat!, lng: query.lng! } : home
+  const firstFeatured = featuredSpots[0]
+  const center = hasPlace
+    ? { lat: query.lat!, lng: query.lng! }
+    : (me ??
+      (firstFeatured
+        ? { lat: firstFeatured.lat, lng: firstFeatured.lng }
+        : home))
   const mapOpen = isMobile && query.map && hasPlace
   const href = (id: string) => spotHref(id, start, query.mins)
 
@@ -329,24 +348,70 @@ export function FindView({ user }: { user: { name: string } | null }) {
       )}
     </div>
   ) : (
-    <>
-      <FirstLook onLocate={locate} locating={locating} />
-      <HowItWorks />
-    </>
+    <section className="flex flex-col gap-3">
+      <SectionTitle
+        title={me ? 'Free near you' : 'Free right now'}
+        action={
+          featuredSpots.length ? (
+            <span className="text-muted-foreground text-sm">
+              for {durationLabel(query.mins)} from{' '}
+              {start.toLocaleTimeString('en-GB', {
+                hour: 'numeric',
+                minute: '2-digit'
+              })}
+            </span>
+          ) : null
+        }
+      />
+      {featured.isLoading ? (
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2].map(index => (
+            <div
+              key={index}
+              className="bg-card flex gap-3 rounded-[1.5rem] border p-3"
+            >
+              <Skeleton className="size-24 shrink-0 rounded-2xl" />
+              <div className="flex flex-1 flex-col gap-2 py-1">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3.5 w-1/2" />
+                <Skeleton className="mt-auto h-6 w-28 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : featuredSpots.length ? (
+        <div className="flex flex-col gap-3">
+          {featuredSpots.map(spot => (
+            <SpotRow
+              key={spot.id}
+              spot={spot}
+              href={href(spot.id)}
+              minutes={query.mins}
+              selected={!isMobile && spot.id === selectedId}
+              onHover={() => setSelectedId(spot.id)}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="bg-accent/50 border-primary/20 text-muted-foreground rounded-3xl border border-dashed px-6 py-10 text-center">
+          Search a place to see spots there.
+        </p>
+      )}
+    </section>
   )
 
   return (
     <div className="md:-mb-12 md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[30rem_1fr]">
-      <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:h-full md:max-w-none md:overflow-y-auto md:px-6 md:pt-8 md:pb-8">
+      <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:mx-0 md:h-full md:w-full md:max-w-none md:overflow-x-hidden md:overflow-y-auto md:px-6 md:pt-8 md:pb-8">
         <PageHeader
-          title="Explore"
+          title={hasPlace ? 'Explore' : <Logo size={28} />}
           className="md:hidden"
           action={
             user ? (
               <Link
                 href="/account"
                 aria-label="Account"
-                className="bg-primary text-primary-foreground flex size-11 items-center justify-center rounded-full text-sm font-semibold"
+                className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full text-xs font-semibold"
               >
                 {initials(user.name)}
               </Link>
@@ -357,13 +422,23 @@ export function FindView({ user }: { user: { name: string } | null }) {
             )
           }
         />
-        {searchBox}
         {hasPlace ? (
           <>
+            {searchBox}
             {stayChips}
             {sortChips}
           </>
-        ) : null}
+        ) : (
+          <>
+            <h1 className="hidden text-2xl font-semibold tracking-tight md:block">
+              Find parking
+            </h1>
+            <div className="flex flex-col gap-2.5">
+              {searchBox}
+              {stayChips}
+            </div>
+          </>
+        )}
         {results}
       </div>
 
@@ -379,7 +454,7 @@ export function FindView({ user }: { user: { name: string } | null }) {
         >
           <SpotsMap
             center={center}
-            zoom={hasPlace ? 14 : home.zoom}
+            zoom={hasPlace || firstFeatured ? 13 : home.zoom}
             pins={pins}
             selectedId={selectedId}
             me={me}
@@ -464,78 +539,4 @@ function initials(name: string) {
     .join('')
     .slice(0, 2)
     .toUpperCase()
-}
-
-/** Before a search: one clear way to start. */
-function FirstLook({
-  onLocate,
-  locating
-}: {
-  onLocate: () => void
-  locating: boolean
-}) {
-  return (
-    <section className="bg-primary text-primary-foreground relative flex flex-col gap-4 overflow-hidden rounded-[1.75rem] p-6">
-      <span
-        aria-hidden
-        className="absolute -top-6 -right-4 text-[11rem] leading-none font-bold opacity-10 select-none"
-      >
-        P
-      </span>
-      <p className="relative max-w-64 text-2xl leading-tight font-semibold tracking-tight">
-        Park at a home near where you&apos;re going.
-      </p>
-      <p className="relative max-w-72 text-sm opacity-80">
-        Locals rent out driveways, garages, and building spots by the hour.
-        Search a place above, or start from where you are.
-      </p>
-      <Button
-        size="lg"
-        variant="secondary"
-        onClick={onLocate}
-        disabled={locating}
-        className="bg-card text-foreground hover:bg-card/90 relative self-start"
-      >
-        <LocateFixed />
-        {locating ? 'Finding You…' : 'Use My Location'}
-      </Button>
-    </section>
-  )
-}
-
-const STEPS = [
-  {
-    title: 'Search where you are going',
-    text: 'See free spots at homes nearby, priced for your stay.'
-  },
-  {
-    title: 'Book and pay in the app',
-    text: 'Instant Book spots are yours at once; others confirm within hours.'
-  },
-  {
-    title: 'Park with your pass',
-    text: 'The address, gate details, and directions unlock when you book.'
-  }
-]
-
-/** Three steps, in order, for a first-time driver. */
-function HowItWorks() {
-  return (
-    <section className="flex flex-col gap-3">
-      <SectionTitle title="How It Works" />
-      <ol className="bg-card flex flex-col gap-1 rounded-[1.75rem] border p-2">
-        {STEPS.map((step, index) => (
-          <li key={step.title} className="flex items-start gap-3 p-3">
-            <span className="bg-accent text-accent-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
-              {index + 1}
-            </span>
-            <span className="flex flex-col gap-0.5">
-              <span className="font-semibold">{step.title}</span>
-              <span className="text-muted-foreground text-sm">{step.text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
 }
