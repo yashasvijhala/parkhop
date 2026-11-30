@@ -41,7 +41,9 @@ export default function ContactUsPage() {
     address
       ? {
           Icon: MapPin,
-          label: businessName || 'Address',
+          label: businessName
+            ? `${businessName}, operator of ${siteConfig.name}`
+            : 'Address',
           value: <span className="whitespace-pre-line">{address}</span>
         }
       : null,

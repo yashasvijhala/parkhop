@@ -72,15 +72,17 @@ export default function TermsPage() {
             that break these terms.
           </li>
           <li>
-            We keep a commission from each booking and pay the rest through
-            Stripe. You are responsible for any tax on your earnings.
+            We keep a commission from each booking and pay the rest to the UPI
+            ID or bank account you give us, after the stay ends. You are
+            responsible for any tax on your earnings.
           </li>
         </LegalList>
       </LegalSection>
 
       <LegalSection title="4. Payments">
         <p>
-          Stripe processes payments and payouts under its own terms. Fees are
+          Payments are processed by Razorpay in India and by Stripe elsewhere,
+          under their own terms. Fees are
           shown before a driver pays and before a host publishes. A change to
           our fees applies only to bookings made after it.
         </p>

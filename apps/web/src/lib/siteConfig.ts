@@ -19,13 +19,16 @@ export const siteConfig = {
      * Shown on the contact page, as Razorpay and Indian rules expect. Leave
      * a field empty to hide it.
      */
-    businessName: '',
-    address: '',
-    phone: '',
+    businessName: 'Neon Web',
+    /** Who owns the business; Neon Web is a sole proprietorship. */
+    proprietor: 'Yashveer Singh Jhala',
+    address:
+      '56/102 Shilpa Apartment, Kailash Park, Geeta Bhawan, A B Road, Indore, Madhya Pradesh 452001, India',
+    phone: '+91 91094 95228',
     /** The grievance officer Indian IT rules ask platforms to name. */
-    grievanceOfficer: ''
+    grievanceOfficer: 'Yashveer Singh Jhala'
   },
   legal: {
-    lastUpdated: 'November 28, 2026'
+    lastUpdated: 'November 30, 2026'
   }
 }

@@ -26,11 +26,12 @@ export function LegalPage({
 
 /** Names the legal business behind the brand, once it is set. */
 function OperatorNote() {
-  const { businessName, address } = siteConfig.contact
+  const { businessName, proprietor, address } = siteConfig.contact
   if (!businessName) return null
   return (
     <p>
       {siteConfig.name} is a brand of {businessName}
+      {proprietor ? `, a sole proprietorship of ${proprietor}` : ''}
       {address ? `, ${address}` : ''}. In this document, &quot;
       {siteConfig.name}&quot;, &quot;we&quot; and &quot;us&quot; mean{' '}
       {businessName}.

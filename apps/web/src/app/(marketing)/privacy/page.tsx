@@ -60,10 +60,11 @@ export default function PrivacyPage() {
 
       <LegalSection title="3. Payments">
         <p>
-          Stripe processes every payment and every host payout. Card details go
-          straight to Stripe; we never see or store them. Hosts give Stripe the
-          identity and bank details it needs to pay them. We keep the amounts,
-          fees, and status of each payment.
+          Payments are processed by Razorpay in India and by Stripe elsewhere.
+          The card, UPI, or bank details you enter at checkout go straight to
+          them; we never see or store them. Hosts give us the UPI ID or bank
+          account we pay their earnings to, and we keep it only to send those
+          payouts. We keep the amounts, fees, and status of each payment.
         </p>
       </LegalSection>
 

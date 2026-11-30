@@ -22,7 +22,7 @@ const FAQ = [
   },
   {
     q: 'How do hosts get paid?',
-    a: `Through Stripe. ${siteConfig.name} keeps a small commission on each booking and Stripe pays the rest to your bank account.`
+    a: `${siteConfig.name} keeps a small commission on each booking and pays the rest to your UPI ID or bank account after the stay ends.`
   },
   {
     q: 'How does EV charging work?',
@@ -88,7 +88,7 @@ const HOST_POINTS = [
   },
   {
     title: 'Paid after every stay',
-    body: 'Earnings go straight to your bank through Stripe.'
+    body: 'Earnings go to your UPI ID or bank account after each stay.'
   }
 ]
 
