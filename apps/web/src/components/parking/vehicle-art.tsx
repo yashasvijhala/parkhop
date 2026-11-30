@@ -62,14 +62,16 @@ export function VehicleArt({
 
 /**
  * Side-on photos in `public/vehicles/side-*.png`, with how big each draws
- * next to a car. Types without a photo yet fall back to the top-down art.
+ * next to a car. A type without a photo falls back to the top-down art.
  */
 const PHOTOS: Partial<
   Record<VehicleType, { width: number; height: number; scale: number }>
 > = {
   bike: { width: 575, height: 351, scale: 0.78 },
   car: { width: 720, height: 239, scale: 1 },
-  suv: { width: 720, height: 298, scale: 1.04 }
+  suv: { width: 720, height: 298, scale: 1.04 },
+  van: { width: 720, height: 291, scale: 1.1 },
+  large: { width: 720, height: 264, scale: 1.22 }
 }
 
 /**
