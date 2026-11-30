@@ -61,6 +61,62 @@ export const AMENITY_LABELS: Record<Amenity, string> = {
   guard: 'Security Guard'
 }
 
+// ─── EV charging ────────────────────────────────────────────────
+
+/** The plugs a home charger can offer. */
+export const EV_CONNECTORS = [
+  'type2',
+  'ccs2',
+  'bharat_ac',
+  'socket_15a',
+  'chademo'
+] as const
+export type EvConnector = (typeof EV_CONNECTORS)[number]
+
+export const EV_CONNECTOR_LABELS: Record<EvConnector, string> = {
+  type2: 'Type 2',
+  ccs2: 'CCS2 (fast)',
+  bharat_ac: 'Bharat AC-001',
+  socket_15a: '15A socket',
+  chademo: 'CHAdeMO'
+}
+
+/**
+ * How a host charges for charging. Home chargers rarely meter energy per
+ * driver, so the price is free with parking, per hour plugged in, or one
+ * flat amount for the stay.
+ */
+export const EV_PRICINGS = ['included', 'per_hour', 'per_stay'] as const
+export type EvPricing = (typeof EV_PRICINGS)[number]
+
+export const EV_PRICING_LABELS: Record<EvPricing, string> = {
+  included: 'Free with parking',
+  per_hour: 'Per hour',
+  per_stay: 'Flat per stay'
+}
+
+/** A charger a host shares with drivers who park there. */
+export type EvCharger = {
+  connector: EvConnector
+  /** Charging power in kilowatts, as the charger states it. */
+  powerKw: number
+  pricing: EvPricing
+  /** In minor units; 0 when charging comes free with parking. */
+  price: number
+}
+
+/** What charging adds to a stay of `minutes`, in minor units. */
+export function evChargeFee(charger: EvCharger, minutes: number) {
+  if (charger.pricing === 'included') return 0
+  if (charger.pricing === 'per_stay') return charger.price
+  return charger.price * Math.ceil(minutes / 60)
+}
+
+/** "Type 2, 7.4 kW". */
+export function evChargerLabel(charger: EvCharger) {
+  return `${EV_CONNECTOR_LABELS[charger.connector]}, ${charger.powerKw} kW`
+}
+
 // ─── Arrival guide ──────────────────────────────────────────────
 
 /** A point on a photo, from 0 to 1 across and down, so it fits any size. */

@@ -20,6 +20,8 @@ import {
   AMENITIES,
   BOOKING_MODES,
   DATE_KEY,
+  EV_CONNECTORS,
+  EV_PRICINGS,
   normalisePlate,
   SPOT_TYPES,
   VEHICLE_TYPES
@@ -53,6 +55,22 @@ const dayHours = z
 const price = z.number().int().min(0).max(MAX_PRICE_MINOR)
 
 /** Everything a host writes about a spot. */
+/** Charging is at most 350 kW (fast DC); a home socket is about 2. */
+export const evChargerSchema = z
+  .object({
+    connector: z.enum(EV_CONNECTORS),
+    powerKw: z.number().min(1, 'Enter the charger power.').max(350),
+    pricing: z.enum(EV_PRICINGS),
+    price: z.number().int().min(0).max(1_000_000)
+  })
+  .transform(charger =>
+    charger.pricing === 'included' ? { ...charger, price: 0 } : charger
+  )
+  .refine(charger => charger.pricing === 'included' || charger.price > 0, {
+    message: 'Set a charging price, or make it free with parking.',
+    path: ['price']
+  })
+
 export const spotDetailsSchema = z
   .object({
     title: z
@@ -76,6 +94,7 @@ export const spotDetailsSchema = z
       .max(AMENITIES.length)
       .transform(list => [...new Set(list)]),
     spaces: z.number().int().min(1).max(MAX_SPACES_PER_SPOT),
+    evCharger: evChargerSchema.nullable().default(null),
     bookingMode: z.enum(BOOKING_MODES),
     currency: z.enum(CURRENCIES),
     hourlyPrice: price.min(1, 'Set an hourly price.'),
@@ -205,6 +224,8 @@ export const createBookingSchema = z
       .trim()
       .max(MAX_BOOKING_NOTE_LENGTH)
       .transform(value => value || null),
+    /** Charge an EV during the stay, where the spot offers it. */
+    evCharge: z.boolean().default(false),
     ...stay
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')

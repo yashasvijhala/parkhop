@@ -8,6 +8,7 @@ import {
 import {
   bayNumbers,
   billedMinutes,
+  evChargeFee,
   freeBay,
   isOpenFor,
   quote,
@@ -54,7 +55,7 @@ export const createBookingAction = authActionClient
     withWideEvent(
       'createBookingAction',
       async ({
-        parsedInput: { spotId, vehicle, plate, note, start, end },
+        parsedInput: { spotId, vehicle, plate, note, evCharge, start, end },
         ctx: { user }
       }) => {
         const [settings, row] = await Promise.all([
@@ -121,11 +122,21 @@ export const createBookingAction = authActionClient
             "The spot isn't open for all of that time. Check its hours and closed days, and try again."
           )
         }
+        if (evCharge && !spot.evCharger) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'This spot has no EV charger. Book it without charging.'
+          )
+        }
+        // Charging is part of the stay: the host's price for it joins the
+        // parking price, and fees apply to both.
+        const evFee =
+          evCharge && spot.evCharger ? evChargeFee(spot.evCharger, minutes) : 0
         const fees = quote(
           stayPrice(
             { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
             minutes
-          ),
+          ) + evFee,
           settings
         )
         const expiresAt = new Date(
@@ -160,6 +171,8 @@ export const createBookingAction = authActionClient
               bay,
               plate,
               note,
+              evCharge: Boolean(evCharge && spot.evCharger),
+              evChargeFee: evFee,
               currency: spot.currency,
               ...fees,
               hostCommissionPercent: settings.hostCommissionPercent,
@@ -186,7 +199,9 @@ export const createBookingAction = authActionClient
                     currency,
                     unit_amount: fees.subtotal,
                     product_data: {
-                      name: `Parking: ${spot.title}`,
+                      name: evFee
+                        ? `Parking and EV charging: ${spot.title}`
+                        : `Parking: ${spot.title}`,
                       description: stayLabel(start, end, spot.timeZone)
                     }
                   }
@@ -400,6 +415,7 @@ export const getBookingAction = authActionClient
             area: spot.area,
             type: spot.type,
             timeZone: spot.timeZone,
+            evCharger: spot.evCharger,
             lat: revealed ? spot.lat : spot.publicLat,
             lng: revealed ? spot.lng : spot.publicLng,
             address: revealed ? spot.address : null,

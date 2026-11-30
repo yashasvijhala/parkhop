@@ -1,78 +1,54 @@
-import { SPOT_TYPE_LABELS, SPOT_TYPES } from '@parkhop/core/parking'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import {
-  ArrowRight,
   BadgeCheck,
-  CalendarClock,
+  BatteryCharging,
   Check,
-  KeyRound,
   LockKeyhole,
-  MapPin,
-  Search,
-  Star,
-  Wallet
+  PlugZap,
+  ShieldCheck
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { PassTicket } from '~/components/parking/pass-ticket'
-import { SpotPhoto } from '~/components/parking/spot-photo'
 import { Button } from '~/components/ui/button'
 import { siteConfig } from '~/lib/siteConfig'
-import { HeroCards } from './_components/hero-cards'
+import { HeroSearch } from './_components/hero-search'
 import { EarningsEstimate } from './earnings-estimate'
 
-const DRIVER_STEPS = [
-  {
-    Icon: Search,
-    title: 'Search where you are going',
-    body: 'Use your location or type a place. Every pin is a home with a free space, priced for your stay.'
-  },
-  {
-    Icon: CalendarClock,
-    title: 'Book for an hour or a week',
-    body: 'Pay by card. Instant Book spots are yours at once; others are confirmed by the host.'
-  },
-  {
-    Icon: KeyRound,
-    title: 'Park and go',
-    body: 'Your pass has the exact address, directions, and how to get in.'
-  }
+const PROMISES = [
+  'Pay in the app',
+  'Address unlocks when you book',
+  'Free cancellation'
 ]
 
-const HOST_STEPS = [
+const REASONS = [
   {
-    Icon: MapPin,
-    title: 'Drop a pin on your space',
-    body: 'A driveway, garage, or building spot you are not using.'
+    Icon: ShieldCheck,
+    title: 'Your space is held',
+    body: 'Book and the spot is yours for the whole stay. No circling, no meter.'
   },
-  {
-    Icon: CalendarClock,
-    title: 'Choose the hours and price',
-    body: 'Open it while you are at work, overnight, or around the clock.'
-  },
-  {
-    Icon: Wallet,
-    title: 'Get paid after each stay',
-    body: 'Stripe checks who you are and pays your earnings to your bank.'
-  }
-]
-
-const TRUST = [
   {
     Icon: LockKeyhole,
-    title: 'Addresses stay private',
-    body: 'Drivers see a pin near the spot. The exact address unlocks only with a booking.'
+    title: 'Homes stay private',
+    body: 'You see a pin near the spot. The exact address unlocks with a booking.'
   },
   {
     Icon: BadgeCheck,
     title: 'Hosts are verified',
-    body: 'Every host passes Stripe’s identity check before their spot goes live.'
-  },
-  {
-    Icon: Star,
-    title: 'Rated after every stay',
-    body: 'Drivers review each spot, so the good ones rise to the top.'
+    body: 'Every host passes an identity check before their spot goes live.'
   }
 ]
+
+const EV_POINTS = [
+  'Filter the map for spots with a charger',
+  'See the plug type and power before you book',
+  'Free with parking, or a small fee the host sets'
+]
+
+/** Shown once a photo is saved at public/images/ev-home.jpg. */
+const EV_PHOTO = existsSync(
+  path.join(process.cwd(), 'public/images/ev-home.jpg')
+)
 
 const FAQ = [
   {
@@ -92,180 +68,121 @@ const FAQ = [
     a: `Through Stripe. ${siteConfig.name} keeps a small commission on each booking and Stripe pays the rest to your bank account.`
   },
   {
+    q: 'How does EV charging work?',
+    a: 'Hosts with a home charger list its plug and power, and say whether charging is free with parking or costs a little extra per hour or per stay. Turn on "Charge my EV" when you book and it is added to your total.'
+  },
+  {
     q: 'Where does it work?',
     a: 'Anywhere hosts list a space. We started with cities in India, the UK, and Europe, and the map grows with every new host.'
   }
 ]
 
-const PROMISES = [
-  'Pay in the app',
-  'Address unlocks when you book',
-  'Free cancellation'
-]
-
-const TYPE_BLURBS: Record<(typeof SPOT_TYPES)[number], string> = {
-  driveway: 'In front of a home, often gated',
-  garage: 'Indoors, behind a door',
-  covered: 'A carport that keeps off sun and rain',
-  open: 'An open bay on a private plot',
-  society: 'A resident slot in an apartment block',
-  basement: 'Underground, lit, and numbered'
-}
-
 export default function HomePage() {
   return (
     <>
-      <section className="container flex flex-col gap-6 pt-4 pb-16">
-        <div className="relative flex flex-col gap-8 lg:block">
-          {/* Wide screens: the headline sits in a notch cut from the photo. */}
-          <div className="bg-background relative z-10 flex flex-col gap-6 lg:absolute lg:top-0 lg:left-0 lg:max-w-[36rem] lg:rounded-br-[2.5rem] lg:pr-10 lg:pb-10">
-            <span
-              aria-hidden
-              className="absolute top-0 left-full hidden size-10 bg-[radial-gradient(circle_at_100%_100%,transparent_2.5rem,var(--background)_calc(2.5rem+0.5px))] lg:block"
-            />
-            <span
-              aria-hidden
-              className="absolute top-full left-0 hidden size-10 bg-[radial-gradient(circle_at_100%_100%,transparent_2.5rem,var(--background)_calc(2.5rem+0.5px))] lg:block"
-            />
-            <h1 className="text-[3.25rem] leading-[0.95] font-semibold tracking-[-0.035em] text-balance sm:text-7xl">
-              Park at a local&apos;s home.
-            </h1>
-            <p className="text-muted-foreground max-w-md text-lg text-pretty">
-              {siteConfig.description} No circling the block, no meter, no
-              ticket on the windscreen.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="xl" className="justify-between pr-2 pl-7">
-                <Link href="/find">
-                  Find Parking
-                  <span className="bg-primary-foreground text-primary ml-6 flex size-10 items-center justify-center rounded-full">
-                    <ArrowRight className="size-5" />
-                  </span>
-                </Link>
-              </Button>
-              <Button asChild size="xl" variant="outline">
-                <Link href="/host">List Your Space</Link>
-              </Button>
+      <section className="container grid grid-cols-1 items-center gap-8 pt-6 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-14 lg:pt-10 lg:pb-24">
+        <div className="flex flex-col gap-6">
+          <h1 className="text-[2.75rem] leading-[1] font-semibold tracking-[-0.035em] text-balance sm:text-6xl">
+            Park at a local&apos;s home.
+          </h1>
+          <p className="text-muted-foreground max-w-md text-lg text-pretty">
+            Book a driveway or garage near where you&apos;re going, by the hour
+            or the day. Many come with an EV charger.
+          </p>
+          <HeroSearch />
+          <ul className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {PROMISES.map(promise => (
+              <li key={promise} className="flex items-center gap-1.5">
+                <Check className="text-primary size-4" />
+                {promise}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Image
+          src="/images/hero-wide.jpg"
+          alt="A street of modern homes, one with a free driveway marked in blue"
+          width={2000}
+          height={1126}
+          priority
+          sizes="(min-width: 1024px) 55vw, 100vw"
+          className="aspect-[4/3] w-full rounded-[2rem] object-cover object-[75%_center] lg:aspect-auto lg:h-[34rem]"
+        />
+      </section>
+
+      <section className="container grid gap-8 border-t py-14 md:grid-cols-3">
+        {REASONS.map(({ Icon, title, body }) => (
+          <div key={title} className="flex gap-4">
+            <span className="bg-accent text-primary flex size-11 shrink-0 items-center justify-center rounded-2xl">
+              <Icon className="size-5" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 className="font-semibold tracking-tight">{title}</h2>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                {body}
+              </p>
             </div>
-            <ul className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              {PROMISES.map(promise => (
-                <li key={promise} className="flex items-center gap-1.5">
-                  <Check className="text-primary size-4" />
-                  {promise}
+          </div>
+        ))}
+      </section>
+
+      <section className="container py-10 lg:py-16">
+        <div className="bg-accent grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-10 lg:grid-cols-2 lg:gap-14 lg:p-14">
+          <div className="flex flex-col gap-5">
+            <span className="bg-primary text-primary-foreground flex size-12 items-center justify-center rounded-2xl">
+              <PlugZap className="size-6" />
+            </span>
+            <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance">
+              Charge while you park.
+            </h2>
+            <p className="text-muted-foreground max-w-md text-lg">
+              Hosts with a home charger let you top up during your stay, so you
+              leave with more range than you came with.
+            </p>
+            <ul className="flex flex-col gap-2.5">
+              {EV_POINTS.map(point => (
+                <li key={point} className="flex items-center gap-2.5">
+                  <Check className="text-primary size-4 shrink-0" />
+                  {point}
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div className="relative">
-            <div className="relative overflow-hidden rounded-[2.5rem]">
-              <Image
-                src="/images/hero-wide.jpg"
-                alt="A street of modern homes, one with a free driveway marked in blue"
-                width={2000}
-                height={1126}
-                priority
-                sizes="(min-width: 1280px) 1240px, 100vw"
-                className="aspect-[4/3.2] w-full object-cover object-[78%_center] lg:aspect-auto lg:h-[41rem] lg:object-center"
-              />
-              <span className="bg-card/95 absolute top-5 right-5 flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-sm font-semibold shadow-lg backdrop-blur lg:top-auto lg:right-auto lg:bottom-[34%] lg:left-[74%]">
-                <span className="bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-xs">
-                  ₹40/h
-                </span>
-                1 space free
-              </span>
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+              <Button asChild size="xl">
+                <Link href="/find?ev=true">Find EV Charging</Link>
+              </Button>
+              <Button asChild size="xl" variant="outline" className="bg-card">
+                <Link href="/host">Offer Your Charger</Link>
+              </Button>
             </div>
-            {/* The pass a driver gets after booking, over the spot it opens. */}
-            <PassTicket
-              title="Covered driveway, No. 28"
-              area="Bandra West, Mumbai"
-              arrive="9:00 am"
-              leave="6:00 pm"
-              day="Mon 7 Dec"
-              duration="9 h"
-              vehicle="Car"
-              vehicleType="car"
-              plate="MH02AB1234"
-              reference="PH7Q2K"
-              total="₹300"
-              className="relative z-10 mx-4 -mt-24 sm:mx-auto sm:max-w-sm lg:absolute lg:top-8 lg:right-8 lg:m-0 lg:w-[22rem]"
-            />
           </div>
+          {EV_PHOTO ? (
+            <Image
+              src="/images/ev-home.jpg"
+              alt="An electric car charging in a home driveway"
+              width={1600}
+              height={1200}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              className="aspect-[4/3] w-full rounded-[1.5rem] object-cover"
+            />
+          ) : (
+            <ChargerCard />
+          )}
         </div>
-
-        <HeroCards />
       </section>
 
-      <section className="container flex flex-col gap-6 py-16">
-        <div className="flex flex-col gap-2">
-          <h2 className="text-4xl font-semibold tracking-tight">
-            Every kind of space
-          </h2>
-          <p className="text-muted-foreground max-w-lg text-lg">
-            Hosts rent out the spot they are not using, for an hour, a day, or a
-            month.
-          </p>
-        </div>
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-          {SPOT_TYPES.map(type => (
-            <li key={type}>
-              <Link
-                href="/find"
-                className="group bg-card flex flex-col gap-3 rounded-[1.75rem] border p-2 pb-4"
-              >
-                <span className="overflow-hidden rounded-[1.35rem]">
-                  <SpotPhoto
-                    src={null}
-                    type={type}
-                    alt={SPOT_TYPE_LABELS[type]}
-                    className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.04]"
-                  />
-                </span>
-                <span className="flex flex-col gap-0.5 px-2">
-                  <span className="font-semibold">
-                    {SPOT_TYPE_LABELS[type]}
-                  </span>
-                  <span className="text-muted-foreground text-sm">
-                    {TYPE_BLURBS[type]}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="container grid gap-4 py-16 md:grid-cols-2">
-        <Steps title="For drivers" steps={DRIVER_STEPS} />
-        <Steps title="For hosts" steps={HOST_STEPS} />
-      </section>
-
-      <section className="container grid items-center gap-10 py-16 lg:grid-cols-2">
+      <section className="container grid grid-cols-1 items-center gap-10 py-16 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <h2 className="text-4xl leading-tight font-semibold tracking-tight">
             An empty driveway is money parked.
           </h2>
           <p className="text-muted-foreground max-w-md text-lg">
             If your car leaves at nine and comes back at six, your space sits
-            empty all day. Rent it to someone who needs it, on your terms.
+            empty all day. Rent it out on your terms, and add your charger to
+            earn on charging too.
           </p>
         </div>
         <EarningsEstimate />
-      </section>
-
-      <section className="container grid gap-4 py-16 md:grid-cols-3">
-        {TRUST.map(({ Icon, title, body }) => (
-          <div
-            key={title}
-            className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-6"
-          >
-            <span className="bg-accent text-accent-foreground flex size-11 items-center justify-center rounded-full">
-              <Icon className="size-5" />
-            </span>
-            <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
-            <p className="text-muted-foreground">{body}</p>
-          </div>
-        ))}
       </section>
 
       <section className="container max-w-3xl pt-8 pb-24">
@@ -290,32 +207,40 @@ export default function HomePage() {
   )
 }
 
-function Steps({
-  title,
-  steps
-}: {
-  title: string
-  steps: typeof DRIVER_STEPS
-}) {
+/** Until there is a photo: what a charger listing tells a driver. */
+function ChargerCard() {
   return (
-    <div className="bg-card flex flex-col gap-6 rounded-[2rem] border p-6 sm:p-8">
-      <h2 className="text-3xl font-semibold tracking-tight">{title}</h2>
-      <ol className="flex flex-col gap-5">
-        {steps.map(({ Icon, title: step, body }, index) => (
-          <li key={step} className="flex gap-4">
-            <span className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full text-base font-semibold">
-              {index + 1}
-            </span>
-            <div className="flex flex-col gap-1">
-              <h3 className="flex items-center gap-2 font-semibold tracking-tight">
-                <Icon className="text-primary size-4" />
-                {step}
-              </h3>
-              <p className="text-muted-foreground">{body}</p>
-            </div>
-          </li>
+    <div className="bg-card flex flex-col gap-4 rounded-[1.5rem] border p-5 shadow-[0_12px_40px_-16px_rgb(15_23_42/0.2)] sm:p-6">
+      <div className="flex items-center gap-3">
+        <span className="bg-accent text-primary flex size-11 items-center justify-center rounded-2xl">
+          <BatteryCharging className="size-5" />
+        </span>
+        <div className="flex flex-col">
+          <span className="font-semibold">Garage with charger</span>
+          <span className="text-muted-foreground text-sm">
+            Koramangala, Bengaluru
+          </span>
+        </div>
+      </div>
+      <dl className="grid grid-cols-3 divide-x rounded-2xl border py-3 text-center">
+        {[
+          ['Plug', 'Type 2'],
+          ['Power', '7.4 kW'],
+          ['Charging', '₹60/h']
+        ].map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-0.5">
+            <dt className="text-muted-foreground text-xs">{label}</dt>
+            <dd className="font-semibold">{value}</dd>
+          </div>
         ))}
-      </ol>
+      </dl>
+      <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-3">
+        <PlugZap className="text-primary size-5" />
+        <span className="text-sm font-semibold">Charge my EV</span>
+        <span className="bg-primary ml-auto flex h-6 w-10 items-center justify-end rounded-full p-0.5">
+          <span className="bg-card size-5 rounded-full" />
+        </span>
+      </div>
     </div>
   )
 }

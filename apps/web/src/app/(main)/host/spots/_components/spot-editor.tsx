@@ -14,6 +14,13 @@ import {
   type ArrivalStep,
   BOOKING_MODES,
   type BookingMode,
+  EV_CONNECTOR_LABELS,
+  EV_CONNECTORS,
+  EV_PRICING_LABELS,
+  EV_PRICINGS,
+  type EvCharger,
+  type EvConnector,
+  type EvPricing,
   formatMoney,
   fromMinutes,
   SPOT_TYPE_LABELS,
@@ -38,6 +45,7 @@ import {
   LoaderCircle,
   Minus,
   Navigation,
+  PlugZap,
   Plus,
   SquareParking,
   Trash2,
@@ -110,6 +118,7 @@ export type EditableSpot = {
   vehicles: VehicleType[]
   amenities: Amenity[]
   spaces: number
+  evCharger: EvCharger | null
   bookingMode: BookingMode
   currency: Currency
   hourlyPrice: number
@@ -201,6 +210,19 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   )
   const [amenities, setAmenities] = useState<Amenity[]>(spot?.amenities ?? [])
   const [spaces, setSpaces] = useState(spot?.spaces ?? 1)
+  const [ev, setEv] = useState(Boolean(spot?.evCharger))
+  const [evConnector, setEvConnector] = useState<EvConnector>(
+    spot?.evCharger?.connector ?? 'type2'
+  )
+  const [evPower, setEvPower] = useState(
+    String(spot?.evCharger?.powerKw ?? 7.4)
+  )
+  const [evPricing, setEvPricing] = useState<EvPricing>(
+    spot?.evCharger?.pricing ?? 'per_hour'
+  )
+  const [evPrice, setEvPrice] = useState(
+    spot?.evCharger?.price ? String(spot.evCharger.price / 100) : ''
+  )
   const [title, setTitle] = useState(spot?.title ?? '')
   const [description, setDescription] = useState(spot?.description ?? '')
   const [allDay, setAllDay] = useState(
@@ -265,6 +287,14 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
     vehicles,
     amenities,
     spaces,
+    evCharger: ev
+      ? {
+          connector: evConnector,
+          powerKw: Number(evPower) || 0,
+          pricing: evPricing,
+          price: evPricing === 'included' ? 0 : toMinor(evPrice)
+        }
+      : null,
     bookingMode: mode,
     currency,
     hourlyPrice: toMinor(hourly),
@@ -295,7 +325,13 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
     !point || address.trim().length < 5 || area.trim().length < 2
       ? 'Drop the pin on your spot and check the address.'
       : null,
-    !vehicles.length ? 'Choose at least one vehicle that fits.' : null,
+    !vehicles.length
+      ? 'Choose at least one vehicle that fits.'
+      : ev && !(Number(evPower) > 0)
+        ? 'Enter the charger power in kW.'
+        : ev && evPricing !== 'included' && !(Number(evPrice) > 0)
+          ? 'Set a charging price, or make charging free with parking.'
+          : null,
     !(Number(hourly) > 0) ||
     (!allDay && !days.some(d => d.open && d.from < d.to))
       ? 'Set an hourly price and open the spot on at least one day.'
@@ -653,33 +689,143 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             </Field>
             <Field label="What does it have?">
               <div className="flex flex-wrap gap-2">
-                {AMENITIES.map(option => {
-                  const on = amenities.includes(option)
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() =>
-                        setAmenities(list =>
+                {AMENITIES.filter(option => option !== 'ev_charging').map(
+                  option => {
+                    const on = amenities.includes(option)
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() =>
+                          setAmenities(list =>
+                            on
+                              ? list.filter(a => a !== option)
+                              : [...list, option]
+                          )
+                        }
+                        className={cn(
+                          'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
                           on
-                            ? list.filter(a => a !== option)
-                            : [...list, option]
-                        )
-                      }
-                      className={cn(
-                        'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
-                        on
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-card hover:bg-secondary'
-                      )}
-                    >
-                      {AMENITY_LABELS[option]}
-                    </button>
-                  )
-                })}
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-card hover:bg-secondary'
+                        )}
+                      >
+                        {AMENITY_LABELS[option]}
+                      </button>
+                    )
+                  }
+                )}
               </div>
             </Field>
+            <section className="bg-card flex flex-col gap-4 rounded-2xl border p-4">
+              <label className="flex cursor-pointer items-center justify-between gap-4">
+                <span className="flex items-center gap-3">
+                  <span className="bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+                    <PlugZap className="size-5" />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">EV charging</span>
+                    <span className="text-muted-foreground text-sm">
+                      Let drivers charge their car while they park.
+                    </span>
+                  </span>
+                </span>
+                <Switch checked={ev} onCheckedChange={setEv} />
+              </label>
+              {ev ? (
+                <div className="flex flex-col gap-4 border-t pt-4">
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm font-semibold">Plug</p>
+                    <div className="flex flex-wrap gap-2">
+                      {EV_CONNECTORS.map(option => (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={evConnector === option}
+                          onClick={() => setEvConnector(option)}
+                          className={cn(
+                            'h-10 rounded-full border px-4 text-sm font-semibold transition-colors',
+                            evConnector === option
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'bg-card hover:bg-secondary'
+                          )}
+                        >
+                          {EV_CONNECTOR_LABELS[option]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="flex flex-col gap-2">
+                    <span className="text-sm font-semibold">Power</span>
+                    <span className="input-field flex items-center gap-2">
+                      <input
+                        inputMode="decimal"
+                        value={evPower}
+                        onChange={event =>
+                          setEvPower(event.target.value.replace(/[^\d.]/g, ''))
+                        }
+                        aria-label="Charger power in kilowatts"
+                        className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
+                      />
+                      <span className="text-muted-foreground text-sm">kW</span>
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      On the charger&apos;s label. A home socket is about 3 kW, a
+                      wall box 7 kW.
+                    </span>
+                  </label>
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm font-semibold">Price</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {EV_PRICINGS.map(option => (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={evPricing === option}
+                          onClick={() => setEvPricing(option)}
+                          className={cn(
+                            'h-11 rounded-xl border px-2 text-sm font-semibold transition-colors',
+                            evPricing === option
+                              ? 'border-primary bg-accent text-primary'
+                              : 'bg-card hover:bg-secondary'
+                          )}
+                        >
+                          {EV_PRICING_LABELS[option]}
+                        </button>
+                      ))}
+                    </div>
+                    {evPricing === 'included' ? (
+                      <p className="text-muted-foreground text-sm">
+                        Charging comes with the parking price. Free charging
+                        helps your spot stand out.
+                      </p>
+                    ) : (
+                      <label className="input-field flex items-center gap-2">
+                        <span className="text-muted-foreground text-sm">
+                          {currency}
+                        </span>
+                        <input
+                          inputMode="decimal"
+                          value={evPrice}
+                          onChange={event =>
+                            setEvPrice(
+                              event.target.value.replace(/[^\d.]/g, '')
+                            )
+                          }
+                          placeholder="0"
+                          aria-label="Charging price"
+                          className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
+                        />
+                        <span className="text-muted-foreground text-sm">
+                          {evPricing === 'per_hour' ? 'per hour' : 'per stay'}
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </section>
             <Field
               label="Name"
               hint="Short and specific, so drivers know it at a glance."

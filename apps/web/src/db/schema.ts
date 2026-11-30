@@ -8,6 +8,7 @@
 import type {
   Amenity,
   ArrivalStep,
+  EvCharger,
   VehicleType,
   WeeklyHours
 } from '@parkhop/core/parking'
@@ -309,6 +310,8 @@ export const spotsTable = pgTable(
     accessInstructions: text('access_instructions'),
     timeZone: varchar('time_zone').notNull(),
     hours: jsonb('hours').$type<WeeklyHours>().notNull(),
+    /** The charger drivers can use while parked, or null for none. */
+    evCharger: jsonb('ev_charger').$type<EvCharger | null>(),
     /** Days the host closed, as "2026-12-24" in the spot's time zone. */
     blockedDates: jsonb('blocked_dates')
       .$type<string[]>()
@@ -378,6 +381,9 @@ export const bookingsTable = pgTable(
     vehicle: vehicleTypeEnum('vehicle').notNull(),
     /** Which of the spot's spaces is yours, from 1. */
     bay: integer('bay'),
+    /** The driver asked to charge their EV; its fee is in the subtotal. */
+    evCharge: boolean('ev_charge').notNull().default(false),
+    evChargeFee: integer('ev_charge_fee').notNull().default(0),
     plate: varchar('plate').notNull(),
     note: text('note'),
     currency: currencyEnum('currency').notNull(),

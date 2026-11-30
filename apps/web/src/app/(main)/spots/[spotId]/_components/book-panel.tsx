@@ -3,6 +3,7 @@
 import { MAX_PLATE_LENGTH, REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
 import {
   durationLabel,
+  evChargerLabel,
   formatMoney,
   normalisePlate,
   VEHICLE_LABELS,
@@ -17,6 +18,7 @@ import {
   CreditCard,
   Lock,
   Minus,
+  PlugZap,
   Plus
 } from 'lucide-react'
 import Link from 'next/link'
@@ -27,6 +29,7 @@ import { Panel } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
 import { VehicleArt } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
+import { Switch } from '~/components/ui/switch'
 import {
   Sheet,
   SheetContent,
@@ -88,6 +91,8 @@ export function useBookingDraft({
   )
   const [plate, setPlate] = useState(saved.plate)
   const [note, setNote] = useState('')
+  const [evCharge, setEvCharge] = useState(false)
+  const charging = evCharge && Boolean(data.stay?.withEv)
   const chosenStart = params.get('at') ? start : null
   const maxMinutes = data.policy.maxBookingDays * 1440
   return {
@@ -103,6 +108,11 @@ export function useBookingDraft({
     setPlate,
     note,
     setNote,
+    /** Whether the driver adds EV charging, where the spot has a charger. */
+    evCharge: charging,
+    setEvCharge,
+    /** The price to show and charge: with charging when it is on. */
+    price: charging ? data.stay!.withEv! : data.stay,
     plateReady: normalisePlate(plate).length >= 2,
     blocked: !data.stay?.available,
     setStay: (choice: Partial<StayChoice>) =>
@@ -263,6 +273,30 @@ export function BookForm({
         </span>
       </label>
 
+      {spot.evCharger ? (
+        <label className="bg-secondary/70 mt-2 flex cursor-pointer items-center gap-3 rounded-2xl p-3">
+          <span className="bg-card text-primary flex size-10 shrink-0 items-center justify-center rounded-full border">
+            <PlugZap className="size-5" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-semibold">Charge my EV</span>
+            <span className="text-muted-foreground truncate text-xs">
+              {evChargerLabel(spot.evCharger)}
+              {stay?.withEv
+                ? stay.withEv.evFee
+                  ? `, +${formatMoney(stay.withEv.evFee, spot.currency)}`
+                  : ', free with parking'
+                : ''}
+            </span>
+          </span>
+          <Switch
+            checked={draft.evCharge}
+            onCheckedChange={draft.setEvCharge}
+            aria-label="Charge my EV"
+          />
+        </label>
+      ) : null}
+
       <div className="px-1 pt-1 pb-1">
         {noteOpen ? (
           <textarea
@@ -323,7 +357,8 @@ export function BookBar({
   className?: string
 }) {
   const { data, minutes } = draft
-  const { spot, stay } = data
+  const { spot } = data
+  const stay = draft.price
   const session = useSession()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -335,7 +370,11 @@ export function BookBar({
           {formatMoney(stay?.total ?? spot.hourlyPrice, spot.currency)}
         </span>
         <span className="text-muted-foreground truncate text-xs">
-          {stay ? `for ${durationLabel(minutes)}, fees included` : 'per hour'}
+          {stay
+            ? draft.evCharge
+              ? `${durationLabel(minutes)} with EV charging`
+              : `for ${durationLabel(minutes)}, fees included`
+            : 'per hour'}
         </span>
       </div>
       {session.data ? (
@@ -395,7 +434,9 @@ export function ConfirmSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const { data, start, end, vehicle, plate, note } = draft
-  const { spot, stay } = data
+  const { spot } = data
+  const stay = draft.price
+  const evFee = draft.evCharge ? (data.stay?.withEv?.evFee ?? 0) : 0
   const money = (amount: number) => formatMoney(amount, spot.currency)
   const request = spot.bookingMode === 'request'
 
@@ -471,12 +512,20 @@ export function ConfirmSheet({
             <dl className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">
-                  Parking, {durationLabel(stay.minutes)}
+                  Parking, {durationLabel(draft.minutes)}
                 </dt>
                 <dd className="font-medium tabular-nums">
-                  {money(stay.subtotal)}
+                  {money(stay.subtotal - evFee)}
                 </dd>
               </div>
+              {draft.evCharge ? (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">EV charging</dt>
+                  <dd className="font-medium tabular-nums">
+                    {evFee ? money(evFee) : 'Free'}
+                  </dd>
+                </div>
+              ) : null}
               {stay.driverFee ? (
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Service fee</dt>
@@ -506,7 +555,8 @@ export function ConfirmSheet({
                   plate,
                   note,
                   start,
-                  end
+                  end,
+                  evCharge: draft.evCharge
                 })
               }
             >

@@ -6,7 +6,7 @@ import {
   formatMoney,
   type SpotType
 } from '@parkhop/core/parking'
-import { Navigation, Zap } from 'lucide-react'
+import { Navigation, PlugZap, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '~/lib/cn'
 import { Pill } from './kit'
@@ -28,6 +28,8 @@ export type SpotSummary = {
   ratingCount: number
   freeSpaces: number
   bookingMode: BookingMode
+  /** Set when the host offers EV charging. */
+  evCharger?: unknown
 }
 
 /** "2 free" on a photo: how many spaces are open for your stay. */
@@ -75,7 +77,15 @@ export function SpotCard({
         ) : null}
       </div>
       <div className="flex flex-col gap-1 px-2">
-        <h3 className="line-clamp-1 font-semibold">{spot.title}</h3>
+        <h3 className="flex items-center gap-1.5 font-semibold">
+          <span className="line-clamp-1">{spot.title}</span>
+          {spot.evCharger ? (
+            <PlugZap
+              className="text-primary size-4 shrink-0"
+              aria-label="EV charging"
+            />
+          ) : null}
+        </h3>
         <p className="text-muted-foreground line-clamp-1 text-sm">
           {spot.km >= 0
             ? `${spot.area}, ${distanceLabel(spot.km)} away`
@@ -148,6 +158,12 @@ export function SpotRow({
             {formatMoney(spot.price, spot.currency)} for{' '}
             {durationLabel(minutes)}
           </Pill>
+          {spot.evCharger ? (
+            <span className="text-primary ml-auto flex items-center gap-1 text-xs font-semibold">
+              <PlugZap className="size-3.5" aria-hidden />
+              EV
+            </span>
+          ) : null}
           {spot.km >= 0 ? (
             <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
               <Navigation className="size-3.5" />

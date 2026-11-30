@@ -4,6 +4,7 @@ import { MAX_SEARCH_RESULTS } from '@parkhop/core/constants'
 import {
   billedMinutes,
   distanceKm,
+  evChargeFee,
   isOpenFor,
   quote,
   stayPrice
@@ -132,6 +133,7 @@ export const searchSpotsAction = actionClient
             bookingMode: spot.bookingMode,
             currency: spot.currency,
             hourlyPrice: spot.hourlyPrice,
+            evCharger: spot.evCharger,
             price: stayPrice(
               { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
               minutes
@@ -205,6 +207,7 @@ export const featuredSpotsAction = actionClient
             bookingMode: spot.bookingMode,
             currency: spot.currency,
             hourlyPrice: spot.hourlyPrice,
+            evCharger: spot.evCharger,
             price: stayPrice(
               { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
               minutes
@@ -307,7 +310,20 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
               minutes
             ),
             settings
-          )
+          ),
+          /** The same stay with EV charging added, where the spot offers it. */
+          withEv: spot.evCharger
+            ? {
+                evFee: evChargeFee(spot.evCharger, minutes),
+                ...quote(
+                  stayPrice(
+                    { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
+                    minutes
+                  ) + evChargeFee(spot.evCharger, minutes),
+                  settings
+                )
+              }
+            : null
         }
       }
 
@@ -326,6 +342,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           currency: spot.currency,
           hourlyPrice: spot.hourlyPrice,
           dailyPrice: spot.dailyPrice,
+          evCharger: spot.evCharger,
           lat: spot.publicLat,
           lng: spot.publicLng,
           timeZone: spot.timeZone,

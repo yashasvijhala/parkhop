@@ -113,7 +113,15 @@ export const saveSpotAction = authActionClient
   .action(
     withWideEvent(
       'saveSpotAction',
-      async ({ parsedInput: { spotId, details }, ctx: { user } }) => {
+      async ({ parsedInput: { spotId, details: input }, ctx: { user } }) => {
+        // The EV Charging amenity follows the charger, so filters and cards
+        // agree with what the host set up.
+        const details = {
+          ...input,
+          amenities: input.evCharger
+            ? [...new Set([...input.amenities, 'ev_charging' as const])]
+            : input.amenities.filter(amenity => amenity !== 'ev_charging')
+        }
         if (spotId) {
           const spot = await loadOwnSpot(spotId, user.id)
           const pin = publicPin(spot.id, details)

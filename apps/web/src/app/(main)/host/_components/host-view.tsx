@@ -14,6 +14,7 @@ import {
   Pause,
   Pencil,
   Play,
+  PlugZap,
   Plus,
   Send,
   X
@@ -513,6 +514,12 @@ export function HostView({
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <Plate plate={request.plate} className="text-xs" />
+                      {request.evCharge ? (
+                        <Pill tone="soft">
+                          <PlugZap className="size-3.5" />
+                          Charging
+                        </Pill>
+                      ) : null}
                       {request.note ? (
                         <span className="text-muted-foreground">
                           &ldquo;{request.note}&rdquo;
@@ -598,6 +605,12 @@ export function HostView({
                       </span>
                       <span className="mt-1 flex items-center gap-2">
                         <Plate plate={stay.plate} className="text-xs" />
+                        {stay.evCharge ? (
+                        <Pill tone="soft">
+                          <PlugZap className="size-3.5" />
+                          Charging
+                        </Pill>
+                      ) : null}
                         {stay.bay && stay.spaces > 1 ? (
                           <Pill tone="soft">Bay {stay.bay}</Pill>
                         ) : null}

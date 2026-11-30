@@ -3,6 +3,7 @@
 import { DEFAULT_STAY_MINUTES } from '@parkhop/core/constants'
 import {
   AMENITY_LABELS,
+  evChargerLabel,
   formatMoney,
   fromMinutes,
   isAlwaysOpen,
@@ -18,6 +19,7 @@ import {
   Check,
   Clock,
   Map as MapIcon,
+  PlugZap,
   Share2,
   ShieldCheck,
   Zap
@@ -248,6 +250,28 @@ function SpotPage({
               ))}
             </ul>
           </section>
+
+          {spot.evCharger ? (
+            <section className="bg-card flex items-center gap-4 rounded-[1.75rem] border p-4">
+              <span className="bg-accent text-primary flex size-12 shrink-0 items-center justify-center rounded-2xl">
+                <PlugZap className="size-6" />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold">EV charging here</span>
+                <span className="text-muted-foreground text-sm">
+                  {evChargerLabel(spot.evCharger)},{' '}
+                  {spot.evCharger.pricing === 'included'
+                    ? 'free with parking'
+                    : `${formatMoney(spot.evCharger.price, spot.currency)} ${
+                        spot.evCharger.pricing === 'per_hour'
+                          ? 'per hour'
+                          : 'per stay'
+                      }`}
+                  . Add it when you book.
+                </span>
+              </span>
+            </section>
+          ) : null}
 
           {spot.description ? (
             <section className="flex flex-col gap-2">

@@ -15,6 +15,7 @@ import {
   ChevronDown,
   LoaderCircle,
   Navigation,
+  PlugZap,
   RotateCw,
   Zap
 } from 'lucide-react'
@@ -104,6 +105,7 @@ export function FindView({
     r: parseAsFloat.withDefault(SEARCH_RADIUS_KM),
     sort: parseAsStringLiteral(SORTS).withDefault('nearest'),
     instant: parseAsBoolean.withDefault(false),
+    ev: parseAsBoolean.withDefault(false),
     map: parseAsBoolean.withDefault(false)
   })
   const isMobile = useIsMobile()
@@ -142,6 +144,7 @@ export function FindView({
   )
   const spots = (search.data?.spots ?? [])
     .filter(spot => !query.instant || spot.bookingMode === 'instant')
+    .filter(spot => !query.ev || spot.evCharger)
     .sort((a, b) =>
       query.sort === 'cheapest'
         ? a.price - b.price
@@ -186,7 +189,9 @@ export function FindView({
     })
   }, [selectedId])
 
-  const featuredSpots = featured.data?.spots ?? []
+  const featuredSpots = (featured.data?.spots ?? []).filter(
+    spot => !query.ev || spot.evCharger
+  )
   const pins = (hasPlace ? spots : featuredSpots).map(spot => ({
     id: spot.id,
     lat: spot.lat,
@@ -274,6 +279,20 @@ export function FindView({
         <Zap className="size-4" />
         Instant Book
       </button>
+      <button
+        type="button"
+        aria-pressed={query.ev}
+        onClick={() => void setQuery({ ev: !query.ev })}
+        className={cn(
+          'flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors',
+          query.ev
+            ? 'border-primary bg-accent text-primary'
+            : 'text-muted-foreground hover:text-foreground'
+        )}
+      >
+        <PlugZap className="size-4" />
+        EV Charging
+      </button>
     </div>
   )
 
@@ -324,8 +343,8 @@ export function FindView({
         <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] border px-6 py-10 text-center">
           <p className="text-lg font-semibold">No free spots here yet</p>
           <p className="text-muted-foreground max-w-xs text-sm">
-            {query.instant
-              ? 'Turn off Instant Book or try a wider area.'
+            {query.instant || query.ev
+              ? 'Turn off a filter or try a wider area.'
               : 'Try a different time, or search a wider area.'}
           </p>
           {widen}

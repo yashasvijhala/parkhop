@@ -193,7 +193,18 @@ export function PassView({ bookingId }: { bookingId: string }) {
         <dl className="flex flex-col gap-1.5 border-t border-dashed pt-4 text-sm">
           {data.role === 'driver' ? (
             <>
-              <Row label="Parking" value={money(booking.subtotal)} />
+              <Row
+                label="Parking"
+                value={money(booking.subtotal - booking.evChargeFee)}
+              />
+              {booking.evCharge ? (
+                <Row
+                  label="EV charging"
+                  value={
+                    booking.evChargeFee ? money(booking.evChargeFee) : 'Free'
+                  }
+                />
+              ) : null}
               {booking.driverFee ? (
                 <Row label="Service fee" value={money(booking.driverFee)} />
               ) : null}
@@ -204,6 +215,16 @@ export function PassView({ bookingId }: { bookingId: string }) {
             </>
           ) : (
             <>
+              {booking.evCharge ? (
+                <Row
+                  label="EV charging"
+                  value={
+                    booking.evChargeFee
+                      ? `Yes, ${money(booking.evChargeFee)}`
+                      : 'Yes, free'
+                  }
+                />
+              ) : null}
               <Row label="Driver paid" value={money(booking.total)} />
               <Row
                 label="Your earnings"
