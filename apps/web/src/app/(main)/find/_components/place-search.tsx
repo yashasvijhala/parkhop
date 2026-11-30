@@ -145,7 +145,7 @@ export function PlaceSearch({
           type="button"
           onClick={onLocate}
           aria-label="Use my location"
-          className="bg-primary text-primary-foreground flex size-11 shrink-0 items-center justify-center rounded-full"
+          className="text-primary hover:bg-accent flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
         >
           {locating ? (
             <LoaderCircle className="size-5 animate-spin" />

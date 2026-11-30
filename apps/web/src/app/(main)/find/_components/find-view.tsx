@@ -411,7 +411,7 @@ export function FindView({ user }: { user: { name: string } | null }) {
               <Link
                 href="/account"
                 aria-label="Account"
-                className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-full text-xs font-semibold"
+                className="bg-accent text-accent-foreground flex size-9 items-center justify-center rounded-full text-xs font-semibold"
               >
                 {initials(user.name)}
               </Link>
