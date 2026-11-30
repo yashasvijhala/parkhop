@@ -72,11 +72,14 @@ export function StayFields({
   stay,
   onChange,
   compact = false,
+  segmented = false,
   showVehicle = true
 }: {
   stay: Stay
   onChange: (stay: Stay) => void
   compact?: boolean
+  /** One row of segments split by hairlines, inside a parent card. */
+  segmented?: boolean
   /** Off where the vehicle is picked another way, as on a spot page. */
   showVehicle?: boolean
 }) {
@@ -100,15 +103,23 @@ export function StayFields({
     onChange({ ...stay, minutes })
   }
 
+  const short = compact || segmented
+  const Item = segmented ? Segment : Field
+
   return (
     <div
-      className={cn('grid gap-2.5', compact ? 'grid-cols-3' : 'grid-cols-1')}
+      className={cn(
+        'grid',
+        segmented
+          ? cn('divide-x', showVehicle ? 'grid-cols-3' : 'grid-cols-2')
+          : cn('gap-2.5', compact ? 'grid-cols-3' : 'grid-cols-1')
+      )}
     >
-      <Field
+      <Item
         compact={compact}
         Icon={Clock}
-        label={compact ? `Start, ${dayName(stay.start)}` : 'Start time'}
-        value={compact ? clock(stay.start) : moment(stay.start)}
+        label={short ? `Start, ${dayName(stay.start)}` : 'Start time'}
+        value={short ? clock(stay.start) : moment(stay.start)}
       >
         <input
           type="datetime-local"
@@ -120,12 +131,12 @@ export function StayFields({
           onClick={event => event.currentTarget.showPicker?.()}
           className="absolute inset-0 cursor-pointer opacity-0"
         />
-      </Field>
-      <Field
+      </Item>
+      <Item
         compact={compact}
         Icon={Clock}
-        label={compact ? `End, ${dayName(end)}` : 'End time'}
-        value={compact ? clock(end) : moment(end)}
+        label={short ? `End, ${dayName(end)}` : 'End time'}
+        value={short ? clock(end) : moment(end)}
       >
         <input
           type="datetime-local"
@@ -139,9 +150,9 @@ export function StayFields({
           onClick={event => event.currentTarget.showPicker?.()}
           className="absolute inset-0 cursor-pointer opacity-0"
         />
-      </Field>
+      </Item>
       {showVehicle ? (
-        <Field
+        <Item
           compact={compact}
           Icon={Car}
           label="Vehicle"
@@ -165,7 +176,7 @@ export function StayFields({
               </option>
             ))}
           </select>
-        </Field>
+        </Item>
       ) : null}
     </div>
   )
@@ -208,6 +219,27 @@ function Field({
       {compact ? null : (
         <ChevronDown className="text-muted-foreground size-5 shrink-0" />
       )}
+      {children}
+    </label>
+  )
+}
+
+/** A field drawn as one cell of a segmented row, as on SpotHero or Airbnb. */
+function Segment({
+  label,
+  value,
+  children
+}: {
+  Icon: React.ComponentType<{ className?: string }>
+  label: string
+  value: string
+  compact: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <label className="hover:bg-muted/50 focus-within:bg-muted/60 relative flex h-14 min-w-0 cursor-pointer flex-col justify-center px-3 transition-colors md:px-4 first:rounded-bl-2xl last:rounded-br-2xl">
+      <span className="text-muted-foreground truncate text-xs">{label}</span>
+      <span className="truncate text-sm font-semibold">{value}</span>
       {children}
     </label>
   )

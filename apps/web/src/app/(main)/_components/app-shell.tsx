@@ -81,7 +81,7 @@ export function AppShell({
             aria-label={hosting ? 'Today' : 'Find Parking'}
             className="shrink-0 text-lg"
           >
-            <Logo size={30} />
+            <Logo size={30} priority />
           </Link>
 
           <nav aria-label="Main" className="flex items-center gap-1">

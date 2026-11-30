@@ -26,8 +26,9 @@ export function PlaceSearch({
   onLocate,
   onMap,
   className,
+  bare = false,
   autoFocus,
-  placeholder = 'Where do you need to park?'
+  placeholder = 'Where are you going?'
 }: {
   /** The chosen place's name, shown when the box is not being edited. */
   value: string | null
@@ -41,6 +42,8 @@ export function PlaceSearch({
    */
   onMap?: () => void
   className?: string
+  /** Drawn inside a parent card, so no border of its own. */
+  bare?: boolean
   autoFocus?: boolean
   placeholder?: string
 }) {
@@ -107,7 +110,14 @@ export function PlaceSearch({
 
   return (
     <div className={cn('relative', className)}>
-      <div className="bg-card focus-within:border-primary focus-within:ring-primary/15 flex h-14 items-center gap-3 rounded-xl border pr-1.5 pl-4 transition-shadow focus-within:ring-4">
+      <div
+        className={cn(
+          'flex h-14 items-center gap-3 pr-1.5 pl-4',
+          bare
+            ? 'focus-within:bg-muted/50 rounded-t-2xl transition-colors'
+            : 'bg-card focus-within:border-primary focus-within:ring-primary/15 rounded-xl border transition-shadow focus-within:ring-4'
+        )}
+      >
         <Search className="text-muted-foreground size-5 shrink-0" />
         <input
           ref={input}

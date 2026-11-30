@@ -14,12 +14,14 @@ import { keepPreviousData } from '@tanstack/react-query'
 import {
   ChevronDown,
   LoaderCircle,
+  MapPinOff,
   Navigation,
   PlugZap,
   RotateCw,
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import {
   parseAsBoolean,
   parseAsFloat,
@@ -211,6 +213,7 @@ export function FindView({
 
   const searchBox = (
     <PlaceSearch
+      bare
       value={query.place}
       near={center}
       locating={locating}
@@ -231,7 +234,7 @@ export function FindView({
 
   const stayFields = (
     <StayFields
-      compact={hasPlace}
+      segmented
       stay={{ start, minutes: query.mins, vehicle: query.vehicle }}
       onChange={next =>
         void setQuery({
@@ -243,11 +246,47 @@ export function FindView({
     />
   )
 
+  // One card for where, when and what, so the search reads as one control.
+  const searchCard = (
+    <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.12)]">
+      {searchBox}
+      <div className="border-t">{stayFields}</div>
+    </div>
+  )
+
+  const chip = (on: boolean) =>
+    cn(
+      'flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors',
+      on
+        ? 'bg-primary text-primary-foreground'
+        : 'bg-muted/70 text-foreground/80 hover:bg-muted'
+    )
+
   const sortRow = (
-    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:mx-0 md:px-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
-      <label className="text-muted-foreground hover:text-foreground relative flex h-9 items-center gap-1 rounded-full border px-3 text-sm font-medium">
-        Sort: {SORT_LABELS[query.sort]}
-        <ChevronDown className="size-4" />
+    <div className="flex items-center gap-2">
+      <div className="no-scrollbar -ml-4 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pl-4 md:ml-0 md:pl-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+        <button
+          type="button"
+          aria-pressed={query.instant}
+          onClick={() => void setQuery({ instant: !query.instant })}
+          className={chip(query.instant)}
+        >
+          <Zap className="size-3.5" />
+          Instant Book
+        </button>
+        <button
+          type="button"
+          aria-pressed={query.ev}
+          onClick={() => void setQuery({ ev: !query.ev })}
+          className={chip(query.ev)}
+        >
+          <PlugZap className="size-3.5" />
+          EV Charging
+        </button>
+      </div>
+      <label className="text-muted-foreground hover:text-foreground relative flex h-8 shrink-0 items-center gap-1 text-[13px] font-medium">
+        {SORT_LABELS[query.sort]}
+        <ChevronDown className="size-3.5" />
         <select
           aria-label="Sort by"
           value={query.sort}
@@ -260,39 +299,11 @@ export function FindView({
         >
           {SORTS.map(sort => (
             <option key={sort} value={sort}>
-              {SORT_LABELS[sort]}
+              Sort by {SORT_LABELS[sort].toLowerCase()}
             </option>
           ))}
         </select>
       </label>
-      <button
-        type="button"
-        aria-pressed={query.instant}
-        onClick={() => void setQuery({ instant: !query.instant })}
-        className={cn(
-          'flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors',
-          query.instant
-            ? 'border-primary bg-accent text-primary'
-            : 'text-muted-foreground hover:text-foreground'
-        )}
-      >
-        <Zap className="size-4" />
-        Instant Book
-      </button>
-      <button
-        type="button"
-        aria-pressed={query.ev}
-        onClick={() => void setQuery({ ev: !query.ev })}
-        className={cn(
-          'flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors',
-          query.ev
-            ? 'border-primary bg-accent text-primary'
-            : 'text-muted-foreground hover:text-foreground'
-        )}
-      >
-        <PlugZap className="size-4" />
-        EV Charging
-      </button>
     </div>
   )
 
@@ -305,7 +316,7 @@ export function FindView({
   const widen =
     !search.isLoading && !spots.length && query.r < MAX_SEARCH_RADIUS_KM ? (
       <Button
-        size="lg"
+        variant="outline"
         onClick={() =>
           void setQuery({ r: Math.min(query.r * 3, MAX_SEARCH_RADIUS_KM) })
         }
@@ -340,14 +351,23 @@ export function FindView({
           </section>
         </>
       ) : (
-        <div className="bg-card flex flex-col items-center gap-3 rounded-[1.75rem] border px-6 py-10 text-center">
+        <div className="flex flex-col items-center gap-2 px-6 pt-8 pb-4 text-center">
+          <span className="bg-accent text-primary mb-2 flex size-14 items-center justify-center rounded-full">
+            <MapPinOff className="size-6" />
+          </span>
           <p className="text-lg font-semibold">No free spots here yet</p>
           <p className="text-muted-foreground max-w-xs text-sm">
             {query.instant || query.ev
-              ? 'Turn off a filter or try a wider area.'
-              : 'Try a different time, or search a wider area.'}
+              ? 'Turn off a filter, or look a little wider.'
+              : 'Try another time, or look a little wider.'}
           </p>
-          {widen}
+          {widen ? <div className="mt-3">{widen}</div> : null}
+          <Link
+            href="/host/spots/new"
+            className="text-primary mt-6 text-sm font-semibold underline-offset-4 hover:underline"
+          >
+            Have a driveway here? List it and earn.
+          </Link>
         </div>
       )}
     </div>
@@ -408,7 +428,7 @@ export function FindView({
     <div className="md:-mb-12 md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[30rem_1fr]">
       <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:mx-0 md:h-full md:w-full md:max-w-none md:overflow-x-hidden md:overflow-y-auto md:px-6 md:pt-8 md:pb-8">
         <PageHeader
-          title={hasPlace ? 'Explore' : <Logo size={26} />}
+          title={hasPlace ? 'Explore' : <Logo size={26} priority />}
           className="md:hidden"
           action={
             <AppMenu
@@ -421,10 +441,7 @@ export function FindView({
         />
         {hasPlace ? (
           <>
-            <div className="flex flex-col gap-2.5">
-              {searchBox}
-              {stayFields}
-            </div>
+            {searchCard}
             {sortRow}
           </>
         ) : (
@@ -432,9 +449,8 @@ export function FindView({
             <h1 className="text-[1.65rem] leading-tight font-semibold tracking-tight md:text-3xl">
               Parking made easy, near where you&apos;re going
             </h1>
-            <div className="flex flex-col gap-2.5">
-              {searchBox}
-              {stayFields}
+            <div className="flex flex-col gap-3">
+              {searchCard}
               <Button
                 size="lg"
                 className="h-13 w-full rounded-xl text-base"
