@@ -1,8 +1,8 @@
-# Parkhop
+# Parkardo
 
 Park at a local home, or earn from your empty driveway.
 
-Parkhop is a mobile-first parking marketplace. Hosts list a driveway, garage, covered bay, or society slot. Drivers search a place or use their location, see the nearest free spots on a map, book, and pay in the app. The platform keeps a commission on every booking.
+Parkardo is a mobile-first parking marketplace. Hosts list a driveway, garage, covered bay, or society slot. Drivers search a place or use their location, see the nearest free spots on a map, book, and pay in the app. The platform keeps a commission on every booking.
 
 ## What it does
 

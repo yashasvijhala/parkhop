@@ -87,7 +87,7 @@ const SPOTS: DemoSpot[] = [
     lng: 72.8267,
     address: 'Sea Breeze Society, Gulmohar Road, Juhu, Mumbai 400049',
     area: 'Juhu, Mumbai',
-    accessInstructions: 'Tell the guard you booked slot B-12 on Parkhop.',
+    accessInstructions: 'Tell the guard you booked slot B-12 on Parkardo.',
     timeZone: 'Asia/Kolkata',
     hours: ALWAYS_OPEN,
     spaces: 2

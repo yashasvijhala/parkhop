@@ -73,7 +73,7 @@ function isStandalone() {
 }
 
 /**
- * Whether Parkhop can be installed here, and how. Chrome and Edge, on Android
+ * Whether Parkardo can be installed here, and how. Chrome and Edge, on Android
  * and on computers, offer a real install prompt; iPhone needs Share, then
  * Add to Home Screen; Safari on a Mac needs File, then Add to Dock.
  */

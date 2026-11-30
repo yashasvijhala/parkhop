@@ -67,7 +67,7 @@ export function GetAppCard() {
         className={`bg-card text-card-foreground fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-[1.375rem] border p-2.5 shadow-[0_18px_40px_-16px_rgb(14_19_32/0.35)] transition-[opacity,translate] duration-500 motion-reduce:transition-none ${visible}`}
       >
         <Image
-          src="/icon-192.png"
+          src="/brand/icon-192.png"
           alt=""
           width={44}
           height={44}
@@ -107,7 +107,7 @@ export function GetAppCard() {
     >
       <div className="flex items-center gap-3 pr-8">
         <Image
-          src="/icon-192.png"
+          src="/brand/icon-192.png"
           alt=""
           width={40}
           height={40}

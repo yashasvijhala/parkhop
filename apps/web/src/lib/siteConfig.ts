@@ -7,14 +7,14 @@
  * @module lib/siteConfig
  */
 export const siteConfig = {
-  name: 'Parkhop',
+  name: 'Parkardo',
   tagline: 'Park at a local home.',
   description:
     'Find and book parking at homes near where you are going, or earn from your empty driveway.',
-  logo: '/logo.png',
-  logoDark: '/logo-dark.png',
+  logo: '/brand/logo.png',
+  logoDark: '/brand/logo.png',
   contact: {
-    email: 'hello@parkhop.app'
+    email: 'hello@parkardo.com'
   },
   legal: {
     lastUpdated: 'November 28, 2026'

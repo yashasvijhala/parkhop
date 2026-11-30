@@ -135,7 +135,7 @@ export function FindView({
       : undefined,
     { enabled: hasPlace, placeholderData: keepPreviousData }
   )
-  // Before a search: live spots on Parkhop, so the first screen has places.
+  // Before a search: live spots on Parkardo, so the first screen has places.
   const featured = useSafeActionQuery(
     'featured-spots',
     featuredSpotsAction,

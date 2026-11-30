@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { cn } from '~/lib/cn'
 
 /**
- * The small set of pieces every Parkhop screen is built from, so screens
+ * The small set of pieces every Parkardo screen is built from, so screens
  * stay consistent: chips, round icon buttons, page headers, section titles,
  * and the blue price pill. Colours come from the theme tokens only.
  */
