@@ -1,8 +1,5 @@
-import { existsSync } from 'node:fs'
-import path from 'node:path'
 import {
   BadgeCheck,
-  BatteryCharging,
   Check,
   LockKeyhole,
   PlugZap,
@@ -44,11 +41,6 @@ const EV_POINTS = [
   'See the plug type and power before you book',
   'Free with parking, or a small fee the host sets'
 ]
-
-/** Shown once a photo is saved at public/images/ev-home.jpg. */
-const EV_PHOTO = existsSync(
-  path.join(process.cwd(), 'public/images/ev-home.jpg')
-)
 
 const FAQ = [
   {
@@ -156,18 +148,14 @@ export default function HomePage() {
               </Button>
             </div>
           </div>
-          {EV_PHOTO ? (
-            <Image
-              src="/images/ev-home.jpg"
-              alt="An electric car charging in a home driveway"
-              width={1600}
-              height={1200}
-              sizes="(min-width: 1024px) 45vw, 100vw"
-              className="aspect-[4/3] w-full rounded-[1.5rem] object-cover"
-            />
-          ) : (
-            <ChargerCard />
-          )}
+          <Image
+            src="/images/ev-home.jpg"
+            alt="An electric car charging in a home driveway"
+            width={1448}
+            height={1086}
+            sizes="(min-width: 1024px) 45vw, 100vw"
+            className="aspect-[4/3] w-full rounded-[1.5rem] object-cover"
+          />
         </div>
       </section>
 
@@ -204,43 +192,5 @@ export default function HomePage() {
         </div>
       </section>
     </>
-  )
-}
-
-/** Until there is a photo: what a charger listing tells a driver. */
-function ChargerCard() {
-  return (
-    <div className="bg-card flex flex-col gap-4 rounded-[1.5rem] border p-5 shadow-[0_12px_40px_-16px_rgb(15_23_42/0.2)] sm:p-6">
-      <div className="flex items-center gap-3">
-        <span className="bg-accent text-primary flex size-11 items-center justify-center rounded-2xl">
-          <BatteryCharging className="size-5" />
-        </span>
-        <div className="flex flex-col">
-          <span className="font-semibold">Garage with charger</span>
-          <span className="text-muted-foreground text-sm">
-            Koramangala, Bengaluru
-          </span>
-        </div>
-      </div>
-      <dl className="grid grid-cols-3 divide-x rounded-2xl border py-3 text-center">
-        {[
-          ['Plug', 'Type 2'],
-          ['Power', '7.4 kW'],
-          ['Charging', '₹60/h']
-        ].map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-0.5">
-            <dt className="text-muted-foreground text-xs">{label}</dt>
-            <dd className="font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-3">
-        <PlugZap className="text-primary size-5" />
-        <span className="text-sm font-semibold">Charge my EV</span>
-        <span className="bg-primary ml-auto flex h-6 w-10 items-center justify-end rounded-full p-0.5">
-          <span className="bg-card size-5 rounded-full" />
-        </span>
-      </div>
-    </div>
   )
 }
