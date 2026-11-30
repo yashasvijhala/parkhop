@@ -9,5 +9,18 @@ export const metadata: Metadata = {
 
 export default async function FindPage() {
   const session = await getAuthSession()
-  return <FindView user={session ? { name: session.user.name } : null} />
+  return (
+    <FindView
+      user={
+        session
+          ? {
+              name: session.user.name,
+              email: session.user.email,
+              image: session.user.image ?? null,
+              isAdmin: session.isAdmin
+            }
+          : null
+      }
+    />
+  )
 }

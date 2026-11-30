@@ -3,6 +3,7 @@
 import {
   LoaderCircle,
   LocateFixed,
+  Map as MapIcon,
   MapPin,
   Search,
   SearchCheck,
@@ -23,6 +24,7 @@ export function PlaceSearch({
   locating,
   onPick,
   onLocate,
+  onMap,
   className,
   autoFocus,
   placeholder = 'Where do you need to park?'
@@ -33,6 +35,11 @@ export function PlaceSearch({
   locating: boolean
   onPick: (place: Place) => void
   onLocate: () => void
+  /**
+   * When given, the button in the box opens the map (phones), and "Use my
+   * current location" lives in the list. Without it the button locates you.
+   */
+  onMap?: () => void
   className?: string
   autoFocus?: boolean
   placeholder?: string
@@ -141,18 +148,30 @@ export function PlaceSearch({
             <X className="size-4" />
           </button>
         ) : null}
-        <button
-          type="button"
-          onClick={onLocate}
-          aria-label="Use my location"
-          className="text-primary hover:bg-accent flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
-        >
-          {locating ? (
-            <LoaderCircle className="size-5 animate-spin" />
-          ) : (
-            <LocateFixed className="size-5" />
-          )}
-        </button>
+        {onMap ? (
+          <button
+            type="button"
+            onClick={onMap}
+            aria-label="Show the map"
+            className="text-primary hover:bg-accent flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors md:hidden"
+          >
+            <MapIcon className="size-5" />
+            Map
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onLocate}
+            aria-label="Use my location"
+            className="text-primary hover:bg-accent flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
+          >
+            {locating ? (
+              <LoaderCircle className="size-5 animate-spin" />
+            ) : (
+              <LocateFixed className="size-5" />
+            )}
+          </button>
+        )}
       </div>
 
       {showing ? (

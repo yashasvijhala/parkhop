@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Logo } from '~/components/logo'
 import { Button } from '~/components/ui/button'
-import { UserMenu } from '~/components/user-menu'
 import { cn } from '~/lib/cn'
+import { AppMenu } from './app-menu'
 import {
   ACCOUNT_TAB,
   HOSTING_NAV,
@@ -109,13 +109,7 @@ export function AppShell({
                 {switchLink.label}
               </Link>
             </Button>
-            {user ? (
-              <UserMenu
-                user={user}
-                isSuperAdmin={isSuperAdmin || isAdmin}
-                wrapperClassName="flex items-center gap-1"
-              />
-            ) : (
+            {user ? null : (
               <Button asChild className="h-10">
                 <Link
                   href={`/login?callbackUrl=${encodeURIComponent(pathname)}`}
@@ -124,6 +118,11 @@ export function AppShell({
                 </Link>
               </Button>
             )}
+            <AppMenu
+              user={user}
+              hosting={hosting}
+              isAdmin={isAdmin || isSuperAdmin}
+            />
           </div>
         </div>
       </header>

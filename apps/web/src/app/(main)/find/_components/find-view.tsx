@@ -21,7 +21,6 @@ import {
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
 import {
   parseAsBoolean,
   parseAsFloat,
@@ -53,6 +52,7 @@ import { guessHome } from '~/lib/geocode'
 import { useSafeActionQuery } from '~/lib/safe-action-client'
 import { nextStart, stayFrom } from '~/lib/stay-time'
 import { toastErrorMessage } from '~/lib/toast-message'
+import { AppMenu } from '../../_components/app-menu'
 import { PlaceSearch } from './place-search'
 import { type StayChoice, StayPicker, staySummary } from './stay-picker'
 
@@ -87,7 +87,16 @@ export function spotHref(id: string, start: Date, minutes: number) {
  * Everything you choose lives in the address bar, so a search can be
  * shared or reloaded.
  */
-export function FindView({ user }: { user: { name: string } | null }) {
+export function FindView({
+  user
+}: {
+  user: {
+    name: string
+    email: string
+    image: string | null
+    isAdmin: boolean
+  } | null
+}) {
   const [query, setQuery] = useQueryStates({
     lat: parseAsFloat,
     lng: parseAsFloat,
@@ -200,7 +209,8 @@ export function FindView({ user }: { user: { name: string } | null }) {
       (firstFeatured
         ? { lat: firstFeatured.lat, lng: firstFeatured.lng }
         : home))
-  const mapOpen = isMobile && query.map && hasPlace
+  const mapOpen = isMobile && query.map
+  const mapSpots = hasPlace ? spots : featuredSpots
   const href = (id: string) => spotHref(id, start, query.mins)
 
   const searchBox = (
@@ -219,6 +229,7 @@ export function FindView({ user }: { user: { name: string } | null }) {
         })
       }}
       onLocate={locate}
+      onMap={() => void setQuery({ map: true })}
     />
   )
 
@@ -407,19 +418,12 @@ export function FindView({ user }: { user: { name: string } | null }) {
           title={hasPlace ? 'Explore' : <Logo size={28} />}
           className="md:hidden"
           action={
-            user ? (
-              <Link
-                href="/account"
-                aria-label="Account"
-                className="bg-accent text-accent-foreground flex size-9 items-center justify-center rounded-full text-xs font-semibold"
-              >
-                {initials(user.name)}
-              </Link>
-            ) : (
-              <Button asChild variant="outline">
-                <Link href="/login?callbackUrl=%2Ffind">Log In</Link>
-              </Button>
-            )
+            <AppMenu
+              user={user}
+              hosting={false}
+              isAdmin={user?.isAdmin ?? false}
+              className="-mr-2"
+            />
           }
         />
         {hasPlace ? (
@@ -468,7 +472,9 @@ export function FindView({ user }: { user: { name: string } | null }) {
             <div className="absolute inset-x-0 top-0 flex items-center gap-2 p-4 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
               <BackButton fallback="/find" className="shadow-md" />
               <div className="bg-card flex h-11 min-w-0 flex-1 items-center rounded-full border px-4 text-sm font-semibold shadow-md">
-                <span className="truncate">{query.place}</span>
+                <span className="truncate">
+                  {hasPlace ? query.place : 'Free right now'}
+                </span>
               </div>
               <RoundButton
                 aria-label="Use my location"
@@ -495,9 +501,9 @@ export function FindView({ user }: { user: { name: string } | null }) {
             </div>
           ) : null}
 
-          {mapOpen && spots.length ? (
+          {mapOpen && mapSpots.length ? (
             <div className="no-scrollbar absolute inset-x-0 bottom-0 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-              {spots.map(spot => (
+              {mapSpots.map(spot => (
                 <SpotRow
                   key={spot.id}
                   ref={element => {
@@ -530,13 +536,4 @@ export function FindView({ user }: { user: { name: string } | null }) {
       />
     </div>
   )
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .map(part => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
 }
