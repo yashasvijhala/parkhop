@@ -597,7 +597,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                       className={cn(
                         'group bg-card flex flex-col overflow-hidden rounded-[1.35rem] border p-1.5 text-left text-sm font-semibold transition-shadow',
                         on
-                          ? 'ring-primary ring-2'
+                          ? 'ring-cta-hover ring-2'
                           : 'hover:shadow-[0_14px_30px_-20px_rgb(14_19_32/0.5)]'
                       )}
                     >
@@ -610,7 +610,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                           className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                         {on ? (
-                          <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-6 items-center justify-center rounded-full shadow">
+                          <span className="bg-cta text-cta-foreground absolute top-2 right-2 flex size-6 items-center justify-center rounded-full shadow">
                             <Check className="size-3.5" />
                           </span>
                         ) : null}
@@ -699,7 +699,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                         className={cn(
                           'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
                           on
-                            ? 'bg-primary text-primary-foreground'
+                            ? 'bg-cta text-cta-foreground'
                             : 'bg-card hover:bg-secondary'
                         )}
                       >
@@ -739,7 +739,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                           className={cn(
                             'h-10 rounded-full border px-4 text-sm font-semibold transition-colors',
                             evConnector === option
-                              ? 'border-primary bg-primary text-primary-foreground'
+                              ? 'border-cta bg-cta text-cta-foreground'
                               : 'bg-card hover:bg-secondary'
                           )}
                         >
@@ -779,7 +779,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                           className={cn(
                             'h-11 rounded-xl border px-2 text-sm font-semibold transition-colors',
                             evPricing === option
-                              ? 'border-primary bg-accent text-primary'
+                              ? 'border-cta-hover bg-cta/20 text-foreground'
                               : 'bg-card hover:bg-secondary'
                           )}
                         >
@@ -973,7 +973,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                     className={cn(
                       'flex flex-col gap-1 rounded-[1.5rem] p-4 text-left',
                       mode === option
-                        ? 'bg-accent ring-primary ring-2'
+                        ? 'bg-cta/15 ring-cta-hover ring-2'
                         : 'bg-card hover:bg-secondary'
                     )}
                   >
@@ -1307,7 +1307,7 @@ function EditorAside({
                 {preview.spaces} {preview.spaces === 1 ? 'space' : 'spaces'}
               </span>
               {preview.instant ? (
-                <span className="bg-primary text-primary-foreground absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full">
+                <span className="bg-cta text-cta-foreground absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full">
                   <Zap className="size-3.5" aria-label="Instant Book" />
                 </span>
               ) : null}
@@ -1373,9 +1373,9 @@ function EditorAside({
                     className={cn(
                       'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
                       done[index]
-                        ? 'bg-primary text-primary-foreground'
+                        ? 'bg-cta text-cta-foreground'
                         : current
-                          ? 'ring-primary text-primary ring-2'
+                          ? 'ring-cta-hover text-foreground ring-2'
                           : 'bg-secondary text-muted-foreground'
                     )}
                   >

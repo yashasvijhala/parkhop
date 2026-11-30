@@ -73,7 +73,7 @@ export function SpotCard({
         />
         <FreeBadge free={spot.freeSpaces} />
         {spot.bookingMode === 'instant' ? (
-          <span className="bg-primary text-primary-foreground absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full">
+          <span className="bg-cta text-cta-foreground absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full">
             <Zap className="size-3.5" aria-label="Instant Book" />
           </span>
         ) : null}
@@ -130,7 +130,7 @@ export function SpotRow({
       onMouseEnter={onHover}
       className={cn(
         'bg-card flex min-w-0 gap-3 rounded-[1.5rem] border p-2.5 transition-shadow ring-inset hover:shadow-md',
-        selected ? 'ring-primary ring-2' : 'ring-0',
+        selected ? 'ring-cta-hover ring-2' : 'ring-0',
         className
       )}
     >

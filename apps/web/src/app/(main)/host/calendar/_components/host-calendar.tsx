@@ -317,7 +317,7 @@ export function HostCalendar() {
                   <span
                     className={cn(
                       'flex size-6 items-center justify-center rounded-full text-sm font-medium tabular-nums',
-                      date === today && 'bg-primary text-primary-foreground',
+                      date === today && 'bg-cta text-cta-foreground',
                       closed && !past && 'line-through'
                     )}
                   >

@@ -25,7 +25,7 @@ export function Chip({
       className={cn(
         'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors [&_svg]:size-4',
         selected
-          ? 'bg-primary text-primary-foreground'
+          ? 'bg-cta text-cta-foreground'
           : 'bg-card text-foreground/80 hover:text-foreground ring-border ring-1 ring-inset',
         className
       )}
@@ -152,7 +152,7 @@ export function Pill({
     <span
       className={cn(
         'inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold whitespace-nowrap tabular-nums [&_svg]:size-3.5',
-        tone === 'blue' && 'bg-primary text-primary-foreground',
+        tone === 'blue' && 'bg-cta text-cta-foreground',
         tone === 'soft' && 'bg-accent text-accent-foreground',
         tone === 'dark' && 'bg-foreground text-background',
         className

@@ -363,7 +363,7 @@ function ToolButton({
       onClick={onClick}
       className={cn(
         'flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors [&_svg]:size-4',
-        on ? 'bg-primary text-primary-foreground' : 'text-foreground/70'
+        on ? 'bg-cta text-cta-foreground' : 'text-foreground/70'
       )}
     >
       {children}

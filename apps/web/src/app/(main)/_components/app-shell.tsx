@@ -96,7 +96,7 @@ export function AppShell({
                   className={cn(
                     'flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium transition-colors',
                     on
-                      ? 'bg-accent text-primary font-semibold'
+                      ? 'bg-cta text-cta-foreground font-semibold'
                       : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                   )}
                 >
@@ -167,13 +167,22 @@ export function AppShell({
                     aria-current={on ? 'page' : undefined}
                     className={cn(
                       'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
-                      on ? 'text-primary' : 'text-muted-foreground'
+                      on
+                        ? 'text-foreground font-semibold'
+                        : 'text-muted-foreground'
                     )}
                   >
-                    <Icon
-                      className="size-[22px]"
-                      strokeWidth={on ? 2.4 : 1.9}
-                    />
+                    <span
+                      className={cn(
+                        'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+                        on && 'bg-cta text-cta-foreground'
+                      )}
+                    >
+                      <Icon
+                        className="size-[22px]"
+                        strokeWidth={on ? 2.3 : 1.9}
+                      />
+                    </span>
                     {label}
                   </Link>
                 </li>

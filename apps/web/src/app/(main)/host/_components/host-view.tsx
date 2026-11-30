@@ -476,7 +476,7 @@ export function HostView({
                 className={cn(
                   'h-10 shrink-0 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors',
                   filter === option.key
-                    ? 'border-primary bg-primary text-primary-foreground'
+                    ? 'border-cta bg-cta text-cta-foreground'
                     : 'bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
                 )}
               >
@@ -866,7 +866,7 @@ function ManualPayouts({ data }: { data: Overview }) {
             className={cn(
               'h-10 rounded-full text-sm font-semibold transition-colors',
               method === value
-                ? 'bg-card text-primary shadow-sm'
+                ? 'bg-cta text-cta-foreground shadow-sm'
                 : 'text-muted-foreground'
             )}
           >

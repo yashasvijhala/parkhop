@@ -140,7 +140,7 @@ const StaticFilterSubContent = memo(function StaticFilterSubContent({
                   className={cn(
                     'mr-2 flex size-4 shrink-0 items-center justify-center rounded-lg border transition-colors',
                     isSelected
-                      ? 'border-primary bg-primary text-primary-foreground'
+                      ? 'border-cta bg-cta text-cta-foreground'
                       : 'border-input bg-background text-transparent'
                   )}
                 >
@@ -265,7 +265,7 @@ const AsyncFilterSubContent = memo(function AsyncFilterSubContent({
                   className={cn(
                     'mr-2 flex size-4 shrink-0 items-center justify-center rounded-lg border transition-colors',
                     isSelected
-                      ? 'border-primary bg-primary text-primary-foreground'
+                      ? 'border-cta bg-cta text-cta-foreground'
                       : 'border-input bg-background text-transparent'
                   )}
                 >

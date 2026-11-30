@@ -73,7 +73,7 @@ export default function AdminSpotsPage() {
             className={cn(
               'h-8 rounded-full border px-3 text-sm font-semibold',
               status === value
-                ? 'bg-primary text-primary-foreground border-primary'
+                ? 'bg-cta text-cta-foreground border-cta'
                 : 'hover:bg-muted'
             )}
           >

@@ -260,7 +260,7 @@ export function FindView({
     cn(
       'flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors',
       on
-        ? 'bg-primary text-primary-foreground'
+        ? 'bg-cta text-cta-foreground'
         : 'bg-muted/70 text-foreground/80 hover:bg-muted'
     )
 

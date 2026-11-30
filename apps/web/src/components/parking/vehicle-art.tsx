@@ -134,12 +134,12 @@ export function VehicleChoice({
       className={cn(
         'relative flex h-24 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-medium transition-colors',
         on
-          ? 'border-primary bg-accent/60 text-foreground ring-primary/15 ring-4'
+          ? 'border-cta-hover bg-cta/15 text-foreground ring-cta/30 ring-4'
           : 'bg-card hover:border-foreground/25 text-muted-foreground'
       )}
     >
       {on ? (
-        <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-4.5 items-center justify-center rounded-full">
+        <span className="bg-cta text-cta-foreground absolute top-2 right-2 flex size-4.5 items-center justify-center rounded-full">
           <Check className="size-3" strokeWidth={3} />
         </span>
       ) : null}

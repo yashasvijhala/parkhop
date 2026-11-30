@@ -45,7 +45,7 @@ export function BookingsList() {
             className={cn(
               'h-11 rounded-full text-sm font-semibold capitalize transition-colors',
               tab === value
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-cta text-cta-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >

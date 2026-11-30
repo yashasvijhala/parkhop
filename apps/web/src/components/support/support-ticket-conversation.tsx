@@ -152,7 +152,7 @@ export function SupportTicketConversation({
                   <div
                     className={`max-w-[82%] rounded-lg border px-4 py-3 ${
                       mine
-                        ? 'bg-primary text-primary-foreground border-primary'
+                        ? 'bg-cta text-cta-foreground border-cta'
                         : 'bg-background'
                     }`}
                   >
