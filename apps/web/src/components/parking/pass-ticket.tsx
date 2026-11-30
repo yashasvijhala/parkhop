@@ -1,7 +1,7 @@
 import type { VehicleType } from '@parkhop/core/parking'
 import { cn } from '~/lib/cn'
 import { Plate } from './plate'
-import { VehicleArt } from './vehicle-art'
+import { VehiclePhoto } from './vehicle-art'
 
 /**
  * A parking pass drawn like a ticket: the spot on a blue band, arrive and
@@ -53,12 +53,6 @@ export function PassTicket({
       )}
     >
       <header className="bg-primary text-primary-foreground relative flex items-center gap-3.5 overflow-hidden p-5">
-        <span
-          aria-hidden
-          className="absolute -right-2 -bottom-12 text-[9rem] leading-none font-bold opacity-10 select-none"
-        >
-          P
-        </span>
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny static mark */}
           <img src="/brand/logo-mark.png" alt="" className="h-auto w-9" />
@@ -82,7 +76,7 @@ export function PassTicket({
           <div className="text-muted-foreground relative flex flex-1 flex-col items-center gap-1">
             <span className="flex w-full items-center gap-2">
               <span className="border-border h-px flex-1 border-t-2 border-dashed" />
-              <VehicleArt vehicle={vehicleType} length={58} sideways />
+              <VehiclePhoto vehicle={vehicleType} width={64} />
               <span className="border-border h-px flex-1 border-t-2 border-dashed" />
             </span>
             <span className="text-xs font-medium">{duration}</span>

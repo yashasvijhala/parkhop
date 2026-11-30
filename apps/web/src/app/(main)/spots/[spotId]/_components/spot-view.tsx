@@ -46,7 +46,7 @@ import { toastSuccessMessage } from '~/lib/toast-message'
 import {
   type StayChoice,
   VEHICLE_ICONS
-} from '../../../find/_components/stay-picker'
+} from '../../../find/_components/stay-fields'
 import {
   BookBar,
   BookForm,

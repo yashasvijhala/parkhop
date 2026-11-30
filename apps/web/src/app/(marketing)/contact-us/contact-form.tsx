@@ -59,7 +59,7 @@ export function ContactForm() {
   return (
     <form
       onSubmit={form.handleSubmit(values => mutate(values))}
-      className="mt-8 space-y-5"
+      className="bg-card space-y-5 rounded-3xl border p-5 sm:p-6"
       aria-busy={isPending}
     >
       {FIELDS.map(item => (

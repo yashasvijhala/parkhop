@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { siteConfig } from '~/lib/siteConfig'
 import { ContactEmailLink, LegalList, LegalPage, LegalSection } from '../legal'
 
@@ -38,13 +39,20 @@ export default function TermsPage() {
             vehicle and plate you entered.
           </li>
           <li>
-            For Ask First spots, your card is held until the host accepts. If
+            For Ask First spots, your payment is held until the host accepts. If
             the host declines or does not answer in time, the hold is released.
           </li>
           <li>
             Cancelling before the free cancellation cut-off shown on your pass
             gives a full refund. After it, there is no refund. If the host
-            cancels, you get a full refund.
+            cancels, you get a full refund. See the{' '}
+            <Link
+              href="/refund-policy"
+              className="text-primary underline underline-offset-4"
+            >
+              Refund and Cancellation Policy
+            </Link>{' '}
+            for details.
           </li>
         </LegalList>
       </LegalSection>

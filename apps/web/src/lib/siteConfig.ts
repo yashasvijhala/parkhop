@@ -14,7 +14,16 @@ export const siteConfig = {
   logo: '/brand/logo.png',
   logoDark: '/brand/logo.png',
   contact: {
-    email: 'support@parkardo.com'
+    email: 'support@parkardo.com',
+    /**
+     * Shown on the contact page, as Razorpay and Indian rules expect. Leave
+     * a field empty to hide it.
+     */
+    businessName: '',
+    address: '',
+    phone: '',
+    /** The grievance officer Indian IT rules ask platforms to name. */
+    grievanceOfficer: ''
   },
   legal: {
     lastUpdated: 'November 28, 2026'

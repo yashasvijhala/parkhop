@@ -26,17 +26,18 @@ export default async function Layout({
             aria-label="Primary"
             className="container flex h-16 items-center justify-between gap-4"
           >
-            <Link href="/" className="flex items-center">
-              <Logo size={30} priority />
+            <Link href="/" className="flex min-w-0 items-center">
+              <Logo size={26} priority className="sm:hidden" />
+              <Logo size={30} priority className="max-sm:hidden" />
             </Link>
-            <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
               <Button asChild variant="ghost" className="max-sm:hidden">
                 <Link href="/host">Host a Spot</Link>
               </Button>
-              <Button asChild variant="ghost">
+              <Button asChild variant="ghost" className="max-sm:px-3">
                 <Link href="/login">Log In</Link>
               </Button>
-              <Button asChild>
+              <Button asChild className="max-sm:px-4">
                 <Link href="/find">Find Parking</Link>
               </Button>
             </div>

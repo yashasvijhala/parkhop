@@ -6,12 +6,36 @@ import {
   VEHICLE_TYPES,
   type VehicleType
 } from '@parkhop/core/parking'
-import { Car, ChevronDown, Clock } from 'lucide-react'
+import {
+  Bike,
+  BusFront,
+  Car,
+  CarFront,
+  ChevronDown,
+  Clock,
+  Truck
+} from 'lucide-react'
 import { cn } from '~/lib/cn'
 import { dayName } from '~/lib/stay-time'
 
 export type Stay = {
   start: Date
+  minutes: number
+  vehicle: VehicleType | null
+}
+
+/** An icon for each vehicle type, for small chips. */
+export const VEHICLE_ICONS = {
+  bike: Bike,
+  car: Car,
+  suv: CarFront,
+  van: Truck,
+  large: BusFront
+} satisfies Record<VehicleType, unknown>
+
+/** A stay someone picked. A null start means "now". */
+export type StayChoice = {
+  start: Date | null
   minutes: number
   vehicle: VehicleType | null
 }
@@ -47,11 +71,14 @@ const snap = (time: number) => Math.round(time / step) * step
 export function StayFields({
   stay,
   onChange,
-  compact = false
+  compact = false,
+  showVehicle = true
 }: {
   stay: Stay
   onChange: (stay: Stay) => void
   compact?: boolean
+  /** Off where the vehicle is picked another way, as on a spot page. */
+  showVehicle?: boolean
 }) {
   const end = new Date(stay.start.getTime() + stay.minutes * 60 * 1000)
   const min = toInput(new Date())
@@ -113,31 +140,33 @@ export function StayFields({
           className="absolute inset-0 cursor-pointer opacity-0"
         />
       </Field>
-      <Field
-        compact={compact}
-        Icon={Car}
-        label="Vehicle"
-        value={stay.vehicle ? VEHICLE_LABELS[stay.vehicle] : 'Any vehicle'}
-      >
-        <select
-          aria-label="Vehicle"
-          value={stay.vehicle ?? ''}
-          onChange={event =>
-            onChange({
-              ...stay,
-              vehicle: (event.target.value || null) as VehicleType | null
-            })
-          }
-          className="absolute inset-0 cursor-pointer opacity-0"
+      {showVehicle ? (
+        <Field
+          compact={compact}
+          Icon={Car}
+          label="Vehicle"
+          value={stay.vehicle ? VEHICLE_LABELS[stay.vehicle] : 'Any vehicle'}
         >
-          <option value="">Any vehicle</option>
-          {VEHICLE_TYPES.map(type => (
-            <option key={type} value={type}>
-              {VEHICLE_LABELS[type]}
-            </option>
-          ))}
-        </select>
-      </Field>
+          <select
+            aria-label="Vehicle"
+            value={stay.vehicle ?? ''}
+            onChange={event =>
+              onChange({
+                ...stay,
+                vehicle: (event.target.value || null) as VehicleType | null
+              })
+            }
+            className="absolute inset-0 cursor-pointer opacity-0"
+          >
+            <option value="">Any vehicle</option>
+            {VEHICLE_TYPES.map(type => (
+              <option key={type} value={type}>
+                {VEHICLE_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : null}
     </div>
   )
 }

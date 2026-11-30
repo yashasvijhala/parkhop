@@ -342,7 +342,7 @@ export function HostCalendar() {
             })}
           </div>
           <p className="text-muted-foreground text-xs">
-            Click days to select them. Shift-click selects a range.
+            Tap the days you want to change. On a computer, hold Shift to pick a range.
           </p>
         </section>
 

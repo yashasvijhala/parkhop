@@ -11,15 +11,10 @@ import {
 } from '@parkhop/core/parking'
 import {
   ArrowRight,
-  CalendarDays,
-  ChevronDown,
   CircleAlert,
-  Clock,
   CreditCard,
   Lock,
-  Minus,
-  PlugZap,
-  Plus
+  PlugZap
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -30,25 +25,25 @@ import {
 } from '~/app/(main)/actions/bookings'
 import { Panel } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
-import { VehicleArt } from '~/components/parking/vehicle-art'
+import { VehiclePhoto } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
-import { Switch } from '~/components/ui/switch'
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle
 } from '~/components/ui/sheet'
+import { Switch } from '~/components/ui/switch'
 import { useSession } from '~/lib/auth-client'
 import { cn } from '~/lib/cn'
+import { payWithRazorpay } from '~/lib/razorpay-checkout'
 import { useSafeActionMutation } from '~/lib/safe-action-client'
 import { clockTime, dayName, stayFrom } from '~/lib/stay-time'
-import { payWithRazorpay } from '~/lib/razorpay-checkout'
 import { toastActionError, toastErrorMessage } from '~/lib/toast-message'
 import {
   type StayChoice,
-  StayPicker
-} from '../../../find/_components/stay-picker'
+  StayFields
+} from '../../../find/_components/stay-fields'
 import type { SpotData } from './spot-view'
 
 const LAST_VEHICLE = 'parkhop-last-vehicle'
@@ -144,44 +139,6 @@ export function useBookingDraft({
   }
 }
 
-/** One row of the booking form: label on the left, value or control on the right. */
-function Row({
-  label,
-  icon: Icon,
-  onClick,
-  children
-}: {
-  label: string
-  icon: typeof Clock
-  onClick?: () => void
-  children: React.ReactNode
-}) {
-  const body = (
-    <>
-      <span className="flex items-center gap-2.5 text-sm font-medium">
-        <Icon className="text-muted-foreground size-4.5" />
-        {label}
-      </span>
-      <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-        {children}
-      </span>
-    </>
-  )
-  const style =
-    'bg-secondary/70 flex min-h-13 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left'
-  return onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(style, 'hover:bg-secondary')}
-    >
-      {body}
-    </button>
-  ) : (
-    <div className={style}>{body}</div>
-  )
-}
-
 /** Date, start, length, vehicle, and plate: the whole booking in one panel. */
 export function BookForm({
   draft,
@@ -192,7 +149,6 @@ export function BookForm({
 }) {
   const { data, start, minutes, vehicle, plate } = draft
   const { spot, stay } = data
-  const [pickerOpen, setPickerOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
 
   return (
@@ -203,37 +159,13 @@ export function BookForm({
           Times are local to the spot
         </span>
       </div>
-      <Row label="Date" icon={CalendarDays} onClick={() => setPickerOpen(true)}>
-        {dayName(start)}
-        <ChevronDown className="text-muted-foreground size-4" />
-      </Row>
-      <Row label="Arrive" icon={Clock} onClick={() => setPickerOpen(true)}>
-        {clockTime(start)}
-        <ChevronDown className="text-muted-foreground size-4" />
-      </Row>
-      <Row label="Hours" icon={Clock}>
-        <button
-          type="button"
-          aria-label="Shorter"
-          disabled={!draft.canShorten}
-          onClick={() => draft.step(-1)}
-          className="bg-card text-foreground ring-border flex size-8 items-center justify-center rounded-full ring-1 disabled:opacity-40"
-        >
-          <Minus className="size-4" />
-        </button>
-        <span className="min-w-14 text-center tabular-nums">
-          {durationLabel(minutes)}
-        </span>
-        <button
-          type="button"
-          aria-label="Longer"
-          disabled={!draft.canLengthen}
-          onClick={() => draft.step(1)}
-          className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full disabled:opacity-40"
-        >
-          <Plus className="size-4" />
-        </button>
-      </Row>
+      <StayFields
+        stay={{ start, minutes, vehicle }}
+        showVehicle={false}
+        onChange={choice =>
+          draft.setStay({ start: choice.start, minutes: choice.minutes })
+        }
+      />
 
       <fieldset className="mt-2 flex flex-col gap-2 px-1">
         <legend className="mb-2 text-sm font-semibold">Vehicle</legend>
@@ -253,7 +185,9 @@ export function BookForm({
                     : 'bg-secondary/70 hover:bg-secondary'
                 )}
               >
-                <VehicleArt vehicle={option} length={46} sideways />
+                <span className="flex h-10 items-end justify-center">
+                  <VehiclePhoto vehicle={option} width={56} />
+                </span>
                 {VEHICLE_LABELS[option].split(' ')[0]}
               </button>
             )
@@ -330,22 +264,6 @@ export function BookForm({
             : 'Someone has booked it for that time. Pick another time or spot.'}
         </p>
       ) : null}
-
-      <StayPicker
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        value={{
-          start: draft.chosenStart,
-          minutes,
-          vehicle
-        }}
-        onChange={choice => {
-          if (choice.vehicle && spot.vehicles.includes(choice.vehicle)) {
-            draft.setVehicle(choice.vehicle)
-          }
-          draft.setStay(choice)
-        }}
-      />
     </Panel>
   )
 }
@@ -593,7 +511,9 @@ export function ConfirmSheet({
             <Button
               size="xl"
               className="ml-auto flex-1"
-              disabled={!draft.plateReady || draft.blocked || book.isPending || paying}
+              disabled={
+                !draft.plateReady || draft.blocked || book.isPending || paying
+              }
               onClick={() =>
                 book.mutate({
                   spotId: spot.id,

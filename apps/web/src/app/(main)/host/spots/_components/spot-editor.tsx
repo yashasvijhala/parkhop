@@ -65,7 +65,7 @@ import {
 } from '~/app/(main)/actions/spots'
 import { PageHeader } from '~/components/parking/kit'
 import { SpotPhoto } from '~/components/parking/spot-photo'
-import { VehicleArt } from '~/components/parking/vehicle-art'
+import { VehicleArt, VehiclePhoto } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
 import { Switch } from '~/components/ui/switch'
 import { useFileDrop } from '~/hooks/use-file-drop'
@@ -654,7 +654,9 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                           : 'bg-card hover:bg-secondary'
                       )}
                     >
-                      <VehicleArt vehicle={option} length={46} sideways />
+                      <span className="flex h-10 items-end justify-center">
+                        <VehiclePhoto vehicle={option} width={56} />
+                      </span>
                       {VEHICLE_LABELS[option].split(' ')[0]}
                     </button>
                   )

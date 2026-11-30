@@ -350,12 +350,6 @@ export function HostView({
   return (
     <Page>
       <section className="bg-primary text-primary-foreground relative overflow-hidden rounded-[1.75rem] p-5 md:rounded-[2rem] md:p-8">
-        <span
-          aria-hidden
-          className="pointer-events-none absolute -top-10 -right-4 text-[14rem] leading-none font-bold opacity-[0.07] select-none"
-        >
-          P
-        </span>
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium opacity-80">

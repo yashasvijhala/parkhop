@@ -25,14 +25,20 @@ export const SiteFooter = ({ name }: { name: string }) => {
         <p>
           &copy; {new Date().getUTCFullYear()} {name}. All rights reserved.
         </p>
-        <div className="flex gap-4">
+        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
           <Link href="/terms" className="hover:text-foreground">
             Terms
           </Link>
           <Link href="/privacy" className="hover:text-foreground">
             Privacy
           </Link>
-        </div>
+          <Link href="/refund-policy" className="hover:text-foreground">
+            Refunds and Cancellations
+          </Link>
+          <Link href="/contact-us" className="hover:text-foreground">
+            Contact Us
+          </Link>
+        </nav>
       </div>
     </footer>
   )

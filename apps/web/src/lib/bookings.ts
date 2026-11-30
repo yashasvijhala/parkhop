@@ -177,7 +177,7 @@ async function notify(booking: Booking, notice: Notice) {
     }
     if (notice === 'cancelled') {
       const refund = booking.refundedAmount
-        ? `${formatMoney(booking.refundedAmount, booking.currency)} is on its way back to the card used.`
+        ? `${formatMoney(booking.refundedAmount, booking.currency)} is on its way back to the way you paid.`
         : 'No refund is due for this cancellation.'
       for (const to of [email(booking.driverId), email(booking.hostId)]) {
         await send(

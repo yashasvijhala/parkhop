@@ -10,7 +10,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = env.BETTER_AUTH_URL
   const lastModified = new Date()
 
-  const routes = ['/', '/contact-us', '/privacy', '/terms', '/login']
+  const routes = [
+    '/',
+    '/find',
+    '/contact-us',
+    '/refund-policy',
+    '/privacy',
+    '/terms',
+    '/login'
+  ]
 
   return routes.map(path => ({
     url: `${baseUrl}${path === '/' ? '' : path}`,

@@ -58,3 +58,54 @@ export function VehicleArt({
     </span>
   )
 }
+
+/**
+ * Side-on photos in `public/vehicles/side-*.png`, with how big each draws
+ * next to a car. Types without a photo yet fall back to the top-down art.
+ */
+const PHOTOS: Partial<
+  Record<VehicleType, { width: number; height: number; scale: number }>
+> = {
+  bike: { width: 575, height: 351, scale: 0.78 },
+  car: { width: 720, height: 239, scale: 1 },
+  suv: { width: 720, height: 298, scale: 1.04 }
+}
+
+/**
+ * A vehicle seen from the side, for choosing one. `width` is how wide a car
+ * draws; other types scale from it, so a bike looks smaller than an SUV.
+ */
+export function VehiclePhoto({
+  vehicle,
+  width,
+  className
+}: {
+  vehicle: VehicleType
+  width: number
+  className?: string
+}) {
+  const photo = PHOTOS[vehicle]
+  if (!photo) {
+    return (
+      <VehicleArt
+        vehicle={vehicle}
+        length={Math.round(width * 0.62)}
+        sideways
+        className={className}
+      />
+    )
+  }
+  const drawn = Math.round(width * photo.scale)
+  const height = Math.round((photo.height / photo.width) * drawn)
+  return (
+    <Image
+      src={`/vehicles/side-${vehicle}.png`}
+      alt=""
+      aria-hidden
+      width={drawn}
+      height={height}
+      style={{ width: drawn, height }}
+      className={cn('shrink-0 object-contain', className)}
+    />
+  )
+}
