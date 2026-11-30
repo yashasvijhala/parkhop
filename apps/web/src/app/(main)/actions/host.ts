@@ -17,11 +17,12 @@ import {
 } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
-import { paymentsEnabled, stripe } from '~/lib/stripe'
+import { paymentsEnabled, payoutMode, stripe } from '~/lib/stripe'
 import {
   answerRequestSchema,
   cancelBookingSchema,
   PAYOUT_COUNTRIES,
+  payoutDetailsSchema,
   startPayoutsSchema
 } from './parking.validation'
 
@@ -44,7 +45,7 @@ async function syncAccount(userId: string) {
   const account = await db.query.hostAccountsTable.findFirst({
     where: eq(hostAccountsTable.userId, userId)
   })
-  if (!account) return null
+  if (!account?.stripeAccountId) return account ?? null
   const remote = await stripe().accounts.retrieve(account.stripeAccountId)
   const [updated] = await db
     .update(hostAccountsTable)
@@ -132,12 +133,19 @@ export const getHostOverviewAction = authActionClient.action(
     const name = (driver: string | null) => driver?.split(' ')[0] ?? 'A driver'
     return {
       paymentsReady: paymentsEnabled(),
+      payoutMode: payoutMode(),
       account: account
         ? {
             country: account.country,
             currency: account.currency,
             chargesEnabled: account.chargesEnabled,
-            payoutsEnabled: account.payoutsEnabled
+            payoutsEnabled: account.payoutsEnabled,
+            payoutMethod: account.payoutMethod,
+            upiId: account.upiId,
+            bankAccountName: account.bankAccountName,
+            // Only the last digits leave the server.
+            bankAccountLast4: account.bankAccountNumber?.slice(-4) ?? null,
+            bankIfsc: account.bankIfsc
           }
         : null,
       requests: requests.map(r => ({ ...r, driverName: name(r.driverName) })),
@@ -160,6 +168,12 @@ export const startPayoutsAction = authActionClient
         let account = await db.query.hostAccountsTable.findFirst({
           where: eq(hostAccountsTable.userId, user.id)
         })
+        if (account && !account.stripeAccountId) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'Your payouts go to the UPI ID or bank account you saved. Change them there.'
+          )
+        }
         if (!account) {
           const created = await stripe().accounts.create(
             {
@@ -185,7 +199,7 @@ export const startPayoutsAction = authActionClient
             .returning()
         }
         const link = await stripe().accountLinks.create({
-          account: account!.stripeAccountId,
+          account: account!.stripeAccountId!,
           type: 'account_onboarding',
           refresh_url: `${env.BETTER_AUTH_URL}/host?payouts=retry`,
           return_url: `${env.BETTER_AUTH_URL}/host?payouts=done`
@@ -214,7 +228,7 @@ export const payoutsDashboardAction = authActionClient.action(
     const account = await db.query.hostAccountsTable.findFirst({
       where: eq(hostAccountsTable.userId, user.id)
     })
-    if (!account) {
+    if (!account?.stripeAccountId) {
       throw new AppError(
         AppErrorCode.BAD_REQUEST,
         'Set up payouts first to see your payments.'
@@ -226,6 +240,46 @@ export const payoutsDashboardAction = authActionClient.action(
     return { url: link.url }
   })
 )
+
+/**
+ * Saves where your earnings go, for hosts paid by hand (India): a UPI ID,
+ * or a bank account and IFSC. Your spots can take bookings once it is saved.
+ */
+export const savePayoutDetailsAction = authActionClient
+  .inputSchema(payoutDetailsSchema)
+  .action(
+    withWideEvent(
+      'savePayoutDetailsAction',
+      async ({ parsedInput: details, ctx: { user } }) => {
+        if (payoutMode() !== 'manual') {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'Set up payouts through Stripe instead.'
+          )
+        }
+        const values = {
+          payoutMethod: details.method,
+          upiId: details.method === 'upi' ? details.upiId! : null,
+          bankAccountName: details.accountName,
+          bankAccountNumber:
+            details.method === 'bank' ? details.accountNumber! : null,
+          bankIfsc: details.method === 'bank' ? details.ifsc! : null,
+          chargesEnabled: true,
+          payoutsEnabled: true
+        }
+        await db
+          .insert(hostAccountsTable)
+          .values({
+            userId: user.id,
+            country: 'IN',
+            currency: 'INR',
+            ...values
+          })
+          .onConflictDoUpdate({ target: hostAccountsTable.userId, set: values })
+        return { saved: true }
+      }
+    )
+  )
 
 /** Accepts a request, charging the driver's held card, or declines it at no cost to them. */
 export const answerRequestAction = authActionClient

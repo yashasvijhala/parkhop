@@ -33,6 +33,14 @@ export const env = createEnv({
     /** Signs the webhook; bookings still confirm on return from Checkout without it. */
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     STRIPE_CONNECT_WEBHOOK_SECRET: z.string().optional(),
+    /**
+     * Razorpay, for bookings in rupees: drivers pay by UPI, card, or
+     * netbanking, and hosts are paid out from the platform's settlements.
+     */
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    /** Signs Razorpay's webhook; bookings still confirm when the driver pays without it. */
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
     /** Vercel sends it to scheduled jobs; set it so no one else can run them. */
     CRON_SECRET: z.string().optional(),
     R2_ACCOUNT_ID: z.string().optional(),
@@ -71,6 +79,9 @@ export const env = createEnv({
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_CONNECT_WEBHOOK_SECRET: process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+    RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID,
+    RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET,
+    RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET,
     CRON_SECRET: process.env.CRON_SECRET,
     R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
     R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,

@@ -264,12 +264,22 @@ export const hostAccountsTable = pgTable('host_accounts', {
   userId: varchar('user_id')
     .primaryKey()
     .references(() => usersTable.id, { onDelete: 'cascade' }),
-  stripeAccountId: varchar('stripe_account_id').notNull().unique(),
+  /** Set for hosts paid through Stripe Connect; null for hosts paid out by hand. */
+  stripeAccountId: varchar('stripe_account_id').unique(),
   /** Two-letter country the host is paid in. */
   country: varchar('country', { length: 2 }).notNull(),
   currency: currencyEnum('currency').notNull(),
   chargesEnabled: boolean('charges_enabled').notNull().default(false),
   payoutsEnabled: boolean('payouts_enabled').notNull().default(false),
+  /**
+   * Where Parkardo sends a host's earnings when they are paid out by hand
+   * (Razorpay, in India): a UPI ID, or a bank account and IFSC.
+   */
+  payoutMethod: varchar('payout_method').$type<'upi' | 'bank'>(),
+  upiId: varchar('upi_id'),
+  bankAccountName: varchar('bank_account_name'),
+  bankAccountNumber: varchar('bank_account_number'),
+  bankIfsc: varchar('bank_ifsc'),
   ...commonFieldDefs.dates
 })
 
@@ -402,6 +412,19 @@ export const bookingsTable = pgTable(
       .default('unpaid'),
     stripeCheckoutSessionId: varchar('stripe_checkout_session_id').unique(),
     stripePaymentIntentId: varchar('stripe_payment_intent_id').unique(),
+    /** Which service took the payment. */
+    paymentProvider: varchar('payment_provider')
+      .$type<'stripe' | 'razorpay'>()
+      .notNull()
+      .default('stripe'),
+    // Plain indexes, not unique: a unique constraint added to a table with
+    // rows makes drizzle-kit push stop and ask, which fails the deploy.
+    razorpayOrderId: varchar('razorpay_order_id'),
+    razorpayPaymentId: varchar('razorpay_payment_id'),
+    /** When Parkardo paid the host for this stay, for hand payouts. */
+    hostPaidAt: commonFieldDefs.date('host_paid_at'),
+    /** The bank or UPI reference of that payout. */
+    hostPayoutRef: varchar('host_payout_ref'),
     /** When the payment hold or the host's chance to answer runs out. */
     expiresAt: commonFieldDefs.date('expires_at'),
     confirmedAt: commonFieldDefs.date('confirmed_at'),
@@ -417,6 +440,7 @@ export const bookingsTable = pgTable(
     index().on(table.hostId, table.startAt),
     index().on(table.status, table.expiresAt),
     index().on(table.createdAt),
+    index().on(table.razorpayOrderId),
     nonNegativeCheck('bookings_amounts_non_negative', [
       table.subtotal,
       table.driverFee,

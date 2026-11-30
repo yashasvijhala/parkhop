@@ -3,6 +3,7 @@ import 'server-only'
 import nodemailer, { SentMessageInfo } from 'nodemailer'
 import { env } from '~/env'
 import { AppError, AppErrorCode } from './errors'
+import { siteConfig } from './siteConfig'
 
 /** True once every SMTP setting is present; until then no email is sent. */
 export const emailEnabled = Boolean(
@@ -66,6 +67,8 @@ export const sendEmail = async ({
   try {
     const info = await transporter.sendMail({
       from: env.EMAIL_FROM,
+      // Replies reach the support mailbox, not the sending service.
+      replyTo: siteConfig.contact.email,
       to,
       subject,
       text,

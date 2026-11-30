@@ -28,6 +28,7 @@ import {
   getHostOverviewAction,
   payoutsDashboardAction,
   refreshPayoutsAction,
+  savePayoutDetailsAction,
   startPayoutsAction
 } from '~/app/(main)/actions/host'
 import { PAYOUT_COUNTRIES } from '~/app/(main)/actions/parking.validation'
@@ -760,8 +761,201 @@ type Overview = NonNullable<
   NonNullable<Awaited<ReturnType<typeof getHostOverviewAction>>>['data']
 >
 
-/** Getting paid: set up through Stripe, which also checks who you are. */
+/** Getting paid: a UPI ID or bank account in India, Stripe elsewhere. */
 function Payouts({ data }: { data: Overview }) {
+  if (!data.paymentsReady) return null
+  return data.payoutMode === 'manual' ? (
+    <ManualPayouts data={data} />
+  ) : (
+    <StripePayouts data={data} />
+  )
+}
+
+/** Where Parkardo sends your earnings each week: a UPI ID or a bank account. */
+function ManualPayouts({ data }: { data: Overview }) {
+  const queryClient = useQueryClient()
+  const account = data.account
+  const saved = Boolean(account?.payoutMethod)
+  const [editing, setEditing] = useState(!saved)
+  const [method, setMethod] = useState<'upi' | 'bank'>(
+    account?.payoutMethod ?? 'upi'
+  )
+  const [accountName, setAccountName] = useState(account?.bankAccountName ?? '')
+  const [upiId, setUpiId] = useState(account?.upiId ?? '')
+  const [accountNumber, setAccountNumber] = useState('')
+  const [ifsc, setIfsc] = useState(account?.bankIfsc ?? '')
+  const save = useSafeActionMutation(savePayoutDetailsAction, {
+    onSuccess: () => {
+      toastSuccessMessage(
+        saved
+          ? 'Payout details saved.'
+          : 'Payout details saved. Your spots can take bookings now.'
+      )
+      setEditing(false)
+      void queryClient.invalidateQueries({ queryKey: ['host-overview'] })
+      void queryClient.invalidateQueries({ queryKey: ['my-spots'] })
+    },
+    onError: error =>
+      toastActionError(error, 'Your payout details were not saved. Try again.')
+  })
+
+  if (saved && !editing) {
+    return (
+      <section className="bg-card flex flex-wrap items-center gap-3 rounded-[1.75rem] border p-4">
+        <span className="bg-success/12 text-success flex size-11 shrink-0 items-center justify-center rounded-full">
+          <BadgeCheck className="size-5" />
+        </span>
+        <div className="min-w-40 flex-1">
+          <p className="font-semibold">
+            Payouts go to{' '}
+            {account!.payoutMethod === 'upi'
+              ? account!.upiId
+              : `bank account ending ${account!.bankAccountLast4}`}
+          </p>
+          <p className="text-muted-foreground text-sm">
+            We pay your earnings every week, for stays that have ended.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          className="max-sm:w-full"
+          onClick={() => setEditing(true)}
+        >
+          Change
+        </Button>
+      </section>
+    )
+  }
+
+  const field =
+    'bg-card border-border focus-visible:border-primary focus-visible:ring-primary/20 h-12 w-full rounded-xl border px-4 text-base outline-none focus-visible:ring-4'
+  return (
+    <form
+      className="bg-card flex flex-col gap-4 rounded-3xl border-2 border-dashed p-5"
+      onSubmit={event => {
+        event.preventDefault()
+        save.mutate({
+          method,
+          accountName,
+          upiId: method === 'upi' ? upiId : undefined,
+          accountNumber: method === 'bank' ? accountNumber : undefined,
+          ifsc: method === 'bank' ? ifsc : undefined
+        })
+      }}
+    >
+      <div className="flex items-start gap-3">
+        <Banknote className="text-primary size-6 shrink-0" />
+        <div>
+          <p className="font-semibold">
+            {saved ? 'Change where you get paid' : 'Where should we pay you?'}
+          </p>
+          <p className="text-muted-foreground text-sm">
+            We send your earnings every week, for stays that have ended.
+            {saved ? '' : ' Your spots go live once this is saved.'}
+          </p>
+        </div>
+      </div>
+      <div className="bg-secondary grid grid-cols-2 gap-1 rounded-full p-1">
+        {(
+          [
+            ['upi', 'UPI ID'],
+            ['bank', 'Bank account']
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={method === value}
+            onClick={() => setMethod(value)}
+            className={cn(
+              'h-10 rounded-full text-sm font-semibold transition-colors',
+              method === value
+                ? 'bg-card text-primary shadow-sm'
+                : 'text-muted-foreground'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
+        Name on the account
+        <input
+          required
+          value={accountName}
+          onChange={event => setAccountName(event.target.value)}
+          autoComplete="name"
+          className={field}
+        />
+      </label>
+      {method === 'upi' ? (
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          UPI ID
+          <input
+            required
+            value={upiId}
+            onChange={event => setUpiId(event.target.value)}
+            placeholder="name@okicici"
+            autoCapitalize="none"
+            autoComplete="off"
+            className={field}
+          />
+        </label>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Account number
+            <input
+              required
+              inputMode="numeric"
+              value={accountNumber}
+              onChange={event =>
+                setAccountNumber(event.target.value.replace(/\D/g, ''))
+              }
+              placeholder={
+                account?.bankAccountLast4
+                  ? `Ending ${account.bankAccountLast4}`
+                  : ''
+              }
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            IFSC
+            <input
+              required
+              value={ifsc}
+              onChange={event => setIfsc(event.target.value.toUpperCase())}
+              placeholder="HDFC0001234"
+              autoCapitalize="characters"
+              autoComplete="off"
+              className={field}
+            />
+          </label>
+        </div>
+      )}
+      <div className="flex gap-2">
+        {saved ? (
+          <Button
+            type="button"
+            variant="secondary"
+            className="h-11"
+            onClick={() => setEditing(false)}
+          >
+            Cancel
+          </Button>
+        ) : null}
+        <Button type="submit" className="h-11 flex-1" disabled={save.isPending}>
+          {save.isPending ? 'Saving…' : 'Save Payout Details'}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/** Getting paid through Stripe, which also checks who you are. */
+function StripePayouts({ data }: { data: Overview }) {
   const [country, setCountry] = useState(guessCountry)
   const start = useSafeActionMutation(startPayoutsAction, {
     onSuccess: result => {
@@ -778,7 +972,6 @@ function Payouts({ data }: { data: Overview }) {
       toastActionError(error, 'The payout dashboard did not open. Try again.')
   })
 
-  if (!data.paymentsReady) return null
   const ready = data.account?.chargesEnabled
   if (ready) {
     return (

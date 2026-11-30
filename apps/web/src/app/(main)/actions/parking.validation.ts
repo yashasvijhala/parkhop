@@ -230,6 +230,14 @@ export const createBookingSchema = z
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')
 
+/** What Razorpay's window hands back after the driver pays. */
+export const confirmRazorpaySchema = z.object({
+  bookingId: stringValidation,
+  orderId: z.string().min(1).max(100),
+  paymentId: z.string().min(1).max(100),
+  signature: z.string().min(1).max(200)
+})
+
 export const confirmReturnSchema = z.object({
   bookingId: stringValidation,
   sessionId: stringValidation
@@ -289,6 +297,42 @@ export const startPayoutsSchema = z.object({
     Object.keys(PAYOUT_COUNTRIES) as [keyof typeof PAYOUT_COUNTRIES]
   )
 })
+
+/** Where a host paid by hand (India) wants their earnings: UPI, or a bank account. */
+export const payoutDetailsSchema = z
+  .object({
+    method: z.enum(['upi', 'bank']),
+    accountName: z
+      .string()
+      .trim()
+      .min(2, 'Enter the name on the account.')
+      .max(100),
+    upiId: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[\w.-]{2,256}@[a-z][a-z0-9.-]{1,64}$/, 'Enter a UPI ID like name@okicici.')
+      .optional(),
+    accountNumber: z
+      .string()
+      .trim()
+      .regex(/^\d{9,18}$/, 'Enter the account number, 9 to 18 digits.')
+      .optional(),
+    ifsc: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Enter the IFSC, like HDFC0001234.')
+      .optional()
+  })
+  .refine(d => (d.method === 'upi' ? Boolean(d.upiId) : true), {
+    message: 'Enter your UPI ID.',
+    path: ['upiId']
+  })
+  .refine(
+    d => (d.method === 'bank' ? Boolean(d.accountNumber && d.ifsc) : true),
+    { message: 'Enter the account number and IFSC.', path: ['accountNumber'] }
+  )
 
 /** The days a host closes a spot, replacing the list it had. */
 export const setBlockedDatesSchema = z.object({

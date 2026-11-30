@@ -14,7 +14,7 @@ export const siteConfig = {
   logo: '/brand/logo.png',
   logoDark: '/brand/logo.png',
   contact: {
-    email: 'hello@parkardo.com'
+    email: 'support@parkardo.com'
   },
   legal: {
     lastUpdated: 'November 28, 2026'

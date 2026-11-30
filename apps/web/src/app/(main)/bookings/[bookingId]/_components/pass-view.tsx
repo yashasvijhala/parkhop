@@ -155,7 +155,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
             {booking.expiresAt
               ? momentLabel(booking.expiresAt)
               : `${REQUEST_EXPIRY_HOURS} hours`}
-            . Your card is held, not charged.
+            . Your payment is held, not charged.
           </Notice>
         ) : null}
         {booking.status === 'awaiting_payment' ? (

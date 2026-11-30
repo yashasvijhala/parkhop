@@ -17,6 +17,9 @@ import { asUser, expectData, expectServerError, Fixtures } from '../helpers'
 // Bookings here never reach checkout, so Stripe only has to start one.
 mock.module('~/lib/stripe', () => ({
   paymentsEnabled: () => true,
+  stripeEnabled: () => true,
+  payoutMode: () => 'stripe',
+  providerFor: () => 'stripe',
   stripe: () => ({
     checkout: {
       sessions: {

@@ -11,6 +11,8 @@ import {
   gte,
   ilike,
   inArray,
+  isNull,
+  lt,
   or,
   sql
 } from 'drizzle-orm'
@@ -19,6 +21,7 @@ import { z } from 'zod'
 import { db } from '~/db'
 import {
   bookingsTable,
+  hostAccountsTable,
   platformSettingsTable,
   spotPhotosTable,
   spotsTable,
@@ -322,6 +325,90 @@ export const adminCancelBookingAction = adminActionClient
         }
         await cancelBooking(booking, 'admin', { refund, reason })
         return true
+      }
+    )
+  )
+
+/**
+ * What Parkardo owes each host paid by hand (Razorpay, India): their share
+ * of every paid stay that has ended and has not been paid out yet.
+ */
+export const getPayoutsOwedAction = adminActionClient.action(
+  withWideEvent('getPayoutsOwedAction', async () => {
+    const rows = await db
+      .select({
+        hostId: bookingsTable.hostId,
+        name: usersTable.name,
+        email: usersTable.email,
+        currency: bookingsTable.currency,
+        amount: sql<number>`sum(${bookingsTable.hostPayout})::int`,
+        stays: sql<number>`count(*)::int`,
+        oldest: sql<Date>`min(${bookingsTable.endAt})`,
+        bookingIds: sql<string[]>`array_agg(${bookingsTable.id})`,
+        payoutMethod: hostAccountsTable.payoutMethod,
+        upiId: hostAccountsTable.upiId,
+        bankAccountName: hostAccountsTable.bankAccountName,
+        bankAccountNumber: hostAccountsTable.bankAccountNumber,
+        bankIfsc: hostAccountsTable.bankIfsc
+      })
+      .from(bookingsTable)
+      .innerJoin(usersTable, eq(usersTable.id, bookingsTable.hostId))
+      .leftJoin(
+        hostAccountsTable,
+        eq(hostAccountsTable.userId, bookingsTable.hostId)
+      )
+      .where(
+        and(
+          eq(bookingsTable.paymentProvider, 'razorpay'),
+          eq(bookingsTable.status, 'confirmed'),
+          eq(bookingsTable.paymentStatus, 'paid'),
+          isNull(bookingsTable.hostPaidAt),
+          lt(bookingsTable.endAt, new Date())
+        )
+      )
+      .groupBy(
+        bookingsTable.hostId,
+        usersTable.name,
+        usersTable.email,
+        bookingsTable.currency,
+        hostAccountsTable.payoutMethod,
+        hostAccountsTable.upiId,
+        hostAccountsTable.bankAccountName,
+        hostAccountsTable.bankAccountNumber,
+        hostAccountsTable.bankIfsc
+      )
+      .orderBy(desc(sql`sum(${bookingsTable.hostPayout})`))
+    return rows
+  })
+)
+
+/** Records that the listed stays were paid out to their host, with the bank or UPI reference. */
+export const markPayoutPaidAction = adminActionClient
+  .inputSchema(
+    z.object({
+      bookingIds: z.array(stringValidation).min(1).max(500),
+      reference: z
+        .string()
+        .trim()
+        .min(4, 'Enter the UTR or UPI reference of the transfer.')
+        .max(100)
+    })
+  )
+  .action(
+    withWideEvent(
+      'markPayoutPaidAction',
+      async ({ parsedInput: { bookingIds, reference } }) => {
+        const updated = await db
+          .update(bookingsTable)
+          .set({ hostPaidAt: new Date(), hostPayoutRef: reference })
+          .where(
+            and(
+              inArray(bookingsTable.id, bookingIds),
+              isNull(bookingsTable.hostPaidAt)
+            )
+          )
+          .returning({ id: bookingsTable.id })
+        return { count: updated.length }
       }
     )
   )

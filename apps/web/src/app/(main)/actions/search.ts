@@ -23,7 +23,7 @@ import { AppError, AppErrorCode } from '~/lib/errors'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { actionClient, withWideEvent } from '~/lib/safe-action'
-import { paymentsEnabled } from '~/lib/stripe'
+import { paymentsEnabled, providerFor } from '~/lib/stripe'
 import {
   featuredSpotsSchema,
   getSpotSchema,
@@ -362,7 +362,8 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           maxBookingDays: settings.maxBookingDays,
           driverFeePercent: settings.driverFeePercent
         },
-        paymentsReady: paymentsEnabled(),
+        paymentsReady: Boolean(providerFor(spot.currency)),
+        paymentProvider: providerFor(spot.currency),
         stay
       }
     }

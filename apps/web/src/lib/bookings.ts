@@ -11,6 +11,12 @@ import { env } from '~/env'
 import { sendNoticeEmail } from './email-service'
 import { recordError } from './otel'
 import { siteConfig } from './siteConfig'
+import {
+  capturePayment,
+  orderPayments,
+  type RazorpayPayment,
+  refundPayment
+} from './razorpay'
 import { stripe } from './stripe'
 
 export type Booking = typeof bookingsTable.$inferSelect
@@ -164,7 +170,7 @@ async function notify(booking: Booking, notice: Notice) {
         "Your parking request wasn't accepted",
         [
           `${place}, ${when}.`,
-          'Your card was not charged. Search again for another spot nearby.'
+          'You were not charged. Any amount held is returned to you automatically. Search again for another spot nearby.'
         ],
         { label: 'Find Another Spot', url: `${env.BETTER_AUTH_URL}/find` }
       )
@@ -244,6 +250,80 @@ export async function settleCheckout(sessionId: string) {
   return updated ?? booking
 }
 
+/**
+ * Records a Razorpay payment, the same way as `settleCheckout`: an instant
+ * booking is captured and confirmed, a request waits for the host with the
+ * money held. Runs from the webhook and from the driver's browser; whichever
+ * comes second changes nothing. A payment that arrives after the booking
+ * ran out is refunded, since the space may be gone.
+ */
+export async function settleRazorpayOrder(orderId: string) {
+  const booking = await db.query.bookingsTable.findFirst({
+    where: eq(bookingsTable.razorpayOrderId, orderId)
+  })
+  if (!booking) return null
+  const payments = await orderPayments(orderId)
+  const payment = payments.find(
+    (p): p is RazorpayPayment =>
+      p.status === 'captured' || p.status === 'authorized'
+  )
+  if (!payment) return booking
+
+  if (booking.status !== 'awaiting_payment') {
+    const late =
+      !booking.razorpayPaymentId &&
+      (booking.status === 'expired' || booking.status === 'cancelled')
+    if (late && payment.status === 'captured') {
+      try {
+        await refundPayment(payment.id, payment.amount, booking.id)
+      } catch (error) {
+        recordError(error)
+      }
+    }
+    return booking
+  }
+  if (payment.amount !== booking.total) {
+    recordError(new Error(`Razorpay amount mismatch on ${booking.id}`))
+    return booking
+  }
+
+  const request = booking.bookingMode === 'request'
+  let captured = payment.status === 'captured'
+  if (!request && !captured) {
+    await capturePayment(payment.id, payment.amount, payment.currency)
+    captured = true
+  }
+  const [updated] = await db
+    .update(bookingsTable)
+    .set(
+      request
+        ? {
+            status: 'requested',
+            paymentStatus: captured ? 'paid' : 'authorized',
+            razorpayPaymentId: payment.id,
+            expiresAt: new Date(
+              Date.now() + REQUEST_EXPIRY_HOURS * 60 * 60 * 1000
+            )
+          }
+        : {
+            status: 'confirmed',
+            paymentStatus: 'paid',
+            razorpayPaymentId: payment.id,
+            confirmedAt: new Date(),
+            expiresAt: null
+          }
+    )
+    .where(
+      and(
+        eq(bookingsTable.id, booking.id),
+        eq(bookingsTable.status, 'awaiting_payment')
+      )
+    )
+    .returning()
+  if (updated) await notify(updated, request ? 'requested' : 'confirmed')
+  return updated ?? booking
+}
+
 /** Ends a checkout that ran out without payment, so the space frees up. */
 export async function expireCheckout(sessionId: string) {
   await db
@@ -259,7 +339,17 @@ export async function expireCheckout(sessionId: string) {
 
 /** The host accepts a request: the held card is charged and the stay is confirmed. */
 export async function acceptRequest(booking: Booking) {
-  await stripe().paymentIntents.capture(booking.stripePaymentIntentId!)
+  if (booking.paymentProvider === 'razorpay') {
+    if (booking.paymentStatus === 'authorized') {
+      await capturePayment(
+        booking.razorpayPaymentId!,
+        booking.total,
+        booking.currency
+      )
+    }
+  } else {
+    await stripe().paymentIntents.capture(booking.stripePaymentIntentId!)
+  }
   const [updated] = await db
     .update(bookingsTable)
     .set({
@@ -279,8 +369,19 @@ export async function acceptRequest(booking: Booking) {
   return updated
 }
 
-/** Lets a card hold go without charging. A hold Stripe already ended is fine. */
-async function releaseHold(paymentIntentId: string | null) {
+/**
+ * Lets a held payment go without charging. Razorpay has no way to cancel a
+ * hold, so it returns the money itself when the hold runs out; a payment
+ * already captured is refunded instead.
+ */
+async function releaseHold(booking: Booking) {
+  if (booking.paymentProvider === 'razorpay') {
+    if (booking.paymentStatus === 'paid' && booking.razorpayPaymentId) {
+      await refundPayment(booking.razorpayPaymentId, booking.total, booking.id)
+    }
+    return
+  }
+  const paymentIntentId = booking.stripePaymentIntentId
   if (!paymentIntentId) return
   try {
     await stripe().paymentIntents.cancel(paymentIntentId)
@@ -296,7 +397,7 @@ export async function endRequest(
   outcome: 'declined' | 'expired',
   reason: string | null = null
 ) {
-  await releaseHold(booking.stripePaymentIntentId)
+  await releaseHold(booking)
   const [updated] = await db
     .update(bookingsTable)
     .set({
@@ -329,8 +430,17 @@ export async function cancelBooking(
   let paymentStatus = booking.paymentStatus
   let refundedAmount = booking.refundedAmount
   if (booking.paymentStatus === 'authorized') {
-    await releaseHold(booking.stripePaymentIntentId)
+    await releaseHold(booking)
     paymentStatus = 'released'
+  } else if (
+    booking.paymentStatus === 'paid' &&
+    refund &&
+    booking.paymentProvider === 'razorpay' &&
+    booking.razorpayPaymentId
+  ) {
+    await refundPayment(booking.razorpayPaymentId, booking.total, booking.id)
+    paymentStatus = 'refunded'
+    refundedAmount = booking.total
   } else if (
     booking.paymentStatus === 'paid' &&
     refund &&

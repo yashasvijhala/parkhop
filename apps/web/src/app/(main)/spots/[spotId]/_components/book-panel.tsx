@@ -22,9 +22,12 @@ import {
   Plus
 } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { createBookingAction } from '~/app/(main)/actions/bookings'
+import {
+  confirmRazorpayAction,
+  createBookingAction
+} from '~/app/(main)/actions/bookings'
 import { Panel } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
 import { VehicleArt } from '~/components/parking/vehicle-art'
@@ -40,7 +43,8 @@ import { useSession } from '~/lib/auth-client'
 import { cn } from '~/lib/cn'
 import { useSafeActionMutation } from '~/lib/safe-action-client'
 import { clockTime, dayName, stayFrom } from '~/lib/stay-time'
-import { toastActionError } from '~/lib/toast-message'
+import { payWithRazorpay } from '~/lib/razorpay-checkout'
+import { toastActionError, toastErrorMessage } from '~/lib/toast-message'
 import {
   type StayChoice,
   StayPicker
@@ -414,7 +418,7 @@ export function BookHint({ draft }: { draft: BookingDraft }) {
         : !data.paymentsReady
           ? 'Booking opens once payments are switched on.'
           : data.spot.bookingMode === 'request'
-            ? `The host answers within ${REQUEST_EXPIRY_HOURS} hours. Your card is held, not charged, until they accept.`
+            ? `The host answers within ${REQUEST_EXPIRY_HOURS} hours. Your payment is held, not charged, until they accept.`
             : `Free cancellation up to ${data.policy.freeCancellationHours} hours before you arrive.`}
     </p>
   )
@@ -440,12 +444,50 @@ export function ConfirmSheet({
   const money = (amount: number) => formatMoney(amount, spot.currency)
   const request = spot.bookingMode === 'request'
 
+  const router = useRouter()
+  const [paying, setPaying] = useState(false)
   const book = useSafeActionMutation(createBookingAction, {
-    onSuccess: result => {
+    onSuccess: async result => {
       try {
         localStorage.setItem(LAST_VEHICLE, JSON.stringify({ plate, vehicle }))
       } catch {}
-      if (result) window.location.assign(result.checkoutUrl)
+      if (!result) return
+      if (result.checkoutUrl) {
+        window.location.assign(result.checkoutUrl)
+        return
+      }
+      if (!result.razorpay) return
+      setPaying(true)
+      try {
+        const reply = await payWithRazorpay(
+          result.razorpay,
+          getComputedStyle(document.documentElement)
+            .getPropertyValue('--primary')
+            .trim() || '#0052e5'
+        )
+        if (!reply) {
+          toastErrorMessage(
+            'Payment was not completed. Your spot is held for a few minutes if you want to try again.'
+          )
+          return
+        }
+        const confirmed = await confirmRazorpayAction({
+          bookingId: result.bookingId,
+          orderId: reply.razorpay_order_id,
+          paymentId: reply.razorpay_payment_id,
+          signature: reply.razorpay_signature
+        })
+        if (confirmed?.serverError) toastErrorMessage(confirmed.serverError)
+        router.push(`/bookings/${result.bookingId}`)
+      } catch (error) {
+        toastErrorMessage(
+          error instanceof Error
+            ? error.message
+            : 'The payment window did not open. Try again.'
+        )
+      } finally {
+        setPaying(false)
+      }
     },
     onError: error =>
       toastActionError(error, 'The booking did not start. Try again.')
@@ -497,12 +539,16 @@ export function ConfirmSheet({
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-sm font-semibold">
-                Card, Apple Pay, or Google Pay
+                {data.paymentProvider === 'razorpay'
+                  ? 'UPI, card, or netbanking'
+                  : 'Card, Apple Pay, or Google Pay'}
               </span>
               <span className="text-muted-foreground text-xs">
                 {request
                   ? 'Held now, charged only if the host accepts'
-                  : 'Paid securely through Stripe'}
+                  : data.paymentProvider === 'razorpay'
+                    ? 'Paid securely through Razorpay'
+                    : 'Paid securely through Stripe'}
               </span>
             </span>
             <Lock className="text-muted-foreground ml-auto size-4 shrink-0" />
@@ -547,7 +593,7 @@ export function ConfirmSheet({
             <Button
               size="xl"
               className="ml-auto flex-1"
-              disabled={!draft.plateReady || draft.blocked || book.isPending}
+              disabled={!draft.plateReady || draft.blocked || book.isPending || paying}
               onClick={() =>
                 book.mutate({
                   spotId: spot.id,
@@ -561,7 +607,7 @@ export function ConfirmSheet({
               }
             >
               <Lock />
-              {book.isPending
+              {book.isPending || paying
                 ? 'Opening Payment…'
                 : request
                   ? 'Request and Pay'

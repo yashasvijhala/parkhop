@@ -3,6 +3,7 @@
 import {
   CHECKOUT_EXPIRY_MINUTES,
   MIN_STAY_MINUTES,
+  REQUEST_EXPIRY_HOURS,
   REVIEW_WINDOW_DAYS
 } from '@parkhop/core/constants'
 import {
@@ -27,15 +28,23 @@ import {
   usersTable
 } from '~/db/schema'
 import { env } from '~/env'
-import { cancelBooking, heldBays, settleCheckout } from '~/lib/bookings'
+import {
+  cancelBooking,
+  heldBays,
+  settleCheckout,
+  settleRazorpayOrder
+} from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
-import { stripe } from '~/lib/stripe'
+import { createOrder, razorpayKeyId, verifyPaymentSignature } from '~/lib/razorpay'
+import { siteConfig } from '~/lib/siteConfig'
+import { providerFor, stripe } from '~/lib/stripe'
 import { stringValidation } from '~/lib/validations'
 import {
   cancelBookingSchema,
+  confirmRazorpaySchema,
   confirmReturnSchema,
   createBookingSchema,
   reviewBookingSchema
@@ -81,6 +90,13 @@ export const createBookingAction = authActionClient
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             'This is your own spot, so there is nothing to book.'
+          )
+        }
+        const provider = providerFor(spot.currency)
+        if (!provider) {
+          throw new AppError(
+            AppErrorCode.SERVICE_UNAVAILABLE,
+            'Payments are not set up yet, so spots cannot be booked. Try again later.'
           )
         }
         if (!row.account?.chargesEnabled) {
@@ -178,6 +194,7 @@ export const createBookingAction = authActionClient
               hostCommissionPercent: settings.hostCommissionPercent,
               driverFeePercent: settings.driverFeePercent,
               freeCancellationHours: settings.freeCancellationHours,
+              paymentProvider: provider,
               expiresAt
             })
             .returning()
@@ -185,6 +202,36 @@ export const createBookingAction = authActionClient
         })
 
         try {
+          if (provider === 'razorpay') {
+            const order = await createOrder({
+              amount: fees.total,
+              currency: spot.currency,
+              receipt: booking.id,
+              hold: spot.bookingMode === 'request',
+              // Long enough for the host to answer, after which Razorpay
+              // returns the money by itself.
+              holdMinutes: REQUEST_EXPIRY_HOURS * 60 + CHECKOUT_EXPIRY_MINUTES,
+              notes: { bookingId: booking.id, spotId: spot.id }
+            })
+            await db
+              .update(bookingsTable)
+              .set({ razorpayOrderId: order.id })
+              .where(eq(bookingsTable.id, booking.id))
+            return {
+              bookingId: booking.id,
+              provider: 'razorpay' as const,
+              checkoutUrl: null,
+              razorpay: {
+                keyId: razorpayKeyId(),
+                orderId: order.id,
+                amount: fees.total,
+                currency: spot.currency,
+                name: siteConfig.name,
+                description: `${evFee ? 'Parking and EV charging' : 'Parking'}: ${spot.title}`,
+                prefill: { name: user.name, email: user.email }
+              }
+            }
+          }
           const currency = spot.currency.toLowerCase()
           const session = await stripe().checkout.sessions.create(
             {
@@ -223,7 +270,7 @@ export const createBookingAction = authActionClient
                 capture_method:
                   spot.bookingMode === 'request' ? 'manual' : 'automatic',
                 application_fee_amount: fees.platformFee,
-                transfer_data: { destination: row.account.stripeAccountId },
+                transfer_data: { destination: row.account.stripeAccountId! },
                 metadata: { bookingId: booking.id }
               },
               metadata: { bookingId: booking.id },
@@ -236,7 +283,12 @@ export const createBookingAction = authActionClient
             .update(bookingsTable)
             .set({ stripeCheckoutSessionId: session.id })
             .where(eq(bookingsTable.id, booking.id))
-          return { bookingId: booking.id, checkoutUrl: session.url! }
+          return {
+            bookingId: booking.id,
+            provider: 'stripe' as const,
+            checkoutUrl: session.url!,
+            razorpay: null
+          }
         } catch (error) {
           // Without a checkout the hold would only block the spot.
           await db
@@ -266,6 +318,41 @@ export const confirmReturnAction = authActionClient
           return null
         }
         const settled = await settleCheckout(sessionId)
+        return settled?.status ?? booking.status
+      }
+    )
+  )
+
+/**
+ * The driver paid in Razorpay's window: check the reply is genuine, then
+ * record the payment without waiting for the webhook.
+ */
+export const confirmRazorpayAction = authActionClient
+  .inputSchema(confirmRazorpaySchema)
+  .action(
+    withWideEvent(
+      'confirmRazorpayAction',
+      async ({
+        parsedInput: { bookingId, orderId, paymentId, signature },
+        ctx: { user }
+      }) => {
+        const booking = await db.query.bookingsTable.findFirst({
+          where: and(
+            eq(bookingsTable.id, bookingId),
+            eq(bookingsTable.driverId, user.id)
+          )
+        })
+        if (
+          !booking ||
+          booking.razorpayOrderId !== orderId ||
+          !verifyPaymentSignature(orderId, paymentId, signature)
+        ) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'We could not confirm that payment. If money left your account, it will be returned.'
+          )
+        }
+        const settled = await settleRazorpayOrder(orderId)
         return settled?.status ?? booking.status
       }
     )

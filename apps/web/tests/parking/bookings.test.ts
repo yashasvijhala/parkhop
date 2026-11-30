@@ -79,6 +79,9 @@ const fakeStripe = {
 
 mock.module('~/lib/stripe', () => ({
   paymentsEnabled: () => true,
+  stripeEnabled: () => true,
+  payoutMode: () => 'stripe',
+  providerFor: () => 'stripe',
   stripe: () => fakeStripe
 }))
 

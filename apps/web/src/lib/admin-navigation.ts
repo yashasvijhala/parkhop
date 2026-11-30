@@ -6,6 +6,7 @@
  */
 
 import {
+  Banknote,
   CalendarClock,
   Home,
   MessageCircle,
@@ -33,7 +34,8 @@ const adminNavigation: SidebarNavGroup[] = [
     label: 'Marketplace',
     items: [
       { title: 'Spots', url: '/admin/spots', icon: SquareParking },
-      { title: 'Bookings', url: '/admin/bookings', icon: CalendarClock }
+      { title: 'Bookings', url: '/admin/bookings', icon: CalendarClock },
+      { title: 'Payouts Owed', url: '/admin/payouts', icon: Banknote }
     ]
   },
   {
