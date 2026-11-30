@@ -1,6 +1,6 @@
 'use client'
 
-import { MonitorDownIcon, Smartphone, XIcon } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { QrTile, useInstallSheet } from '~/components/install-app'
@@ -103,34 +103,51 @@ export function GetAppCard() {
   return (
     <aside
       aria-label={`Get ${siteConfig.name} on your phone`}
-      className={`bg-card text-card-foreground fixed right-5 bottom-5 z-40 hidden w-[23rem] items-center gap-4 rounded-3xl border p-3 pr-4 shadow-[0_20px_50px_-20px_rgb(15_23_42/0.3)] transition-[opacity,translate] duration-500 motion-reduce:transition-none md:flex ${visible}`}
+      className={`bg-card text-card-foreground fixed right-5 bottom-5 z-40 hidden w-[21.5rem] flex-col gap-4 rounded-[1.5rem] border p-4 shadow-[0_20px_50px_-20px_rgb(15_23_42/0.28)] transition-[opacity,translate] duration-500 motion-reduce:transition-none md:flex ${visible}`}
     >
-      <div className="bg-accent shrink-0 rounded-2xl p-2">
-        <QrTile qrSvg={qrSvg} className="size-24 rounded-xl p-1.5" />
+      <div className="flex items-center gap-3 pr-8">
+        <Image
+          src="/icon-192.png"
+          alt=""
+          width={40}
+          height={40}
+          className="size-10 rounded-[0.7rem]"
+        />
+        <div className="flex min-w-0 flex-col leading-tight">
+          <p className="font-semibold tracking-tight">
+            {siteConfig.name} for your phone
+          </p>
+          <p className="text-muted-foreground text-[13px]">
+            iPhone and Android, no app store
+          </p>
+        </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="flex items-center gap-1.5 font-semibold tracking-tight">
-          <Smartphone className="text-primary size-4" />
-          Get the app
-        </p>
-        <p className="text-muted-foreground text-[13px] leading-snug">
-          Scan with your phone camera. It installs from the browser, no app
-          store needed.
-        </p>
-        <button
-          type="button"
-          onClick={install}
-          className="text-primary mt-1 flex items-center gap-1.5 self-start text-[13px] font-semibold underline-offset-2 hover:underline"
-        >
-          <MonitorDownIcon className="size-4" />
-          Or install on this computer
-        </button>
+      <div className="flex items-center gap-4">
+        <div className="shrink-0 rounded-xl border bg-white p-2">
+          <QrTile
+            qrSvg={qrSvg}
+            className="size-[5.5rem] rounded-none bg-transparent p-0"
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <p className="text-muted-foreground text-[13px] leading-snug">
+            Point your phone&apos;s camera at the code, then add it to your
+            Home Screen.
+          </p>
+          <button
+            type="button"
+            onClick={install}
+            className="text-primary self-start text-[13px] font-semibold underline-offset-4 hover:underline"
+          >
+            Install on this computer
+          </button>
+        </div>
       </div>
       <button
         type="button"
         onClick={close}
         aria-label="Close"
-        className="text-muted-foreground hover:bg-secondary hover:text-foreground absolute top-2 right-2 flex size-7 items-center justify-center rounded-full"
+        className="text-muted-foreground hover:bg-secondary hover:text-foreground absolute top-3 right-3 flex size-8 items-center justify-center rounded-full"
       >
         <XIcon className="size-4" />
       </button>
