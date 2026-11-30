@@ -65,7 +65,7 @@ import {
 } from '~/app/(main)/actions/spots'
 import { PageHeader } from '~/components/parking/kit'
 import { SpotPhoto } from '~/components/parking/spot-photo'
-import { VehicleArt, VehiclePhoto } from '~/components/parking/vehicle-art'
+import { VehicleArt, VehicleChoice } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
 import { Switch } from '~/components/ui/switch'
 import { useFileDrop } from '~/hooks/use-file-drop'
@@ -632,14 +632,14 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               </div>
             </Field>
             <Field label="What fits?">
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
                 {VEHICLE_TYPES.map(option => {
                   const on = vehicles.includes(option)
                   return (
-                    <button
+                    <VehicleChoice
                       key={option}
-                      type="button"
-                      aria-pressed={on}
+                      vehicle={option}
+                      on={on}
                       onClick={() =>
                         setVehicles(list =>
                           on
@@ -647,18 +647,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                             : [...list, option]
                         )
                       }
-                      className={cn(
-                        'flex h-22 flex-col items-center justify-center gap-2 rounded-[1.25rem] text-xs font-semibold transition-colors',
-                        on
-                          ? 'bg-accent ring-primary text-foreground ring-2'
-                          : 'bg-card hover:bg-secondary'
-                      )}
-                    >
-                      <span className="flex h-10 items-end justify-center">
-                        <VehiclePhoto vehicle={option} width={56} />
-                      </span>
-                      {VEHICLE_LABELS[option].split(' ')[0]}
-                    </button>
+                    />
                   )
                 })}
               </div>
@@ -774,8 +763,8 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                       <span className="text-muted-foreground text-sm">kW</span>
                     </span>
                     <span className="text-muted-foreground text-xs">
-                      On the charger&apos;s label. A home socket is about 3 kW, a
-                      wall box 7 kW.
+                      On the charger&apos;s label. A home socket is about 3 kW,
+                      a wall box 7 kW.
                     </span>
                   </label>
                   <div className="flex flex-col gap-2">

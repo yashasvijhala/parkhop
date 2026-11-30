@@ -25,7 +25,7 @@ import {
 } from '~/app/(main)/actions/bookings'
 import { Panel } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
-import { VehiclePhoto } from '~/components/parking/vehicle-art'
+import { VehicleChoice } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
 import {
   Sheet,
@@ -169,29 +169,24 @@ export function BookForm({
 
       <fieldset className="mt-2 flex flex-col gap-2 px-1">
         <legend className="mb-2 text-sm font-semibold">Vehicle</legend>
-        <div className="grid grid-cols-5 gap-2">
-          {spot.vehicles.map(option => {
-            const on = vehicle === option
-            return (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={on}
-                onClick={() => draft.setVehicle(option)}
-                className={cn(
-                  'flex h-22 flex-col items-center justify-center gap-2 rounded-[1.25rem] text-xs font-semibold transition-colors',
-                  on
-                    ? 'bg-accent ring-primary text-foreground ring-2'
-                    : 'bg-secondary/70 hover:bg-secondary'
-                )}
-              >
-                <span className="flex h-10 items-end justify-center">
-                  <VehiclePhoto vehicle={option} width={56} />
-                </span>
-                {VEHICLE_LABELS[option].split(' ')[0]}
-              </button>
-            )
-          })}
+        <div
+          className={cn(
+            'grid gap-2.5',
+            spot.vehicles.length === 1
+              ? 'grid-cols-1'
+              : spot.vehicles.length === 2 || spot.vehicles.length === 4
+                ? 'grid-cols-2'
+                : 'grid-cols-3'
+          )}
+        >
+          {spot.vehicles.map(option => (
+            <VehicleChoice
+              key={option}
+              vehicle={option}
+              on={vehicle === option}
+              onClick={() => draft.setVehicle(option)}
+            />
+          ))}
         </div>
       </fieldset>
 
@@ -204,7 +199,7 @@ export function BookForm({
           autoCapitalize="characters"
           autoComplete="off"
           placeholder="MH 02 AB 1234"
-          className="bg-card border-border focus-visible:border-primary focus-visible:ring-primary/25 placeholder:text-muted-foreground/50 h-13 rounded-2xl border-2 px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
+          className="bg-card border-border focus-visible:border-primary focus-visible:ring-primary/15 placeholder:text-muted-foreground/50 h-14 rounded-xl border px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
         />
         <span className="text-muted-foreground text-xs">
           The host sees it, so they know your vehicle belongs there.

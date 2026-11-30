@@ -1,5 +1,6 @@
+import { VEHICLE_LABELS, type VehicleType } from '@parkhop/core/parking'
+import { Check } from 'lucide-react'
 import Image from 'next/image'
-import type { VehicleType } from '@parkhop/core/parking'
 import { cn } from '~/lib/cn'
 
 /**
@@ -107,5 +108,43 @@ export function VehiclePhoto({
       style={{ width: drawn, height }}
       className={cn('shrink-0 object-contain', className)}
     />
+  )
+}
+
+/**
+ * One vehicle to choose, as a card the same shape as the form fields
+ * around it: the photo, its name, and a tick once picked.
+ */
+export function VehicleChoice({
+  vehicle,
+  on,
+  onClick
+}: {
+  vehicle: VehicleType
+  on: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        'relative flex h-24 flex-col items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-medium transition-colors',
+        on
+          ? 'border-primary bg-accent/60 text-foreground ring-primary/15 ring-4'
+          : 'bg-card hover:border-foreground/25 text-muted-foreground'
+      )}
+    >
+      {on ? (
+        <span className="bg-primary text-primary-foreground absolute top-2 right-2 flex size-4.5 items-center justify-center rounded-full">
+          <Check className="size-3" strokeWidth={3} />
+        </span>
+      ) : null}
+      <span className="flex h-11 items-end justify-center">
+        <VehiclePhoto vehicle={vehicle} width={68} />
+      </span>
+      {VEHICLE_LABELS[vehicle].split(' ')[0]}
+    </button>
   )
 }
