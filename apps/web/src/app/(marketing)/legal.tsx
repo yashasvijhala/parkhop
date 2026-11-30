@@ -17,9 +17,24 @@ export function LegalPage({
         <p className="text-foreground font-medium">
           Last updated: {siteConfig.legal.lastUpdated}
         </p>
+        <OperatorNote />
         {children}
       </div>
     </article>
+  )
+}
+
+/** Names the legal business behind the brand, once it is set. */
+function OperatorNote() {
+  const { businessName, address } = siteConfig.contact
+  if (!businessName) return null
+  return (
+    <p>
+      {siteConfig.name} is a brand of {businessName}
+      {address ? `, ${address}` : ''}. In this document, &quot;
+      {siteConfig.name}&quot;, &quot;we&quot; and &quot;us&quot; mean{' '}
+      {businessName}.
+    </p>
   )
 }
 

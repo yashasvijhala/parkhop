@@ -48,6 +48,7 @@ export default async function LoginPage({
   const authSession = await getAuthSession()
   const resolvedParams = (await searchParams) ?? {}
   const callbackUrl = sanitizeCallbackUrl(resolvedParams.callbackUrl)
+  const linkError = resolvedParams.error
 
   if (authSession?.isAdmin) {
     return redirect(callbackUrl ?? '/admin')
@@ -72,6 +73,16 @@ export default async function LoginPage({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {linkError ? (
+            <p
+              role="alert"
+              className="border-destructive/30 bg-destructive/5 text-destructive rounded-lg border px-3 py-2 text-sm"
+            >
+              {linkError === 'INVALID_TOKEN' || linkError === 'EXPIRED_TOKEN'
+                ? 'That sign-in link has expired or was already used. Send yourself a new one.'
+                : 'Sign-in didn’t finish. Try again.'}
+            </p>
+          ) : null}
           {emailEnabled ? <EmailLoginForm callbackUrl={callbackUrl} /> : null}
 
           {env.BETTER_AUTH_GOOGLE_ID ? (

@@ -8,6 +8,7 @@
  */
 
 import Link from 'next/link'
+import { siteConfig } from '~/lib/siteConfig'
 
 /**
  * Site Footer Component
@@ -23,7 +24,11 @@ export const SiteFooter = ({ name }: { name: string }) => {
     <footer className="border-t">
       <div className="text-muted-foreground container flex flex-col items-center justify-between gap-4 py-6 text-sm sm:flex-row">
         <p>
-          &copy; {new Date().getUTCFullYear()} {name}. All rights reserved.
+          &copy; {new Date().getUTCFullYear()}{' '}
+          {siteConfig.contact.businessName || name}. All rights reserved.
+          {siteConfig.contact.businessName ? (
+            <> {name} is a brand of {siteConfig.contact.businessName}.</>
+          ) : null}
         </p>
         <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
           <Link href="/terms" className="hover:text-foreground">
