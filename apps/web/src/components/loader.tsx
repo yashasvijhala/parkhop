@@ -1,7 +1,9 @@
 /**
  * @fileoverview Page Transition Loader Component
  *
- * Top progress bar shown during navigation, using the theme primary color.
+ * A thin top progress bar during navigation on computers. Phones and the
+ * installed app hide it (see globals.css): a web progress bar under the
+ * status bar looks out of place there, and each screen shows placeholders.
  *
  * @module components/loader
  */
@@ -31,7 +33,7 @@ export const Loader: FC = () => {
       showSpinner={false}
       easing="ease"
       speed={200}
-      shadow="0 0 10px var(--primary), 0 0 5px var(--primary)"
+      shadow={false}
       template='<div class="bar" role="bar"><div class="peg"></div></div>'
       zIndex={10000}
       showAtBottom={false}

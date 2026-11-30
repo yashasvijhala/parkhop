@@ -3,6 +3,7 @@
 import { ArrowLeftRight } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 import { Logo } from '~/components/logo'
 import { Button } from '~/components/ui/button'
 import { cn } from '~/lib/cn'
@@ -53,6 +54,13 @@ export function AppShell({
 }) {
   const pathname = usePathname()
   const params = useSearchParams()
+  // The tab you tapped lights up at once, before the next screen arrives.
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(
+    null
+  )
+  const current = tapped?.from === pathname ? tapped.href : pathname
+  const tap = (href: string) => () =>
+    setTapped({ href: href.split('?')[0]!, from: pathname })
   const hosting = isHosting(pathname, params.get('as'))
   const nav = hosting ? HOSTING_NAV : PARKING_NAV
   const tabs = !hidesTabs(pathname)
@@ -78,11 +86,12 @@ export function AppShell({
 
           <nav aria-label="Main" className="flex items-center gap-1">
             {nav.map(({ href, label, Icon }) => {
-              const on = isActive(href, pathname)
+              const on = isActive(href, current)
               return (
                 <Link
                   key={href}
                   href={signedInHref(href, signedIn)}
+                  onClick={tap(href)}
                   aria-current={on ? 'page' : undefined}
                   className={cn(
                     'flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-medium transition-colors',
@@ -146,14 +155,15 @@ export function AppShell({
             {[...nav, ACCOUNT_TAB].map(({ href, label, Icon }) => {
               const on =
                 href === '/account'
-                  ? pathname.startsWith('/account')
-                  : isActive(href, pathname)
+                  ? current.startsWith('/account')
+                  : isActive(href, current)
               const target =
                 href === '/account' && hosting ? '/account?as=host' : href
               return (
                 <li key={href} className="flex-1">
                   <Link
                     href={signedInHref(target, signedIn)}
+                    onClick={tap(target)}
                     aria-current={on ? 'page' : undefined}
                     className={cn(
                       'flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',

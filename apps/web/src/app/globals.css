@@ -315,3 +315,11 @@
     animation: none;
   }
 }
+
+/* The navigation progress bar is for computers; phones and the installed app
+   show placeholders instead. */
+@media (max-width: 767px), (display-mode: standalone) {
+  #nprogress {
+    display: none !important;
+  }
+}
