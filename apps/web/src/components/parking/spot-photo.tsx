@@ -21,17 +21,27 @@ const TYPE_ICONS: Record<SpotType, LucideIcon> = {
 }
 
 /**
- * Stock pictures of each kind of space, in `public/spot-types/`, shown until
- * the host adds a photo. List a type here once its picture is in place.
+ * How many stock pictures of each kind of space are in `public/spot-types/`:
+ * `driveway.jpg`, then `driveway-2.jpg` and so on. They show until the host
+ * adds a photo, and each spot keeps the same one.
  */
-const TYPE_PHOTOS: ReadonlySet<SpotType> = new Set<SpotType>([
-  'driveway',
-  'garage',
-  'covered',
-  'open',
-  'society',
-  'basement'
-])
+const TYPE_PHOTOS: Record<SpotType, number> = {
+  driveway: 3,
+  garage: 3,
+  covered: 3,
+  open: 3,
+  society: 3,
+  basement: 3
+}
+
+/** The stock picture for a spot with no photo, picked steadily by its id. */
+export function stockPhoto(type: SpotType, seed = '') {
+  const count = TYPE_PHOTOS[type]
+  let hash = 0
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  const pick = count > 1 ? hash % count : 0
+  return `/spot-types/${type}${pick ? `-${pick + 1}` : ''}.jpg`
+}
 
 /**
  * A spot's cover photo, or a picture of its kind of space until the host
@@ -44,18 +54,20 @@ export function SpotPhoto({
   alt,
   className,
   sizes = '(min-width: 1024px) 40vw, 100vw',
-  priority
+  priority,
+  seed
 }: {
   src: string | null
   type: SpotType
+  /** The spot's id, so spots of the same kind show different pictures. */
+  seed?: string
   alt: string
   className?: string
   /** How wide it shows, for picking the image size. */
   sizes?: string
   priority?: boolean
 }) {
-  const shown =
-    src ?? (TYPE_PHOTOS.has(type) ? `/spot-types/${type}.jpg` : null)
+  const shown = src ?? stockPhoto(type, seed)
   if (shown) {
     return (
       <Image

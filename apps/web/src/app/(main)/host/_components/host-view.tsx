@@ -192,6 +192,7 @@ export function HostView({
               >
                 <SpotPhoto
                   src={spot.photo}
+                  seed={spot.id}
                   type={spot.type}
                   alt={spot.title}
                   sizes="(min-width: 768px) 360px, 90vw"
@@ -428,6 +429,7 @@ export function HostView({
               >
                 <SpotPhoto
                   src={spot.photo}
+                  seed={spot.id}
                   type={spot.type}
                   alt=""
                   sizes="64px"

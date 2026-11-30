@@ -1240,6 +1240,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         canJump={Boolean(spotId)}
         onStep={setStep}
         preview={{
+          id: spotId ?? '',
           photo: photos[0]?.url ?? null,
           type,
           title,
@@ -1273,6 +1274,7 @@ function EditorAside({
   canJump: boolean
   onStep: (step: number) => void
   preview: {
+    id: string
     photo: string | null
     type: SpotType
     title: string
@@ -1295,6 +1297,7 @@ function EditorAside({
             <div className="relative overflow-hidden rounded-[1.35rem]">
               <SpotPhoto
                 src={preview.photo}
+                seed={preview.id}
                 type={preview.type}
                 alt=""
                 sizes="360px"

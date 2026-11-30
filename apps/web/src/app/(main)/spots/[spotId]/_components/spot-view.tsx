@@ -457,6 +457,7 @@ function Photos({ data }: { data: SpotData }) {
     return (
       <SpotPhoto
         src={null}
+        seed={spot.id}
         type={spot.type}
         alt={spot.title}
         priority

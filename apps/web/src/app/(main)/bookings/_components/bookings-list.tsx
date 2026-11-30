@@ -72,6 +72,7 @@ export function BookingsList() {
               >
                 <SpotPhoto
                   src={booking.photo}
+                  seed={booking.spotId}
                   type={booking.type}
                   alt={booking.title}
                   sizes="96px"

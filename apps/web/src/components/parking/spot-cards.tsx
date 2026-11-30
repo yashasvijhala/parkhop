@@ -65,6 +65,7 @@ export function SpotCard({
       <div className="relative overflow-hidden rounded-[1.35rem]">
         <SpotPhoto
           src={spot.photo}
+          seed={spot.id}
           type={spot.type}
           alt={spot.title}
           sizes="(min-width: 768px) 300px, 80vw"
@@ -135,6 +136,7 @@ export function SpotRow({
     >
       <SpotPhoto
         src={spot.photo}
+        seed={spot.id}
         type={spot.type}
         alt={spot.title}
         sizes="80px"
