@@ -27,7 +27,7 @@ export default async function Layout({
             className="container flex h-16 items-center justify-between gap-4"
           >
             <Link href="/" className="flex items-center">
-              <Logo size={32} priority className="text-lg" />
+              <Logo size={30} priority />
             </Link>
             <div className="flex items-center gap-1 sm:gap-2">
               <Button asChild variant="ghost" className="max-sm:hidden">

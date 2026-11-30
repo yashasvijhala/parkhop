@@ -60,7 +60,7 @@ export default async function LoginPage({
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <Link href="/" className="mx-auto mb-4 inline-flex">
-            <Logo size={40} priority className="text-xl" />
+            <Logo size={36} priority />
           </Link>
           <CardTitle className="text-2xl font-extrabold">
             Log in to park or host

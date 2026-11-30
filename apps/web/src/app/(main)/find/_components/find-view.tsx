@@ -408,7 +408,7 @@ export function FindView({
     <div className="md:-mb-12 md:grid md:h-[calc(100dvh-4rem)] md:grid-cols-[30rem_1fr]">
       <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:mx-0 md:h-full md:w-full md:max-w-none md:overflow-x-hidden md:overflow-y-auto md:px-6 md:pt-8 md:pb-8">
         <PageHeader
-          title={hasPlace ? 'Explore' : <Logo size={28} />}
+          title={hasPlace ? 'Explore' : <Logo size={26} />}
           className="md:hidden"
           action={
             <AppMenu

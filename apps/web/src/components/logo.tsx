@@ -2,11 +2,12 @@ import Image from 'next/image'
 import { cn } from '~/lib/cn'
 import { siteConfig } from '~/lib/siteConfig'
 
+/** Width over height of the wordmark files in public/brand. */
+const WORDMARK_RATIO = 1400 / 254
+
 /**
- * Brand mark, with the wordmark beside it unless `showName` is false.
- *
- * Two SVG files rather than one: the mark uses two colors, so `currentColor`
- * cannot recolor it for both themes.
+ * The brand: the full wordmark (car and name) by default, or just the app
+ * icon when `showName` is false. `size` is the height in pixels.
  */
 export function Logo({
   className,
@@ -19,34 +20,44 @@ export function Logo({
   size?: number
   showName?: boolean
   priority?: boolean
-  /** Always use the light-on-dark mark, for dark surfaces such as the sidebar. */
+  /** Always use the white wordmark, for blue or dark surfaces. */
   onDark?: boolean
 }) {
-  const dimensions = { width: size, height: size }
+  if (!showName) {
+    return (
+      <span className={cn('flex items-center', className)}>
+        <Image
+          src={siteConfig.logo}
+          alt={siteConfig.name}
+          width={size}
+          height={size}
+          style={{ width: size, height: size }}
+          className="shrink-0"
+          priority={priority}
+        />
+      </span>
+    )
+  }
 
+  const dimensions = { width: Math.round(size * WORDMARK_RATIO), height: size }
   return (
-    <span className={cn('flex items-center gap-2.5', className)}>
+    <span className={cn('flex items-center', className)}>
       <Image
-        src={siteConfig.logo}
-        alt=""
-        aria-hidden
+        src="/brand/wordmark.png"
+        alt={siteConfig.name}
         {...dimensions}
         style={dimensions}
         className={cn('shrink-0 dark:hidden', onDark && 'hidden')}
         priority={priority}
       />
       <Image
-        src={siteConfig.logoDark}
-        alt=""
-        aria-hidden
+        src="/brand/wordmark-white.png"
+        alt={siteConfig.name}
         {...dimensions}
         style={dimensions}
         className={cn('hidden shrink-0 dark:block', onDark && 'block')}
         priority={priority}
       />
-      <span className={cn('font-bold tracking-tight', !showName && 'sr-only')}>
-        {siteConfig.name}
-      </span>
     </span>
   )
 }
