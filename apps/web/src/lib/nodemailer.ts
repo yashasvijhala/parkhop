@@ -66,7 +66,8 @@ export const sendEmail = async ({
 
   try {
     const info = await transporter.sendMail({
-      from: env.EMAIL_FROM,
+      // Shown as "Parkardo <address>" in the inbox.
+      from: { name: siteConfig.name, address: env.EMAIL_FROM! },
       // Replies reach the support mailbox, not the sending service.
       replyTo: siteConfig.contact.email,
       to,
