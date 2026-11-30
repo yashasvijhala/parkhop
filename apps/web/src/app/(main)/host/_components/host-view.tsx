@@ -363,7 +363,7 @@ export function HostView({
           {mySpots.length ? (
             <Button
               asChild
-              className="bg-card text-primary hover:bg-card/90 h-10 rounded-full px-4 md:h-11 md:px-5"
+              className="h-10 rounded-full px-4 md:h-11 md:px-5"
             >
               <Link href="/host/spots/new">
                 <Plus />

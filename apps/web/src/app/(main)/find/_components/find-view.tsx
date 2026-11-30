@@ -12,15 +12,17 @@ import {
 } from '@parkhop/core/parking'
 import { keepPreviousData } from '@tanstack/react-query'
 import {
+  ArrowRight,
   ChevronDown,
+  Expand,
   LoaderCircle,
-  MapPinOff,
   Navigation,
   PlugZap,
   RotateCw,
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import Link from 'next/link'
 import {
   parseAsBoolean,
@@ -316,11 +318,11 @@ export function FindView({
   const widen =
     !search.isLoading && !spots.length && query.r < MAX_SEARCH_RADIUS_KM ? (
       <Button
-        variant="outline"
         onClick={() =>
           void setQuery({ r: Math.min(query.r * 3, MAX_SEARCH_RADIUS_KM) })
         }
       >
+        <Expand />
         Search Within {Math.min(query.r * 3, MAX_SEARCH_RADIUS_KM)} km
       </Button>
     ) : null
@@ -351,22 +353,57 @@ export function FindView({
           </section>
         </>
       ) : (
-        <div className="flex flex-col items-center gap-2 px-6 pt-8 pb-4 text-center">
-          <span className="bg-accent text-primary mb-2 flex size-14 items-center justify-center rounded-full">
-            <MapPinOff className="size-6" />
-          </span>
-          <p className="text-lg font-semibold">No free spots here yet</p>
-          <p className="text-muted-foreground max-w-xs text-sm">
-            {query.instant || query.ev
-              ? 'Turn off a filter, or look a little wider.'
-              : 'Try another time, or look a little wider.'}
-          </p>
-          {widen ? <div className="mt-3">{widen}</div> : null}
+        <div className="flex flex-col gap-5 pt-2">
+          <div className="flex flex-col gap-1.5">
+            <p className="text-lg font-semibold">
+              No free spots{' '}
+              {query.place && query.place !== 'Near you'
+                ? `near ${query.place}`
+                : 'near you'}{' '}
+              yet
+            </p>
+            <p className="text-muted-foreground text-sm">
+              {query.instant || query.ev
+                ? 'Turn off a filter, or look a little wider.'
+                : 'Try another time, or look a little wider.'}
+            </p>
+            {widen || query.instant || query.ev ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {widen}
+                {query.instant || query.ev ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => void setQuery({ instant: false, ev: false })}
+                  >
+                    Clear Filters
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
           <Link
             href="/host/spots/new"
-            className="text-primary mt-6 text-sm font-semibold underline-offset-4 hover:underline"
+            className="group bg-cta/15 ring-cta/40 hover:bg-cta/25 flex items-stretch gap-4 overflow-hidden rounded-2xl p-2 ring-1 transition-colors"
           >
-            Have a driveway here? List it and earn.
+            <Image
+              src="/spot-types/driveway-2.jpg"
+              alt=""
+              width={240}
+              height={160}
+              sizes="120px"
+              className="w-28 shrink-0 rounded-xl object-cover sm:w-32"
+            />
+            <span className="flex min-w-0 flex-col justify-center gap-1 py-2 pr-2">
+              <span className="font-semibold">Own a driveway near here?</span>
+              <span className="text-muted-foreground text-sm">
+                Earn from the hours it sits empty. Listing is free.
+              </span>
+              <span className="text-foreground mt-1 inline-flex items-center gap-1 text-sm font-semibold">
+                List your space
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </span>
           </Link>
         </div>
       )}

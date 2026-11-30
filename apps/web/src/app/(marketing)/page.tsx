@@ -288,11 +288,7 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button
-              asChild
-              size="xl"
-              className="bg-card text-foreground hover:bg-card/90"
-            >
+            <Button asChild size="xl">
               <Link href="/find">Find Parking</Link>
             </Button>
             <Button

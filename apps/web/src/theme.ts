@@ -7,7 +7,8 @@
  * variables (`--primary`, `--signal`, …) that Tailwind classes such as
  * `bg-primary` and `text-signal` read.
  *
- * The look: cool light grey, white cards, near-black text, and one vivid blue.
+ * The look: white cards, near-black text, brand blue for links and
+ * selections, and brand yellow for the one main action on each screen.
  *
  * @module theme
  */
@@ -21,9 +22,13 @@ type Palette = {
   cardForeground: string
   popover: string
   popoverForeground: string
-  /** Main buttons, selected chips, the bottom bar. */
+  /** Selected chips, links, icons, the active tab: the brand blue. */
   primary: string
   primaryForeground: string
+  /** The main call to action on each screen: the brand yellow. */
+  cta: string
+  ctaForeground: string
+  ctaHover: string
   /** Quiet chips and secondary buttons. */
   secondary: string
   secondaryForeground: string
@@ -76,6 +81,9 @@ const light: Palette = {
   popoverForeground: '#0e1320',
   primary: '#0052e5',
   primaryForeground: '#ffffff',
+  cta: '#ffc83d',
+  ctaForeground: '#0f172a',
+  ctaHover: '#f5b912',
   secondary: '#f2f3f6',
   secondaryForeground: '#0e1320',
   muted: '#f2f3f6',
@@ -122,6 +130,9 @@ const dark: Palette = {
   popoverForeground: '#f3f5fa',
   primary: '#4c94ff',
   primaryForeground: '#ffffff',
+  cta: '#ffc83d',
+  ctaForeground: '#0b0e14',
+  ctaHover: '#ffd466',
   secondary: '#1f2533',
   secondaryForeground: '#f3f5fa',
   muted: '#1b2130',

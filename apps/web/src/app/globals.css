@@ -49,6 +49,9 @@
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-cta-hover: var(--cta-hover);
   --color-signal: var(--signal);
   --color-signal-foreground: var(--signal-foreground);
   --color-signal-ink: var(--signal-ink);
