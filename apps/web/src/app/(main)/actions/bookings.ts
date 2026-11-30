@@ -29,7 +29,7 @@ import {
 import { env } from '~/env'
 import { cancelBooking, heldBays, settleCheckout } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
-import { photoUrl } from '~/lib/photos'
+import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
 import { stripe } from '~/lib/stripe'
@@ -296,7 +296,7 @@ export const getMyBookingsAction = authActionClient.action(
       .limit(100)
     const covers = rows.length
       ? await db
-          .select()
+          .select(photoColumns)
           .from(spotPhotosTable)
           .where(
             and(
@@ -361,19 +361,24 @@ export const getBookingAction = authActionClient
         const { booking, spot } = row
         const revealed = booking.status === 'confirmed' || role !== 'driver'
         const [photo, review, guidePhotos] = await Promise.all([
-          db.query.spotPhotosTable.findFirst({
-            where: and(
-              eq(spotPhotosTable.spotId, spot.id),
-              eq(spotPhotosTable.kind, 'gallery')
-            ),
-            orderBy: asc(spotPhotosTable.position)
-          }),
+          db
+            .select(photoColumns)
+            .from(spotPhotosTable)
+            .where(
+              and(
+                eq(spotPhotosTable.spotId, spot.id),
+                eq(spotPhotosTable.kind, 'gallery')
+              )
+            )
+            .orderBy(asc(spotPhotosTable.position))
+            .limit(1)
+            .then(rows => rows[0]),
           db.query.reviewsTable.findFirst({
             where: eq(reviewsTable.bookingId, booking.id)
           }),
           revealed && spot.arrival.length
             ? db
-                .select()
+                .select(photoColumns)
                 .from(spotPhotosTable)
                 .where(
                   and(

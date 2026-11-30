@@ -49,6 +49,11 @@ export const auth = betterAuth({
       verification: verificationsTable
     }
   }),
+  session: {
+    // Keep the session in a signed cookie for 5 minutes, so most requests
+    // skip the database lookup.
+    cookieCache: { enabled: true, maxAge: 5 * 60 }
+  },
   account: {
     accountLinking: {
       enabled: true

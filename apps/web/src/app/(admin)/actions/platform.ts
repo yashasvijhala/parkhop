@@ -28,7 +28,7 @@ import { getPaginationSchema } from '~/lib/actions'
 import { cancelBooking } from '~/lib/bookings'
 import { MAX_FILTER_VALUES } from '~/lib/constants'
 import { AppError, AppErrorCode } from '~/lib/errors'
-import { photoUrl } from '~/lib/photos'
+import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import {
   adminActionClient,
@@ -155,7 +155,7 @@ export const getAdminSpotsAction = adminActionClient
         ])
         const photos = rows.length
           ? await db
-              .select()
+              .select(photoColumns)
               .from(spotPhotosTable)
               .where(
                 and(

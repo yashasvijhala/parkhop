@@ -21,7 +21,9 @@ export async function GET(
   return new NextResponse(Buffer.from(match[2]!, 'base64'), {
     headers: {
       'Content-Type': match[1]!,
-      'Cache-Control': 'public, max-age=31536000, immutable'
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      // Vercel's CDN keeps it too, so the database is read once per photo.
+      'CDN-Cache-Control': 'public, max-age=31536000, immutable'
     }
   })
 }

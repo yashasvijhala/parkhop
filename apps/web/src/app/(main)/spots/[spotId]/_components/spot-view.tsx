@@ -459,6 +459,8 @@ function Photos({ data }: { data: SpotData }) {
         src={null}
         type={spot.type}
         alt={spot.title}
+        priority
+        sizes="(min-width: 768px) 680px, 100vw"
         className="aspect-[16/10] w-full rounded-[1.75rem]"
       />
     )
@@ -471,6 +473,10 @@ function Photos({ data }: { data: SpotData }) {
           src={photo.url}
           type={spot.type}
           alt={`${spot.title}, photo ${index + 1}`}
+          priority={index === 0}
+          sizes={
+            index === 0 ? '(min-width: 768px) 560px, 100vw' : '(min-width: 768px) 280px, 100vw'
+          }
           className={
             index === 0
               ? 'size-full shrink-0 snap-center md:row-span-2'

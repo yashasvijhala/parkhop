@@ -67,6 +67,7 @@ export function SpotCard({
           src={spot.photo}
           type={spot.type}
           alt={spot.title}
+          sizes="(min-width: 768px) 300px, 80vw"
           className="aspect-[4/3] w-full transition-transform duration-500 group-hover:scale-[1.03]"
         />
         <FreeBadge free={spot.freeSpaces} />
@@ -136,6 +137,7 @@ export function SpotRow({
         src={spot.photo}
         type={spot.type}
         alt={spot.title}
+        sizes="80px"
         className="size-20 shrink-0 rounded-[1.1rem]"
       />
       <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">

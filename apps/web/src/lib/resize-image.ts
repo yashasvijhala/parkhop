@@ -1,6 +1,6 @@
 /**
  * Shrinks a phone photo before upload: at most `maxSide` pixels on its long
- * side, saved as WebP. A 4 MB camera photo becomes about 200 KB, so lists
+ * side, saved as WebP (JPEG where the browser cannot write WebP). A 4 MB camera photo becomes about 200 KB, so lists
  * load fast and uploads finish on a slow connection.
  */
 export async function resizeImage(file: File, maxSide = 1600): Promise<Blob> {
@@ -11,13 +11,14 @@ export async function resizeImage(file: File, maxSide = 1600): Promise<Blob> {
   canvas.height = Math.round(bitmap.height * scale)
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      blob => (blob ? resolve(blob) : reject(new Error('Resize failed'))),
-      'image/webp',
-      0.82
-    )
-  )
+  const encode = (type: string) =>
+    new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.82))
+  // Safari before 17 cannot write WebP and silently returns a PNG several
+  // megabytes large, so fall back to JPEG there.
+  const webp = await encode('image/webp')
+  const blob = webp?.type === 'image/webp' ? webp : await encode('image/jpeg')
+  if (!blob) throw new Error('Resize failed')
+  return blob
 }
 
 /** A blob as a `data:` URL, for storage while R2 is off. */

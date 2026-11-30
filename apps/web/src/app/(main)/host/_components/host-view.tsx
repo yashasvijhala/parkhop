@@ -193,6 +193,7 @@ export function HostView({
                   src={spot.photo}
                   type={spot.type}
                   alt={spot.title}
+                  sizes="(min-width: 768px) 360px, 90vw"
                   className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <span className="absolute top-2.5 left-2.5">
@@ -434,6 +435,7 @@ export function HostView({
                   src={spot.photo}
                   type={spot.type}
                   alt=""
+                  sizes="64px"
                   className="size-16 shrink-0 rounded-2xl"
                 />
                 <div className="min-w-0 flex-1">

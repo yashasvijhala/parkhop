@@ -244,7 +244,7 @@ export function FindView({
   )
 
   const sortRow = (
-    <div className="flex items-center gap-2">
+    <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 md:mx-0 md:px-0 [&>*]:shrink-0 [&>*]:whitespace-nowrap">
       <label className="text-muted-foreground hover:text-foreground relative flex h-9 items-center gap-1 rounded-full border px-3 text-sm font-medium">
         Sort: {SORT_LABELS[query.sort]}
         <ChevronDown className="size-4" />

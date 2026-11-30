@@ -15,7 +15,7 @@ import {
   spotsTable
 } from '~/db/schema'
 import { AppError, AppErrorCode, isForeignKeyViolation } from '~/lib/errors'
-import { photoUrl } from '~/lib/photos'
+import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
 import {
@@ -60,7 +60,7 @@ const PHOTO_LIMITS: Record<PhotoKind, { max: number; full: string }> = {
 
 async function photosOf(spotId: string, kind: PhotoKind = 'gallery') {
   const photos = await db
-    .select()
+    .select(photoColumns)
     .from(spotPhotosTable)
     .where(
       and(eq(spotPhotosTable.spotId, spotId), eq(spotPhotosTable.kind, kind))

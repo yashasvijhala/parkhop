@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import type { VehicleType } from '@parkhop/core/parking'
 import { cn } from '~/lib/cn'
 
@@ -43,8 +44,7 @@ export function VehicleArt({
       className={cn('relative inline-block shrink-0', className)}
       style={box}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- small static art */}
-      <img
+      <Image
         src={`/vehicles/${size.file}.png`}
         alt=""
         width={width}

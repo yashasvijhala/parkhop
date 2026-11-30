@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
     }
   },
   images: {
+    // Photos never change once added, so keep resized copies for a month.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     remotePatterns: [
       { hostname: 'avatars.githubusercontent.com' },
       { hostname: 'lh3.googleusercontent.com' },

@@ -74,6 +74,7 @@ export function BookingsList() {
                   src={booking.photo}
                   type={booking.type}
                   alt={booking.title}
+                  sizes="96px"
                   className="size-24 shrink-0 rounded-[1.25rem]"
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1 py-1 pr-1.5">

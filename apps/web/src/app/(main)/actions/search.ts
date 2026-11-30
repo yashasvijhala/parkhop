@@ -20,7 +20,7 @@ import {
 } from '~/db/schema'
 import { takenSpacesBySpot } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
-import { photoUrl } from '~/lib/photos'
+import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { actionClient, withWideEvent } from '~/lib/safe-action'
 import { paymentsEnabled } from '~/lib/stripe'
@@ -34,11 +34,7 @@ import {
 async function coverPhotos(spotIds: string[]) {
   if (!spotIds.length) return new Map<string, string | null>()
   const photos = await db
-    .select({
-      id: spotPhotosTable.id,
-      spotId: spotPhotosTable.spotId,
-      image: spotPhotosTable.image
-    })
+    .select(photoColumns)
     .from(spotPhotosTable)
     .where(
       and(
@@ -258,7 +254,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
       const { spot } = row
       const [photos, reviews, settings] = await Promise.all([
         db
-          .select()
+          .select(photoColumns)
           .from(spotPhotosTable)
           .where(
             and(

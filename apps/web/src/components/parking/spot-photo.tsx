@@ -8,6 +8,7 @@ import {
   Umbrella,
   Warehouse
 } from 'lucide-react'
+import Image from 'next/image'
 import { cn } from '~/lib/cn'
 
 const TYPE_ICONS: Record<SpotType, LucideIcon> = {
@@ -34,28 +35,36 @@ const TYPE_PHOTOS: ReadonlySet<SpotType> = new Set<SpotType>([
 
 /**
  * A spot's cover photo, or a picture of its kind of space until the host
- * adds one. Photos come from this app or R2, so a plain img is enough.
+ * adds one. Next's image optimiser serves it at the size it is shown, as
+ * AVIF or WebP, so an 80px thumbnail is not a full-size upload.
  */
 export function SpotPhoto({
   src,
   type,
   alt,
-  className
+  className,
+  sizes = '(min-width: 1024px) 40vw, 100vw',
+  priority
 }: {
   src: string | null
   type: SpotType
   alt: string
   className?: string
+  /** How wide it shows, for picking the image size. */
+  sizes?: string
+  priority?: boolean
 }) {
   const shown =
     src ?? (TYPE_PHOTOS.has(type) ? `/spot-types/${type}.jpg` : null)
   if (shown) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- photos are already sized on upload
-      <img
+      <Image
         src={shown}
         alt={alt}
-        loading="lazy"
+        width={1200}
+        height={900}
+        sizes={sizes}
+        priority={priority}
         className={cn('bg-muted object-cover', className)}
       />
     )

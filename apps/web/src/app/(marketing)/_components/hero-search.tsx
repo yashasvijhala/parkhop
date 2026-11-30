@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, PlugZap } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { PlaceSearch } from '~/app/(main)/find/_components/place-search'
@@ -59,7 +59,6 @@ export function HeroSearch() {
       />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="flex h-12 cursor-pointer items-center gap-3 px-1 text-sm font-medium sm:flex-1">
-          <PlugZap className="text-primary size-5" />
           I need EV charging
           <Switch
             checked={ev}

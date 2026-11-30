@@ -8,8 +8,11 @@ import { blobToDataUrl, resizeImage } from '~/lib/resize-image'
 export async function uploadImage(file: File) {
   const blob = await resizeImage(file)
   const started = await generateUploadUrlAction({
-    filename: file.name.replace(/\.\w+$/, '.webp'),
-    mimeType: 'image/webp',
+    filename: file.name.replace(
+      /\.\w+$/,
+      blob.type === 'image/webp' ? '.webp' : '.jpg'
+    ),
+    mimeType: blob.type === 'image/webp' ? 'image/webp' : 'image/jpeg',
     size: blob.size
   })
   const target = started?.data

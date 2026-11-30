@@ -606,6 +606,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                           src={null}
                           type={option}
                           alt=""
+                          sizes="200px"
                           className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                         {on ? (
@@ -1305,6 +1306,7 @@ function EditorAside({
                 src={preview.photo}
                 type={preview.type}
                 alt=""
+                sizes="360px"
                 className="aspect-[4/3] w-full"
               />
               <span className="bg-card/95 text-foreground absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
