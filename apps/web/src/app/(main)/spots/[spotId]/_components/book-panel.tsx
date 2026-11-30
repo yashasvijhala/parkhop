@@ -256,7 +256,7 @@ export function BookForm({
           autoCapitalize="characters"
           autoComplete="off"
           placeholder="MH 02 AB 1234"
-          className="bg-card border-foreground focus-visible:ring-primary/25 placeholder:text-muted-foreground/50 h-13 rounded-2xl border-2 px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
+          className="bg-card border-border focus-visible:border-primary focus-visible:ring-primary/25 placeholder:text-muted-foreground/50 h-13 rounded-2xl border-2 px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
         />
         <span className="text-muted-foreground text-xs">
           The host sees it, so they know your vehicle belongs there.

@@ -5,7 +5,7 @@ import {
   distanceKm,
   distanceLabel
 } from '@parkhop/core/parking'
-import { LoaderCircle, LocateFixed, Navigation } from 'lucide-react'
+import { LoaderCircle, Navigation } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import { GuideOverlay } from '~/components/parking/guide-overlay'
@@ -102,7 +102,7 @@ export function GetThere({
               {locating ? (
                 <LoaderCircle className="animate-spin" />
               ) : (
-                <LocateFixed />
+                <Navigation />
               )}
               {locating ? 'Finding You…' : 'Show My Route'}
             </Button>

@@ -8,15 +8,13 @@ import {
 import {
   durationLabel,
   formatMoney,
-  VEHICLE_LABELS,
   VEHICLE_TYPES
 } from '@parkhop/core/parking'
 import { keepPreviousData } from '@tanstack/react-query'
 import {
-  CalendarClock,
-  Car,
-  LocateFixed,
-  Map as MapIcon,
+  ChevronDown,
+  LoaderCircle,
+  Navigation,
   RotateCw,
   Zap
 } from 'lucide-react'
@@ -38,12 +36,11 @@ import {
 import { Logo } from '~/components/logo'
 import {
   BackButton,
-  Chip,
   PageHeader,
   RoundButton,
   SectionTitle
 } from '~/components/parking/kit'
-import { SpotCard, SpotRow } from '~/components/parking/spot-cards'
+import { SpotRow } from '~/components/parking/spot-cards'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
 import { useIsMobile } from '~/hooks/use-mobile'
@@ -54,7 +51,7 @@ import { nextStart, stayFrom } from '~/lib/stay-time'
 import { toastErrorMessage } from '~/lib/toast-message'
 import { AppMenu } from '../../_components/app-menu'
 import { PlaceSearch } from './place-search'
-import { type StayChoice, StayPicker, staySummary } from './stay-picker'
+import { StayFields } from './stay-fields'
 
 // MapLibre needs the browser.
 const SpotsMap = dynamic(
@@ -116,7 +113,6 @@ export function FindView({
   const [locating, setLocating] = useState(false)
   const [moved, setMoved] = useState<{ lat: number; lng: number } | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [stayOpen, setStayOpen] = useState(false)
   const cards = useRef(new Map<string, HTMLAnchorElement>())
 
   const hasPlace = query.lat !== null && query.lng !== null
@@ -190,11 +186,6 @@ export function FindView({
     })
   }, [selectedId])
 
-  const stay: StayChoice = {
-    start: query.at,
-    minutes: query.mins,
-    vehicle: query.vehicle
-  }
   const featuredSpots = featured.data?.spots ?? []
   const pins = (hasPlace ? spots : featuredSpots).map(spot => ({
     id: spot.id,
@@ -233,37 +224,56 @@ export function FindView({
     />
   )
 
-  const stayChips = (
-    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-      <Chip onClick={() => setStayOpen(true)}>
-        <CalendarClock />
-        {staySummary(stay)}
-      </Chip>
-      <Chip onClick={() => setStayOpen(true)}>
-        <Car />
-        {query.vehicle ? VEHICLE_LABELS[query.vehicle] : 'Any Vehicle'}
-      </Chip>
-    </div>
+  const stayFields = (
+    <StayFields
+      compact={hasPlace}
+      stay={{ start, minutes: query.mins, vehicle: query.vehicle }}
+      onChange={next =>
+        void setQuery({
+          at: next.start,
+          mins: next.minutes,
+          vehicle: next.vehicle
+        })
+      }
+    />
   )
 
-  const sortChips = (
-    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-      {SORTS.map(sort => (
-        <Chip
-          key={sort}
-          selected={query.sort === sort}
-          onClick={() => void setQuery({ sort })}
+  const sortRow = (
+    <div className="flex items-center gap-2">
+      <label className="text-muted-foreground hover:text-foreground relative flex h-9 items-center gap-1 rounded-full border px-3 text-sm font-medium">
+        Sort: {SORT_LABELS[query.sort]}
+        <ChevronDown className="size-4" />
+        <select
+          aria-label="Sort by"
+          value={query.sort}
+          onChange={event =>
+            void setQuery({
+              sort: event.target.value as (typeof SORTS)[number]
+            })
+          }
+          className="absolute inset-0 cursor-pointer opacity-0"
         >
-          {SORT_LABELS[sort]}
-        </Chip>
-      ))}
-      <Chip
-        selected={query.instant}
+          {SORTS.map(sort => (
+            <option key={sort} value={sort}>
+              {SORT_LABELS[sort]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        aria-pressed={query.instant}
         onClick={() => void setQuery({ instant: !query.instant })}
+        className={cn(
+          'flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors',
+          query.instant
+            ? 'border-primary bg-accent text-primary'
+            : 'text-muted-foreground hover:text-foreground'
+        )}
       >
-        <Zap />
+        <Zap className="size-4" />
         Instant Book
-      </Chip>
+      </button>
     </div>
   )
 
@@ -294,44 +304,8 @@ export function FindView({
         </div>
       ) : spots.length ? (
         <>
-          {/* Phones: the closest few as big photo cards. */}
-          <section className="flex flex-col gap-3 md:hidden">
-            <SectionTitle
-              title="Nearby"
-              action={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void setQuery({ map: true })}
-                >
-                  <MapIcon />
-                  View on Map
-                </Button>
-              }
-            />
-            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
-              {spots.slice(0, 6).map(spot => (
-                <SpotCard
-                  key={spot.id}
-                  spot={spot}
-                  href={href(spot.id)}
-                  minutes={query.mins}
-                  className="w-[72%] max-w-72 shrink-0 snap-start"
-                />
-              ))}
-            </div>
-          </section>
           <section className="flex flex-col gap-3">
-            <SectionTitle
-              title={isMobile ? 'All Spots' : summary}
-              action={
-                isMobile ? (
-                  <span className="text-muted-foreground text-sm">
-                    {spots.length} within {query.r} km
-                  </span>
-                ) : null
-              }
-            />
+            <SectionTitle title={summary} />
             <div className="flex flex-col gap-3">
               {spots.map(spot => (
                 <SpotRow
@@ -428,18 +402,29 @@ export function FindView({
         />
         {hasPlace ? (
           <>
-            {searchBox}
-            {stayChips}
-            {sortChips}
+            <div className="flex flex-col gap-2.5">
+              {searchBox}
+              {stayFields}
+            </div>
+            {sortRow}
           </>
         ) : (
           <>
-            <h1 className="hidden text-2xl font-semibold tracking-tight md:block">
-              Find parking
+            <h1 className="text-[1.65rem] leading-tight font-semibold tracking-tight md:text-3xl">
+              Parking made easy, near where you&apos;re going
             </h1>
             <div className="flex flex-col gap-2.5">
               {searchBox}
-              {stayChips}
+              {stayFields}
+              <Button
+                size="lg"
+                className="h-13 w-full rounded-xl text-base"
+                disabled={locating}
+                onClick={locate}
+              >
+                {locating ? <LoaderCircle className="animate-spin" /> : null}
+                Find Parking Near Me
+              </Button>
             </div>
           </>
         )}
@@ -481,7 +466,7 @@ export function FindView({
                 onClick={locate}
                 className="shadow-md"
               >
-                <LocateFixed />
+                <Navigation />
               </RoundButton>
             </div>
           ) : null}
@@ -521,19 +506,6 @@ export function FindView({
           ) : null}
         </div>
       ) : null}
-
-      <StayPicker
-        open={stayOpen}
-        onOpenChange={setStayOpen}
-        value={stay}
-        onChange={choice =>
-          void setQuery({
-            at: choice.start,
-            mins: choice.minutes,
-            vehicle: choice.vehicle
-          })
-        }
-      />
     </div>
   )
 }

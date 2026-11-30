@@ -1,0 +1,185 @@
+'use client'
+
+import { MIN_STAY_MINUTES, START_STEP_MINUTES } from '@parkhop/core/constants'
+import {
+  VEHICLE_LABELS,
+  VEHICLE_TYPES,
+  type VehicleType
+} from '@parkhop/core/parking'
+import { Car, ChevronDown, Clock } from 'lucide-react'
+import { cn } from '~/lib/cn'
+import { dayName } from '~/lib/stay-time'
+
+export type Stay = {
+  start: Date
+  minutes: number
+  vehicle: VehicleType | null
+}
+
+/** "2026-12-01T13:30" for a datetime-local input, in your own time. */
+function toInput(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** "1:30 pm". */
+function clock(date: Date) {
+  return date.toLocaleTimeString('en-GB', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  })
+}
+
+/** "Today, 1:30 pm". */
+function moment(date: Date) {
+  return `${dayName(date)}, ${clock(date)}`
+}
+
+const step = START_STEP_MINUTES * 60 * 1000
+const snap = (time: number) => Math.round(time / step) * step
+
+/**
+ * The stay as plain fields, the way SpotHero asks: Start time, End time,
+ * and the vehicle. Each opens the device's own picker, which phones do best.
+ * `compact` puts them on one row above results.
+ */
+export function StayFields({
+  stay,
+  onChange,
+  compact = false
+}: {
+  stay: Stay
+  onChange: (stay: Stay) => void
+  compact?: boolean
+}) {
+  const end = new Date(stay.start.getTime() + stay.minutes * 60 * 1000)
+  const min = toInput(new Date())
+
+  function setStart(value: string) {
+    if (!value) return
+    const start = new Date(snap(new Date(value).getTime()))
+    onChange({ ...stay, start })
+  }
+
+  function setEnd(value: string) {
+    if (!value) return
+    const minutes = Math.max(
+      MIN_STAY_MINUTES,
+      Math.round(
+        (snap(new Date(value).getTime()) - stay.start.getTime()) / 60000
+      )
+    )
+    onChange({ ...stay, minutes })
+  }
+
+  return (
+    <div
+      className={cn('grid gap-2.5', compact ? 'grid-cols-3' : 'grid-cols-1')}
+    >
+      <Field
+        compact={compact}
+        Icon={Clock}
+        label={compact ? `Start, ${dayName(stay.start)}` : 'Start time'}
+        value={compact ? clock(stay.start) : moment(stay.start)}
+      >
+        <input
+          type="datetime-local"
+          aria-label="Start time"
+          value={toInput(stay.start)}
+          min={min}
+          step={START_STEP_MINUTES * 60}
+          onChange={event => setStart(event.target.value)}
+          onClick={event => event.currentTarget.showPicker?.()}
+          className="absolute inset-0 cursor-pointer opacity-0"
+        />
+      </Field>
+      <Field
+        compact={compact}
+        Icon={Clock}
+        label={compact ? `End, ${dayName(end)}` : 'End time'}
+        value={compact ? clock(end) : moment(end)}
+      >
+        <input
+          type="datetime-local"
+          aria-label="End time"
+          value={toInput(end)}
+          min={toInput(
+            new Date(stay.start.getTime() + MIN_STAY_MINUTES * 60000)
+          )}
+          step={START_STEP_MINUTES * 60}
+          onChange={event => setEnd(event.target.value)}
+          onClick={event => event.currentTarget.showPicker?.()}
+          className="absolute inset-0 cursor-pointer opacity-0"
+        />
+      </Field>
+      <Field
+        compact={compact}
+        Icon={Car}
+        label="Vehicle"
+        value={stay.vehicle ? VEHICLE_LABELS[stay.vehicle] : 'Any vehicle'}
+      >
+        <select
+          aria-label="Vehicle"
+          value={stay.vehicle ?? ''}
+          onChange={event =>
+            onChange({
+              ...stay,
+              vehicle: (event.target.value || null) as VehicleType | null
+            })
+          }
+          className="absolute inset-0 cursor-pointer opacity-0"
+        >
+          <option value="">Any vehicle</option>
+          {VEHICLE_TYPES.map(type => (
+            <option key={type} value={type}>
+              {VEHICLE_LABELS[type]}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </div>
+  )
+}
+
+function Field({
+  Icon,
+  label,
+  value,
+  compact,
+  children
+}: {
+  Icon: React.ComponentType<{ className?: string }>
+  label: string
+  value: string
+  compact: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <label
+      className={cn(
+        'bg-card focus-within:border-primary focus-within:ring-primary/15 relative flex min-w-0 items-center rounded-xl border transition-shadow focus-within:ring-4',
+        compact ? 'h-14 px-3' : 'h-16 gap-3 px-4'
+      )}
+    >
+      {compact ? null : (
+        <Icon className="text-muted-foreground size-5 shrink-0" />
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-muted-foreground truncate text-xs">{label}</span>
+        <span
+          className={cn(
+            'truncate font-medium',
+            compact ? 'text-[13px]' : 'text-base'
+          )}
+        >
+          {value}
+        </span>
+      </span>
+      {compact ? null : (
+        <ChevronDown className="text-muted-foreground size-5 shrink-0" />
+      )}
+      {children}
+    </label>
+  )
+}

@@ -1,22 +1,14 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Mail, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { Controller, useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/avatar'
-import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '~/components/ui/card'
+import { Card, CardContent } from '~/components/ui/card'
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
-import { Input } from '~/components/ui/input'
 import { Skeleton } from '~/components/ui/skeleton'
 import { updateUser, useSession } from '~/lib/auth-client'
 import {
@@ -111,137 +103,81 @@ function ProfileFormInner({
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Account</CardTitle>
-          <CardDescription>
-            Details from your account. Only your name can change here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="size-16">
-              <AvatarFallback className="text-foreground text-lg">
-                {initials}
-              </AvatarFallback>
-              {user.image ? (
-                <AvatarImage src={user.image} alt={user.name} />
-              ) : null}
-            </Avatar>
-            <div className="space-y-1">
-              <p className="text-base font-medium">{user.name}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                {user.emailVerified ? (
-                  <Badge variant="success" className="gap-1">
-                    <ShieldCheck className="size-3" />
-                    Email verified
-                  </Badge>
-                ) : null}
-                {user.role ? (
-                  <Badge variant="outline" className="capitalize">
-                    {user.role}
-                  </Badge>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <DetailRow icon={Mail} label="Email" value={user.email} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Edit Profile</CardTitle>
-          <CardDescription>Update your display name.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <Controller
-              control={form.control}
-              name="name"
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>Name</FieldLabel>
-                  <Input
-                    id={field.name}
-                    placeholder="Your full name"
-                    autoComplete="name"
-                    aria-invalid={fieldState.invalid}
-                    {...field}
-                  />
-                  <FieldError
-                    errors={fieldState.error ? [fieldState.error] : undefined}
-                  />
-                </Field>
-              )}
-            />
-
-            <div className="flex justify-end">
-              <Button type="submit" disabled={isSubmitting || !isDirty}>
-                {isSubmitting ? 'Saving…' : 'Save'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
-function DetailRow({
-  icon: Icon,
-  label,
-  value
-}: {
-  icon: React.FC<{ className?: string }>
-  label: string
-  value: string
-}) {
-  return (
-    <div className="flex items-start gap-3 rounded-lg border p-3">
-      <div className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-md">
-        <Icon className="size-4" />
+    <div className="bg-card flex flex-col gap-6 rounded-3xl border p-5">
+      <div className="flex items-center gap-4">
+        <Avatar className="size-16">
+          <AvatarFallback className="bg-accent text-accent-foreground text-lg font-semibold">
+            {initials}
+          </AvatarFallback>
+          {user.image ? <AvatarImage src={user.image} alt={user.name} /> : null}
+        </Avatar>
+        <div className="min-w-0">
+          <p className="truncate text-lg font-semibold">{user.name}</p>
+          <p className="text-muted-foreground flex items-center gap-1.5 truncate text-sm">
+            {user.email}
+            {user.emailVerified ? (
+              <ShieldCheck
+                className="text-success size-4 shrink-0"
+                aria-label="Email verified"
+              />
+            ) : null}
+          </p>
+        </div>
       </div>
-      <div className="min-w-0 space-y-0.5">
-        <p className="text-muted-foreground text-xs tracking-wide uppercase">
-          {label}
+
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-4"
+      >
+        <Controller
+          control={form.control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>Your name</FieldLabel>
+              <input
+                id={field.name}
+                placeholder="Your full name"
+                autoComplete="name"
+                aria-invalid={fieldState.invalid}
+                className="input-field"
+                {...field}
+              />
+              <FieldError
+                errors={fieldState.error ? [fieldState.error] : undefined}
+              />
+            </Field>
+          )}
+        />
+        <p className="text-muted-foreground -mt-2 text-sm">
+          Hosts see your first name when you book. Your email can&apos;t be
+          changed here.
         </p>
-        <p className="text-sm wrap-break-word">{value}</p>
-      </div>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12"
+          disabled={isSubmitting || !isDirty}
+        >
+          {isSubmitting ? 'Saving…' : 'Save Name'}
+        </Button>
+      </form>
     </div>
   )
 }
 
 function ProfileFormSkeleton() {
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-5 w-32" />
-          <Skeleton className="mt-2 h-4 w-64" />
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center gap-4">
-            <Skeleton className="size-16 rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-4 w-24" />
-            </div>
-          </div>
-          <Skeleton className="h-16 w-full" />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-5 w-32" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-32 self-end" />
-        </CardContent>
-      </Card>
+    <div className="bg-card flex flex-col gap-6 rounded-3xl border p-5">
+      <div className="flex items-center gap-4">
+        <Skeleton className="size-16 rounded-full" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-4 w-56" />
+        </div>
+      </div>
+      <Skeleton className="h-12 rounded-2xl" />
+      <Skeleton className="h-12 rounded-full" />
     </div>
   )
 }

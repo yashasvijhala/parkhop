@@ -53,7 +53,7 @@ export function AccountView({
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] md:pt-8">
       <header className="flex items-center gap-4">
-        <span className="bg-primary text-primary-foreground flex size-16 items-center justify-center rounded-full text-2xl font-bold">
+        <span className="bg-accent text-accent-foreground flex size-16 items-center justify-center rounded-full text-2xl font-bold">
           {name[0]?.toUpperCase()}
         </span>
         <div className="min-w-0">
@@ -78,7 +78,7 @@ export function AccountView({
               : 'Your spots, calendar, and earnings.'}
           </span>
         </span>
-        <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
+        <span className="text-primary flex size-10 shrink-0 items-center justify-center">
           {hosting ? <Car className="size-5" /> : <House className="size-5" />}
         </span>
       </Link>

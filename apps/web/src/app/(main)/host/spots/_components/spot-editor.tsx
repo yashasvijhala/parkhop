@@ -36,8 +36,8 @@ import {
   House,
   ImagePlus,
   LoaderCircle,
-  LocateFixed,
   Minus,
+  Navigation,
   Plus,
   SquareParking,
   Trash2,
@@ -454,8 +454,8 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         {step === 0 ? (
           <section className="flex flex-col gap-4">
             <p className="text-muted-foreground">
-              Search for your address, then move the map until the pin sits on
-              your spot. Drivers only see the exact place once they have booked.
+              Find your street, then drop the pin on the entrance drivers use.
+              Drivers see the exact place only once they have booked.
             </p>
             <PlaceSearch
               value={null}
@@ -497,7 +497,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 {locating ? (
                   <LoaderCircle className="text-primary size-4 animate-spin" />
                 ) : (
-                  <LocateFixed className="text-primary size-4" />
+                  <Navigation className="text-primary size-4" />
                 )}
                 Use My Current Location
               </button>
@@ -1031,7 +1031,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                   window.scrollTo({ top: 0 })
                 }}
               >
-                Next: {STEPS[step + 1]}
+                <span className="md:hidden">Next</span>
+                <span className="hidden md:inline">
+                  Next: {STEPS[step + 1]}
+                </span>
               </Button>
             </>
           ) : (

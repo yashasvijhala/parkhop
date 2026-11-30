@@ -184,20 +184,25 @@ export function SupportTicketsTable({
 
   return (
     <div className="space-y-6">
-      <PageHeading
-        title={COPY[mode].title}
-        description={COPY[mode].description}
-        icon={Ticket}
-      >
-        {mode === 'admin' ? null : (
+      {mode === 'admin' ? (
+        <PageHeading
+          title={COPY[mode].title}
+          description={COPY[mode].description}
+          icon={Ticket}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-muted-foreground max-w-md text-sm">
+            {COPY[mode].description}
+          </p>
           <CreateSupportTicketDialog redirectBasePath={basePath}>
-            <Button size="sm">
-              <Plus className="mr-2 h-4 w-4" />
+            <Button>
+              <Plus />
               New Ticket
             </Button>
           </CreateSupportTicketDialog>
-        )}
-      </PageHeading>
+        </div>
+      )}
 
       <DataTable
         columns={columns}

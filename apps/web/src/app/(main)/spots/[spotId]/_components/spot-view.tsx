@@ -17,7 +17,7 @@ import {
   BadgeCheck,
   Check,
   Clock,
-  LocateFixed,
+  Map as MapIcon,
   Share2,
   ShieldCheck,
   Zap
@@ -152,17 +152,17 @@ function SpotPage({
             <Photos data={data} />
             <button
               type="button"
-              aria-label="Show on map"
               onClick={() =>
                 where.current?.scrollIntoView({ behavior: 'smooth' })
               }
-              className="bg-primary text-primary-foreground ring-background absolute -bottom-6 left-1/2 flex size-12 -translate-x-1/2 items-center justify-center rounded-full ring-4"
+              className="bg-card/95 text-foreground absolute right-3 bottom-3 flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-md backdrop-blur"
             >
-              <LocateFixed className="size-5" />
+              <MapIcon className="text-primary size-4" />
+              Map
             </button>
           </div>
 
-          <header className="flex flex-col gap-2 pt-2">
+          <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone="soft">{SPOT_TYPE_LABELS[spot.type]}</Pill>
               {spot.bookingMode === 'instant' ? (
@@ -211,8 +211,12 @@ function SpotPage({
               }
             />
             <Fact
-              value={isAlwaysOpen(spot.hours) ? '24/7' : 'Set'}
-              label="hours"
+              value={
+                isAlwaysOpen(spot.hours)
+                  ? '24/7'
+                  : `${spot.hours.filter(Boolean).length}/7`
+              }
+              label={isAlwaysOpen(spot.hours) ? 'open' : 'days open'}
             />
           </section>
 

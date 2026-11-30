@@ -2,9 +2,9 @@
 
 import {
   LoaderCircle,
-  LocateFixed,
   Map as MapIcon,
   MapPin,
+  Navigation,
   Search,
   SearchCheck,
   X
@@ -107,7 +107,7 @@ export function PlaceSearch({
 
   return (
     <div className={cn('relative', className)}>
-      <div className="bg-card focus-within:ring-primary/30 flex h-14 items-center gap-3 rounded-full pr-1.5 pl-5 ring-1 ring-black/5 transition-shadow focus-within:ring-4">
+      <div className="bg-card focus-within:border-primary focus-within:ring-primary/15 flex h-14 items-center gap-3 rounded-xl border pr-1.5 pl-4 transition-shadow focus-within:ring-4">
         <Search className="text-muted-foreground size-5 shrink-0" />
         <input
           ref={input}
@@ -168,7 +168,7 @@ export function PlaceSearch({
             {locating ? (
               <LoaderCircle className="size-5 animate-spin" />
             ) : (
-              <LocateFixed className="size-5" />
+              <Navigation className="size-5" />
             )}
           </button>
         )}
@@ -188,7 +188,7 @@ export function PlaceSearch({
               className="hover:bg-muted flex w-full items-center gap-3 px-4 py-2.5 text-left"
             >
               <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
-                <LocateFixed className="size-4" />
+                <Navigation className="size-4" />
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="font-semibold">Use my current location</span>
