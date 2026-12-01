@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
-import { formatMoney, stayLabel } from '@parkhop/core/parking'
+import { formatMoney, stayLabel, timeLabel } from '@parkhop/core/parking'
 import {
   isOpenForPitStop,
   type PitStopAsk,
@@ -262,6 +262,10 @@ async function notify(booking: Booking, notice: Notice) {
     const what = pitStop
       ? pitStopSummary(booking.bags ?? 0, Boolean(booking.freshenStart))
       : null
+    const visit =
+      pitStop && booking.freshenStart && booking.freshenEnd
+        ? `Freshen up from ${timeLabel(booking.freshenStart, spot.timeZone)} to ${timeLabel(booking.freshenEnd, spot.timeZone)}.`
+        : ''
     const paid = formatMoney(booking.hostPayout, booking.currency)
     // Name the bay only when there is more than one to choose from.
     const bay =
@@ -275,10 +279,11 @@ async function notify(booking: Booking, notice: Notice) {
         pitStop ? 'Your Pit Stop is booked' : 'Your spot is booked',
         [
           what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.${bay}`,
+          visit,
           pitStop
             ? "Open your pass for the exact address and the host's number. Show the pass at the door."
             : 'Open your pass for the exact address, directions, and the way in to your space.'
-        ],
+        ].filter(Boolean),
         { label: 'Open My Pass', url: pass }
       )
     }
@@ -288,6 +293,7 @@ async function notify(booking: Booking, notice: Notice) {
         'New booking at your place',
         [
           what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.`,
+          visit,
           bay ? `The driver is parking in bay ${booking.bay}.` : '',
           `You earn ${paid}.`
         ].filter(Boolean),
@@ -302,8 +308,9 @@ async function notify(booking: Booking, notice: Notice) {
           : 'Someone asked to park at your spot',
         [
           what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.`,
+          visit,
           `Accept within ${REQUEST_EXPIRY_HOURS} hours to earn ${paid}. Otherwise the request expires and the guest is not charged.`
-        ],
+        ].filter(Boolean),
         { label: 'Answer Request', url: host }
       )
     }
