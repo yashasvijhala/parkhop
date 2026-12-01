@@ -422,7 +422,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
             reason: !fit.open ? 'closed' : 'taken',
             problem: fit.problem,
             parts: { bags: price.bags, freshen: price.freshen },
-            ...quote(price.total, settings),
+            ...quote(price.total, settings, spot.currency),
             withEv: null
           }
         } else {
@@ -449,14 +449,15 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
             reason: !open ? 'closed' : 'taken',
             problem: null,
             parts: null,
-            ...quote(subtotal, settings),
+            ...quote(subtotal, settings, spot.currency),
             /** The same stay with EV charging added, where the spot offers it. */
             withEv: spot.evCharger
               ? {
                   evFee: evChargeFee(spot.evCharger, minutes),
                   ...quote(
                     subtotal + evChargeFee(spot.evCharger, minutes),
-                    settings
+                    settings,
+                    spot.currency
                   )
                 }
               : null

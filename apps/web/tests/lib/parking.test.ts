@@ -65,6 +65,36 @@ describe('platform fees', () => {
     expect(Number.isInteger(fees.driverFee)).toBe(true)
     expect(fees.hostPayout + fees.platformFee).toBe(fees.total)
   })
+
+  test('rounds INR fees to whole rupees while leaving other currencies exact', () => {
+    const inr = quote(
+      26_900,
+      { hostCommissionPercent: 10, driverFeePercent: 5 },
+      'INR'
+    )
+    expect(inr).toEqual({
+      subtotal: 26_900,
+      driverFee: 1_300,
+      hostCommission: 2_700,
+      total: 28_200,
+      hostPayout: 24_200,
+      platformFee: 4_000
+    })
+
+    const usd = quote(
+      26_900,
+      { hostCommissionPercent: 10, driverFeePercent: 5 },
+      'USD'
+    )
+    expect(usd).toEqual({
+      subtotal: 26_900,
+      driverFee: 1_345,
+      hostCommission: 2_690,
+      total: 28_245,
+      hostPayout: 24_210,
+      platformFee: 4_035
+    })
+  })
 })
 
 describe('opening hours', () => {

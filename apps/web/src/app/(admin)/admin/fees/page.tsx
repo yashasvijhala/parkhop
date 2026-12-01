@@ -48,7 +48,7 @@ function FeesForm({ initial }: { initial: Settings }) {
       toastActionError(error, 'The fees were not saved. Try again.')
   })
 
-  const example = quote(10_000, form)
+  const example = quote(10_000, form, 'INR')
   const number =
     (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
       setForm({ ...form, [key]: Number(event.target.value) })
@@ -150,10 +150,8 @@ function FeesForm({ initial }: { initial: Settings }) {
           </dd>
         </dl>
         <p className="text-muted-foreground mt-2 text-xs">
-          The payment providerStripe&apos;s processing fee comes out of the
-          platform&apos;s share.apos;s fee (Razorpay or Stripe) comes out of the
-          platformStripe&apos;s processing fee comes out of the platform&apos;s
-          share.apos;s share.
+          The payment provider&apos;s fee (Razorpay or Stripe) comes out of the
+          platform&apos;s share.
         </p>
       </div>
 

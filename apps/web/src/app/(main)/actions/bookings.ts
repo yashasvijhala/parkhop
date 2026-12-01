@@ -210,7 +210,7 @@ export const createBookingAction = authActionClient
               { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
               minutes
             )
-        const fees = quote(price + evFee, settings)
+        const fees = quote(price + evFee, settings, spot.currency)
         const expiresAt = new Date(
           Date.now() + CHECKOUT_EXPIRY_MINUTES * 60 * 1000
         )

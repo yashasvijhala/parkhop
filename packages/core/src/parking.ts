@@ -373,16 +373,17 @@ export function stayPrice(
 /**
  * Splits a stay's price between the driver, the host, and the platform.
  * The driver pays the price plus a service fee; the host gets the price less
- * a commission; the platform keeps both fees.
+ * a commission; the platform keeps both fees. INR fees round to whole rupees.
  */
 export function quote(
   subtotal: number,
-  fees: Pick<PlatformSettings, 'hostCommissionPercent' | 'driverFeePercent'>
+  fees: Pick<PlatformSettings, 'hostCommissionPercent' | 'driverFeePercent'>,
+  currency?: Currency
 ) {
-  const driverFee = Math.round((subtotal * fees.driverFeePercent) / 100)
-  const hostCommission = Math.round(
-    (subtotal * fees.hostCommissionPercent) / 100
-  )
+  const round = (amount: number) =>
+    currency === 'INR' ? Math.round(amount / 100) * 100 : Math.round(amount)
+  const driverFee = round((subtotal * fees.driverFeePercent) / 100)
+  const hostCommission = round((subtotal * fees.hostCommissionPercent) / 100)
   return {
     subtotal,
     driverFee,
