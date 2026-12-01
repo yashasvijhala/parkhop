@@ -30,13 +30,20 @@ export default function PrivacyPage() {
             you sign in with Google, Google also shares your profile picture.
           </li>
           <li>
-            <strong>Bookings</strong>: the spot, times, vehicle type, number
-            plate, and any note you leave for the host.
+            <strong>Bookings</strong>: the place, times, vehicle type and plate
+            for parking, bag count and washroom visit times for Pit Stops, and
+            any note you leave for the host.
           </li>
           <li>
-            <strong>Spots you host</strong>: the address, map location, access
+            <strong>Places you host</strong>: the address, map location, access
             instructions, photos, arrival guide photos and markings, opening
-            hours, and prices.
+            hours, services offered, and prices.
+          </li>
+          <li>
+            <strong>Host ID verification</strong>: your ID document type, the
+            last 4 characters of the ID number, a photo of the ID, and a selfie.
+            Full Aadhaar numbers are never stored, and you mask the first 8
+            Aadhaar digits before uploading.
           </li>
           <li>
             <strong>Reviews</strong>: the rating and words you leave after a
@@ -85,21 +92,30 @@ export default function PrivacyPage() {
             name, number plate, vehicle type, times, and note.
           </li>
           <li>
-            <strong>Our team</strong>: account, spot, and booking details, to
-            review spots, resolve problems, and refund payments.
+            <strong>Our team</strong>: account, place, and booking details, to
+            review listings, resolve problems, and refund payments. Only
+            platform admins can view host ID photos and selfies, through
+            short-lived private links. Guests never see them.
           </li>
         </LegalList>
       </LegalSection>
 
-      <LegalSection title="5. How We Use It">
+      <LegalSection title="5. How Long We Keep Verification Photos">
         <p>
-          We use this information to run your account, show and take bookings,
-          pay hosts, send booking emails, answer support requests, and keep the
-          marketplace safe. We do not sell your data.
+          We delete host ID photos and selfies 90 days after a verification
+          request is approved or rejected.
         </p>
       </LegalSection>
 
-      <LegalSection title="6. Contact">
+      <LegalSection title="6. How We Use It">
+        <p>
+          We use this information to run your account, show and take bookings,
+          verify hosts, pay hosts, send booking emails, answer support requests,
+          and keep the marketplace safe. We do not sell your data.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="7. Contact">
         <p>
           Email <ContactEmailLink /> or <ContactLink /> to see, correct, or
           delete your data.

@@ -29,6 +29,6 @@ export const siteConfig = {
     grievanceOfficer: 'Yashveer Singh Jhala'
   },
   legal: {
-    lastUpdated: 'November 30, 2026'
+    lastUpdated: 'December 1, 2026'
   }
 }

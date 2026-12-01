@@ -15,9 +15,10 @@ export default function TermsPage() {
     <LegalPage title="Terms of Service">
       <p>
         These terms apply when you use {siteConfig.name}. By creating an
-        account, you agree to them. {siteConfig.name} connects drivers with
-        people who rent out parking space. We are not a party to the parking
-        arrangement itself.
+        account, you agree to them. {siteConfig.name} connects guests with local
+        hosts who offer parking, bag storage, or a washroom to freshen up. We
+        are a marketplace and do not park vehicles, hold bags, or operate the
+        washrooms ourselves.
       </p>
 
       <LegalSection title="1. Your Account">
@@ -28,19 +29,20 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="2. Booking as a Driver">
+      <LegalSection title="2. Booking as a Guest">
         <LegalList>
           <li>
             The price shown before you pay includes the service fee. You pay in
             the app; never pay a host outside it.
           </li>
           <li>
-            Park only in the space and during the times you booked, with the
-            vehicle and plate you entered.
+            Use only the space, bag storage, or washroom during the times you
+            booked. For parking, use the vehicle and plate you entered.
           </li>
           <li>
-            For Ask First spots, your payment is held until the host accepts. If
-            the host declines or does not answer in time, the hold is released.
+            For Ask First places, your payment is held until the host accepts.
+            If the host declines or does not answer in time, the hold is
+            released.
           </li>
           <li>
             Cancelling before the free cancellation cut-off shown on your pass
@@ -57,19 +59,61 @@ export default function TermsPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection title="3. Hosting a Spot">
+      <LegalSection title="3. Bag Storage">
         <LegalList>
           <li>
-            List only space you have the right to rent out, and check that your
+            Lock your bags before dropping them off. Never leave cash,
+            jewellery, passports, medicines, or anything illegal, hazardous, or
+            perishable.
+          </li>
+          <li>
+            The host keeps bags in a lockable place and hands them back only to
+            the guest who shows the pass.
+          </li>
+          <li>
+            Bags not collected within 7 days of the booking&apos;s end may be
+            handed to {siteConfig.name} or the police.
+          </li>
+          <li>
+            {siteConfig.name} is a marketplace and does not hold the bags
+            itself.
+          </li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection title="4. Washroom Use">
+        <LegalList>
+          <li>
+            One guest uses the washroom at a time unless the listing says
+            otherwise. Leave it clean for the next person.
+          </li>
+          <li>
+            Women-only washrooms are for women only. Confirm that before booking
+            and bring ID if the host asks at the door.
+          </li>
+          <li>
+            The host may refuse entry to someone who does not match the booking.
+          </li>
+        </LegalList>
+      </LegalSection>
+
+      <LegalSection title="5. Hosting a Place">
+        <LegalList>
+          <li>
+            List only space you have the right to offer, and check that your
             lease, society, or local rules allow it.
+          </li>
+          <li>
+            To list bag storage or a washroom, complete the ID verification
+            check first.
           </li>
           <li>
             Keep your hours, price, and photos accurate, and keep the space free
             for confirmed bookings.
           </li>
           <li>
-            We may review a spot before it goes live, and pause or remove spots
-            that break these terms.
+            We may review a place before it goes live, and pause or remove
+            listings that break these terms.
           </li>
           <li>
             We keep a commission from each booking and pay the rest to the UPI
@@ -79,24 +123,24 @@ export default function TermsPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection title="4. Payments">
+      <LegalSection title="6. Payments">
         <p>
           Payments are processed by Razorpay in India and by Stripe elsewhere,
-          under their own terms. Fees are shown before a driver pays and before
-          a host publishes. A change to our fees applies only to bookings made
+          under their own terms. Fees are shown before a guest pays and before a
+          host publishes. A change to our fees applies only to bookings made
           after it.
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Vehicles and Property">
+      <LegalSection title="7. Vehicles and Property">
         <p>
-          Drivers park at their own risk. Hosts are not responsible for loss or
-          damage to a vehicle unless they caused it, and drivers are responsible
-          for damage they cause to a host&apos;s property.
+          Guests park and store belongings at their own risk. Hosts are not
+          responsible for loss or damage unless they caused it, and guests are
+          responsible for damage they cause to a host&apos;s property.
         </p>
       </LegalSection>
 
-      <LegalSection title="6. Contact">
+      <LegalSection title="8. Contact">
         <p>
           Email <ContactEmailLink /> with questions about these terms or to
           report a problem with a booking.

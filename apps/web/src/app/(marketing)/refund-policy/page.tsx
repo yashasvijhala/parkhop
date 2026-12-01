@@ -28,24 +28,26 @@ export default async function RefundPolicyPage() {
   return (
     <LegalPage title="Refund and Cancellation Policy">
       <p>
-        This policy explains when you can cancel a parking booking on{' '}
-        {siteConfig.name} and how refunds work. The cut-off for your booking is
-        also shown on your parking pass before and after you pay.
+        This policy explains when you can cancel a parking or Pit Stop booking
+        on {siteConfig.name} and how refunds work. The same rules apply to both
+        parking and Pit Stops. The cut-off for your booking is shown on your
+        pass before and after you pay.
       </p>
 
-      <LegalSection title="1. Cancelling as a Driver">
+      <LegalSection title="1. Cancelling as a Guest">
         <LegalList>
           <li>
-            Cancel at least {window} before your stay starts and you get a full
-            refund, including the service fee and any EV charging fee.
+            Cancel at least {window} before your booking starts and you get a
+            full refund, including the service fee and any EV charging fee.
           </li>
           <li>
-            Cancel later than that, or after your stay has started, and no
-            refund is due, because the host has kept the space free for you.
+            Cancel later than that, or after your booking has started, and no
+            refund is due, because the host has held the space, bag slot, or
+            washroom for you.
           </li>
           <li>
-            Once a stay has ended, it can no longer be cancelled. If something
-            went wrong, <ContactLink /> and we will look into it.
+            Once a booking has ended, it can no longer be cancelled. If
+            something went wrong, <ContactLink /> and we will look into it.
           </li>
         </LegalList>
       </LegalSection>
@@ -95,10 +97,10 @@ export default async function RefundPolicyPage() {
 
       <LegalSection title="6. Service Delivery">
         <p>
-          {siteConfig.name} sells parking time, not physical goods, so nothing
-          is shipped. Once a booking is confirmed, your parking pass with the
-          address and directions is available straight away in the app and by
-          email.
+          {siteConfig.name} sells booking time for parking and Pit Stops, not
+          physical goods, so nothing is shipped. Once a booking is confirmed,
+          your pass with the address and instructions is available straight away
+          in the app and by email.
         </p>
       </LegalSection>
 
