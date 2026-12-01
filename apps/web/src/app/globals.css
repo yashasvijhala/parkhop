@@ -49,6 +49,7 @@
   --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 
+  --color-primary-ink: var(--primary-ink);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
   --color-cta-hover: var(--cta-hover);
@@ -197,7 +198,7 @@
 
 /* ─── Map pins ─────────────────────────────────────────────────── */
 
-/* A price tag: brand yellow, dark ink when chosen. */
+/* A price tag in the brand colour, dark when chosen. */
 .ph-pin {
   position: relative;
   padding: 6px 10px;
@@ -232,12 +233,12 @@
 }
 
 .ph-pin[data-selected='true'] {
-  background: var(--cta-foreground);
-  color: var(--cta);
+  background: var(--foreground);
+  color: var(--background);
   transform: translateY(-2px) scale(1.12);
   box-shadow:
     0 0 0 2px var(--card),
-    0 10px 22px -8px color-mix(in oklab, var(--cta-foreground) 70%, black);
+    0 10px 22px -8px color-mix(in oklab, var(--foreground) 70%, black);
   z-index: 2;
 }
 

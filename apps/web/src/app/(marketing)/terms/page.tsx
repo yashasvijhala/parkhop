@@ -48,7 +48,7 @@ export default function TermsPage() {
             cancels, you get a full refund. See the{' '}
             <Link
               href="/refund-policy"
-              className="text-primary underline underline-offset-4"
+              className="text-primary-ink underline underline-offset-4"
             >
               Refund and Cancellation Policy
             </Link>{' '}

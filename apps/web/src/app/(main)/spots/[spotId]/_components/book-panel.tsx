@@ -208,7 +208,7 @@ export function BookForm({
 
       {spot.evCharger ? (
         <label className="bg-secondary/70 mt-2 flex cursor-pointer items-center gap-3 rounded-2xl p-3">
-          <span className="bg-card text-primary flex size-10 shrink-0 items-center justify-center rounded-full border">
+          <span className="bg-card text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full border">
             <PlugZap className="size-5" />
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
@@ -244,7 +244,7 @@ export function BookForm({
           <button
             type="button"
             onClick={() => setNoteOpen(true)}
-            className="text-primary text-sm font-semibold"
+            className="text-primary-ink text-sm font-semibold"
           >
             Add a note for the host
           </button>
@@ -304,7 +304,7 @@ export function BookBar({
           className="ml-auto min-w-40 flex-1 justify-between pr-2 pl-6 sm:flex-none"
         >
           Continue
-          <span className="bg-primary-foreground text-primary flex size-10 items-center justify-center rounded-full">
+          <span className="bg-primary-foreground text-primary-ink flex size-10 items-center justify-center rounded-full">
             <ArrowRight className="size-5" />
           </span>
         </Button>
@@ -376,7 +376,7 @@ export function ConfirmSheet({
           result.razorpay,
           getComputedStyle(document.documentElement)
             .getPropertyValue('--primary')
-            .trim() || '#0052e5'
+            .trim() || '#ef4f10'
         )
         if (!reply) {
           toastErrorMessage(

@@ -118,7 +118,7 @@ export function HostCalendar() {
       <Frame>
         <PageHeader title="Calendar" />
         <div className="bg-card flex flex-col items-center gap-3 rounded-3xl border p-10 text-center">
-          <CalendarPlus className="text-primary size-9" />
+          <CalendarPlus className="text-primary-ink size-9" />
           <p className="font-semibold">List a space to manage its calendar</p>
           <Button asChild>
             <Link href="/host/spots/new">List a Space</Link>

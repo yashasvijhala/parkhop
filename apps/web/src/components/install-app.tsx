@@ -287,7 +287,7 @@ function Steps({
           key={index}
           className="flex items-center gap-3 rounded-2xl bg-white/[0.06] p-2.5 text-sm text-white/80 [&_b]:font-semibold [&_b]:text-white"
         >
-          <span className="bg-primary-foreground text-primary relative flex size-9 shrink-0 items-center justify-center rounded-xl">
+          <span className="bg-primary-foreground text-primary-ink relative flex size-9 shrink-0 items-center justify-center rounded-xl">
             <step.icon className="size-[18px]" />
             <span className="bg-foreground text-background absolute -top-1.5 -left-1.5 flex size-5 items-center justify-center rounded-full text-[11px] font-bold tabular-nums">
               {index + 1}
@@ -311,7 +311,7 @@ function PromptButton({
     <button
       type="button"
       onClick={onClick}
-      className="bg-primary-foreground text-primary focus-visible:ring-primary-foreground/40 flex h-13 w-full items-center justify-center gap-2 rounded-full px-5 font-semibold transition-transform hover:scale-[1.02] focus-visible:ring-3 focus-visible:outline-none"
+      className="bg-primary-foreground text-primary-ink focus-visible:ring-primary-foreground/40 flex h-13 w-full items-center justify-center gap-2 rounded-full px-5 font-semibold transition-transform hover:scale-[1.02] focus-visible:ring-3 focus-visible:outline-none"
     >
       <DownloadIcon className="size-4" />
       {children}

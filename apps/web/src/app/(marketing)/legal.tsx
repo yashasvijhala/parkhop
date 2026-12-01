@@ -61,7 +61,7 @@ export function LegalList({ children }: { children: ReactNode }) {
 }
 
 const linkClassName =
-  'text-primary focus-visible:ring-ring/50 rounded-sm underline underline-offset-4 focus-visible:ring-3 focus-visible:outline-none'
+  'text-primary-ink focus-visible:ring-ring/50 rounded-sm underline underline-offset-4 focus-visible:ring-3 focus-visible:outline-none'
 
 /** Inline link to the contact page. */
 export function ContactLink() {

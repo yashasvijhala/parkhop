@@ -20,7 +20,7 @@ export function EarningsEstimate() {
         <p className="text-muted-foreground text-sm font-medium">
           You could earn up to
         </p>
-        <p className="text-primary text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
+        <p className="text-primary-ink text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
           {formatMoney(monthly, 'INR')}
           <span className="text-muted-foreground text-lg font-medium tracking-normal">
             {' '}

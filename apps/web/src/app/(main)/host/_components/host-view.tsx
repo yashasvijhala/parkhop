@@ -363,7 +363,7 @@ export function HostView({
           {mySpots.length ? (
             <Button
               asChild
-              className="h-10 rounded-full px-4 md:h-11 md:px-5"
+              className="bg-card text-foreground hover:bg-card/90 h-10 rounded-full px-4 md:h-11 md:px-5"
             >
               <Link href="/host/spots/new">
                 <Plus />
@@ -840,7 +840,7 @@ function ManualPayouts({ data }: { data: Overview }) {
       }}
     >
       <div className="flex items-start gap-3">
-        <Banknote className="text-primary size-6 shrink-0" />
+        <Banknote className="text-primary-ink size-6 shrink-0" />
         <div>
           <p className="font-semibold">
             {saved ? 'Change where you get paid' : 'Where should we pay you?'}
@@ -996,7 +996,7 @@ function StripePayouts({ data }: { data: Overview }) {
   return (
     <section className="bg-card flex flex-col gap-4 rounded-3xl border-2 border-dashed p-5">
       <div className="flex items-start gap-3">
-        <Banknote className="text-primary size-6 shrink-0" />
+        <Banknote className="text-primary-ink size-6 shrink-0" />
         <div>
           <p className="font-semibold">
             {data.account ? 'Finish setting up payouts' : 'Set up payouts'}

@@ -83,7 +83,7 @@ export function SpotCard({
           <span className="line-clamp-1">{spot.title}</span>
           {spot.evCharger ? (
             <PlugZap
-              className="text-primary size-4 shrink-0"
+              className="text-primary-ink size-4 shrink-0"
               aria-label="EV charging"
             />
           ) : null}
@@ -163,7 +163,7 @@ export function SpotRow({
             {durationLabel(minutes)}
           </Pill>
           {spot.evCharger ? (
-            <span className="text-primary ml-auto flex items-center gap-1 text-xs font-semibold">
+            <span className="text-primary-ink ml-auto flex items-center gap-1 text-xs font-semibold">
               <PlugZap className="size-3.5" aria-hidden />
               EV
             </span>

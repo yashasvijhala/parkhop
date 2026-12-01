@@ -108,7 +108,7 @@ export default function HomePage() {
           <ul className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-sm">
             {PROMISES.map(promise => (
               <li key={promise} className="flex items-center gap-1.5">
-                <Check className="text-primary size-4" />
+                <Check className="text-primary-ink size-4" />
                 {promise}
               </li>
             ))}
@@ -129,7 +129,7 @@ export default function HomePage() {
         {REASONS.map(({ Icon, title, body }) => (
           <div key={title} className="flex gap-4">
             <Icon
-              className="text-primary mt-0.5 size-6 shrink-0"
+              className="text-primary-ink mt-0.5 size-6 shrink-0"
               strokeWidth={1.75}
             />
             <div className="flex flex-col gap-1">
@@ -157,7 +157,7 @@ export default function HomePage() {
             {STEPS.map((step, index) => (
               <li key={step.title} className="flex flex-col gap-6">
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-primary text-sm font-semibold tabular-nums">
+                  <span className="text-primary-ink text-sm font-semibold tabular-nums">
                     Step {index + 1}
                   </span>
                   <h3 className="text-xl font-semibold tracking-tight">
@@ -255,7 +255,7 @@ export default function HomePage() {
             Something else?{' '}
             <Link
               href="/contact-us"
-              className="text-primary font-medium underline-offset-4 hover:underline"
+              className="text-primary-ink font-medium underline-offset-4 hover:underline"
             >
               Write to us
             </Link>
@@ -288,7 +288,11 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button asChild size="xl">
+            <Button
+              asChild
+              size="xl"
+              className="bg-card text-foreground hover:bg-card/90"
+            >
               <Link href="/find">Find Parking</Link>
             </Button>
             <Button

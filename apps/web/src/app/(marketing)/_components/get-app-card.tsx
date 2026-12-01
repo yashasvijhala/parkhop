@@ -137,7 +137,7 @@ export function GetAppCard() {
           <button
             type="button"
             onClick={install}
-            className="text-primary self-start text-[13px] font-semibold underline-offset-4 hover:underline"
+            className="text-primary-ink self-start text-[13px] font-semibold underline-offset-4 hover:underline"
           >
             Install on this computer
           </button>

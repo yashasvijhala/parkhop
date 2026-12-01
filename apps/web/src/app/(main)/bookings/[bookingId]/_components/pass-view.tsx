@@ -91,7 +91,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
       <div className="mx-auto flex max-w-lg flex-col gap-4 px-4 py-8">
         {settling ? (
           <p className="flex items-center justify-center gap-2 py-6 font-semibold">
-            <LoaderCircle className="text-primary size-5 animate-spin" />
+            <LoaderCircle className="text-primary-ink size-5 animate-spin" />
             Confirming your payment…
           </p>
         ) : null}
@@ -176,12 +176,12 @@ export function PassView({ bookingId }: { bookingId: string }) {
         {confirmed && spot.address ? (
           <section className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <MapPin className="text-primary mt-0.5 size-5 shrink-0" />
+              <MapPin className="text-primary-ink mt-0.5 size-5 shrink-0" />
               <p className="font-semibold">{spot.address}</p>
             </div>
             {spot.accessInstructions ? (
               <div className="flex items-start gap-3">
-                <KeyRound className="text-primary mt-0.5 size-5 shrink-0" />
+                <KeyRound className="text-primary-ink mt-0.5 size-5 shrink-0" />
                 <p className="text-sm whitespace-pre-line">
                   {spot.accessInstructions}
                 </p>

@@ -161,7 +161,7 @@ export function ArrivalGuideEditor({
           onClick={() => fileInput.current?.click()}
           {...drop.dropProps}
           className={cn(
-            'border-primary/30 text-primary hover:bg-card flex h-28 flex-col items-center justify-center gap-2 rounded-[1.5rem] border-2 border-dashed text-sm font-semibold transition-colors',
+            'border-primary/30 text-primary-ink hover:bg-card flex h-28 flex-col items-center justify-center gap-2 rounded-[1.5rem] border-2 border-dashed text-sm font-semibold transition-colors',
             drop.dragging && 'bg-accent border-primary'
           )}
         >

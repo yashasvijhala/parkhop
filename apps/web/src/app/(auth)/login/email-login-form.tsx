@@ -91,7 +91,7 @@ export const EmailLoginForm = ({
   if (isSent) {
     return (
       <div className="rounded-lg border p-4 text-center">
-        <Mail className="text-primary mx-auto mb-2 size-6" />
+        <Mail className="text-primary-ink mx-auto mb-2 size-6" />
         <h3 className="mb-1 text-sm font-medium">Check Your Email</h3>
         <p className="text-muted-foreground text-xs">
           We&apos;ve sent a magic link to <strong>{isSent}</strong>

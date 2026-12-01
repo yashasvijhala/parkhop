@@ -78,7 +78,7 @@ export function AccountView({
               : 'Your spots, calendar, and earnings.'}
           </span>
         </span>
-        <span className="text-primary flex size-10 shrink-0 items-center justify-center">
+        <span className="text-primary-ink flex size-10 shrink-0 items-center justify-center">
           {hosting ? <Car className="size-5" /> : <House className="size-5" />}
         </span>
       </Link>
@@ -90,7 +90,7 @@ export function AccountView({
               href={href}
               className="hover:bg-muted flex h-14 items-center gap-3 px-4 font-semibold"
             >
-              <Icon className="text-primary size-5" />
+              <Icon className="text-primary-ink size-5" />
               <span className="flex-1">{label}</span>
               <ChevronRight className="text-muted-foreground size-4" />
             </Link>
@@ -102,7 +102,7 @@ export function AccountView({
             onClick={() => setRateOpen(true)}
             className="hover:bg-muted flex h-14 w-full items-center gap-3 px-4 text-left font-semibold"
           >
-            <Star className="text-primary size-5" />
+            <Star className="text-primary-ink size-5" />
             <span className="flex-1">Rate the App</span>
             <ChevronRight className="text-muted-foreground size-4" />
           </button>

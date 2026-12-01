@@ -72,7 +72,7 @@ export function HeroSearch() {
           onClick={() => (place ? go(place) : locate())}
         >
           {place ? 'Find Parking' : 'Find Parking Near Me'}
-          <span className="bg-primary-foreground text-primary ml-4 flex size-9 items-center justify-center rounded-full">
+          <span className="bg-primary-foreground text-primary-ink ml-4 flex size-9 items-center justify-center rounded-full">
             <ArrowRight className="size-4" />
           </span>
         </Button>

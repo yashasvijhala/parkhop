@@ -163,7 +163,7 @@ export function PlaceSearch({
             type="button"
             onClick={onMap}
             aria-label="Show the map"
-            className="text-primary hover:bg-accent flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors md:hidden"
+            className="text-primary-ink hover:bg-accent flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors md:hidden"
           >
             <MapIcon className="size-5" />
             Map
@@ -173,7 +173,7 @@ export function PlaceSearch({
             type="button"
             onClick={onLocate}
             aria-label="Use my location"
-            className="text-primary hover:bg-accent flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
+            className="text-primary-ink hover:bg-accent flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
           >
             {locating ? (
               <LoaderCircle className="size-5 animate-spin" />
@@ -244,7 +244,7 @@ export function PlaceSearch({
                 type="button"
                 onMouseDown={event => event.preventDefault()}
                 onClick={searchWide}
-                className="hover:bg-muted text-primary flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold"
+                className="hover:bg-muted text-primary-ink flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold"
               >
                 <SearchCheck className="size-4" />
                 Not listed? Search all addresses for “{query}”

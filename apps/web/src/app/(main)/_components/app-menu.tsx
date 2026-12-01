@@ -159,7 +159,7 @@ export function AppMenu({
             onClick={() => setOpen(false)}
             className="text-foreground hover:bg-secondary/70 flex items-center gap-3 border-b px-6 pb-5 text-xl font-semibold transition-colors"
           >
-            <CircleUserRound className="text-primary size-7" />
+            <CircleUserRound className="text-primary-ink size-7" />
             Log In or Sign Up
           </Link>
         )}
@@ -173,7 +173,7 @@ export function AppMenu({
                 onClick={() => setOpen(false)}
                 className={rowClass}
               >
-                <Icon className="text-primary size-5" />
+                <Icon className="text-primary-ink size-5" />
                 {label}
               </Link>
             ) : (
@@ -186,7 +186,7 @@ export function AppMenu({
                 }}
                 className={rowClass}
               >
-                <Icon className="text-primary size-5" />
+                <Icon className="text-primary-ink size-5" />
                 {label}
               </button>
             )

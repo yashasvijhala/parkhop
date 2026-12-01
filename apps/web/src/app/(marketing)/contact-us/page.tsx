@@ -18,7 +18,7 @@ export default function ContactUsPage() {
       value: (
         <a
           href={`mailto:${email}`}
-          className="text-primary underline-offset-4 hover:underline"
+          className="text-primary-ink underline-offset-4 hover:underline"
         >
           {email}
         </a>
@@ -31,7 +31,7 @@ export default function ContactUsPage() {
           value: (
             <a
               href={`tel:${phone.replace(/\s/g, '')}`}
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary-ink underline-offset-4 hover:underline"
             >
               {phone}
             </a>
@@ -74,7 +74,7 @@ export default function ContactUsPage() {
         <dl className="flex flex-col gap-4">
           {details.map(({ Icon, label, value }) => (
             <div key={label} className="flex gap-3">
-              <Icon className="text-primary mt-0.5 size-5 shrink-0" />
+              <Icon className="text-primary-ink mt-0.5 size-5 shrink-0" />
               <div className="flex flex-col gap-0.5">
                 <dt className="font-semibold">{label}</dt>
                 <dd className="text-muted-foreground">{value}</dd>

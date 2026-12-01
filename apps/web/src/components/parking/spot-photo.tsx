@@ -87,7 +87,7 @@ export function SpotPhoto({
       role="img"
       aria-label={alt}
       className={cn(
-        'from-accent to-secondary text-primary flex items-center justify-center bg-linear-to-br',
+        'from-accent to-secondary text-primary-ink flex items-center justify-center bg-linear-to-br',
         className
       )}
     >

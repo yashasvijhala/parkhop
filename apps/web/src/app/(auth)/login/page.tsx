@@ -114,7 +114,7 @@ export default async function LoginPage({
           <div className="text-muted-foreground text-center text-sm">
             <Link
               href="/"
-              className="text-primary underline-offset-4 hover:underline"
+              className="text-primary-ink underline-offset-4 hover:underline"
             >
               Return to Home Page
             </Link>

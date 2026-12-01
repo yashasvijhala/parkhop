@@ -159,7 +159,7 @@ function SpotPage({
               }
               className="bg-card/95 text-foreground absolute right-3 bottom-3 flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-md backdrop-blur"
             >
-              <MapIcon className="text-primary size-4" />
+              <MapIcon className="text-primary-ink size-4" />
               Map
             </button>
           </div>
@@ -234,7 +234,7 @@ function SpotPage({
                     key={option}
                     className="bg-card flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium"
                   >
-                    <Icon className="text-primary size-4" />
+                    <Icon className="text-primary-ink size-4" />
                     {VEHICLE_LABELS[option]}
                   </li>
                 )
@@ -253,7 +253,7 @@ function SpotPage({
 
           {spot.evCharger ? (
             <section className="bg-card flex items-center gap-4 rounded-[1.75rem] border p-4">
-              <span className="bg-accent text-primary flex size-12 shrink-0 items-center justify-center rounded-2xl">
+              <span className="bg-accent text-primary-ink flex size-12 shrink-0 items-center justify-center rounded-2xl">
                 <PlugZap className="size-6" />
               </span>
               <span className="flex min-w-0 flex-col">
@@ -320,7 +320,7 @@ function SpotPage({
               />
             </div>
             <p className="text-muted-foreground flex items-start gap-2 text-sm">
-              <ShieldCheck className="text-primary mt-0.5 size-4 shrink-0" />
+              <ShieldCheck className="text-primary-ink mt-0.5 size-4 shrink-0" />
               The pin is a short walk from the spot. The exact address and how
               to get in unlock as soon as your booking is confirmed.
             </p>
@@ -335,7 +335,7 @@ function SpotPage({
                 Hosted by {data.host.firstName}
                 {data.host.verified ? (
                   <BadgeCheck
-                    className="text-primary size-4"
+                    className="text-primary-ink size-4"
                     aria-label="Verified host"
                   />
                 ) : null}

@@ -459,7 +459,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             title={spot ? 'Listing Editor' : 'New Spot'}
           />
           <div>
-            <p className="text-primary text-sm font-semibold">
+            <p className="text-primary-ink text-sm font-semibold">
               Step {step + 1} of {STEPS.length}
             </p>
             <h1 className="text-3xl font-semibold tracking-tight">
@@ -531,9 +531,9 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 className="bg-card text-foreground hover:bg-secondary absolute right-3 bottom-3 flex h-11 items-center gap-2 rounded-full pr-4 pl-3 text-sm font-semibold shadow-md"
               >
                 {locating ? (
-                  <LoaderCircle className="text-primary size-4 animate-spin" />
+                  <LoaderCircle className="text-primary-ink size-4 animate-spin" />
                 ) : (
-                  <Navigation className="text-primary size-4" />
+                  <Navigation className="text-primary-ink size-4" />
                 )}
                 Use My Current Location
               </button>
@@ -619,7 +619,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                         <Icon
                           className={cn(
                             'size-4 shrink-0',
-                            on ? 'text-primary' : 'text-muted-foreground'
+                            on ? 'text-primary-ink' : 'text-muted-foreground'
                           )}
                         />
                         <span className="truncate">
@@ -713,7 +713,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
             <section className="bg-card flex flex-col gap-4 rounded-2xl border p-4">
               <label className="flex cursor-pointer items-center justify-between gap-4">
                 <span className="flex items-center gap-3">
-                  <span className="bg-accent text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+                  <span className="bg-accent text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
                     <PlugZap className="size-5" />
                   </span>
                   <span>
@@ -1011,7 +1011,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               from your computer, or tap to choose.
             </p>
             {photoDrop.dragging ? (
-              <div className="bg-accent/90 text-primary pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[2rem] text-base font-semibold">
+              <div className="bg-accent/90 text-primary-ink pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[2rem] text-base font-semibold">
                 <ImagePlus className="size-8" />
                 Drop to add{' '}
                 {MAX_SPOT_PHOTOS - photos.length > 1 ? 'photos' : 'the photo'}
@@ -1063,7 +1063,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                   onClick={() => fileInput.current?.click()}
                   disabled={uploading > 0}
                   className={cn(
-                    'text-primary hover:bg-secondary border-primary/30 flex flex-col items-center justify-center gap-2 rounded-[1.25rem] border-2 border-dashed text-sm font-semibold',
+                    'text-primary-ink hover:bg-secondary border-primary/30 flex flex-col items-center justify-center gap-2 rounded-[1.25rem] border-2 border-dashed text-sm font-semibold',
                     photos.length ? 'aspect-[4/3]' : 'col-span-full h-56'
                   )}
                 >
