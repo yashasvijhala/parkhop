@@ -1139,8 +1139,8 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               </p>
             ) : null}
             <p className="text-muted-foreground text-sm">
-              Publishing sends the spot for a quick check. You also need payouts
-              set up on the Host tab, so you get paid for every booking.
+              Publishing sends the spot for a quick check. Add where we should
+              pay you on the Host tab, so you get paid for every booking.
             </p>
           </section>
         ) : null}

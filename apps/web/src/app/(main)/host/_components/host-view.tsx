@@ -847,7 +847,7 @@ function ManualPayouts({ data }: { data: Overview }) {
           </p>
           <p className="text-muted-foreground text-sm">
             We send your earnings every week, for stays that have ended.
-            {saved ? '' : ' Your spots go live once this is saved.'}
+            {saved ? '' : ' Add it so we can pay you for every booking.'}
           </p>
         </div>
       </div>

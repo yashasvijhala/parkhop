@@ -24,7 +24,7 @@ import {
   deleteOwnedFileQuietly,
   isR2Key
 } from '~/lib/storage'
-import { paymentsEnabled } from '~/lib/stripe'
+import { paymentsEnabled, payoutMode } from '~/lib/stripe'
 import { stringValidation } from '~/lib/validations'
 import {
   addSpotPhotoSchema,
@@ -333,7 +333,13 @@ export const submitSpotAction = authActionClient
             'Add at least one photo so drivers can recognise the spot.'
           )
         }
-        if (paymentsEnabled() && !account?.chargesEnabled) {
+        // Stripe hosts must finish payout setup first. Hosts paid by hand
+        // (UPI or bank) can add those details after going live.
+        if (
+          paymentsEnabled() &&
+          payoutMode() === 'stripe' &&
+          !account?.chargesEnabled
+        ) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             'Set up payouts first, so you get paid for every booking.'

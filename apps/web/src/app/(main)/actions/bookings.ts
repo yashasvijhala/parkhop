@@ -99,7 +99,10 @@ export const createBookingAction = authActionClient
             'Payments are not set up yet, so spots cannot be booked. Try again later.'
           )
         }
-        if (!row.account?.chargesEnabled) {
+        // Stripe pays hosts as it charges, so it needs their account first.
+        // Razorpay takes the whole payment and hosts are paid afterwards, so
+        // a host can add their UPI ID or bank later.
+        if (provider === 'stripe' && !row.account?.chargesEnabled) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             'This host is still setting up payouts. Try another spot nearby.'
@@ -270,7 +273,7 @@ export const createBookingAction = authActionClient
                 capture_method:
                   spot.bookingMode === 'request' ? 'manual' : 'automatic',
                 application_fee_amount: fees.platformFee,
-                transfer_data: { destination: row.account.stripeAccountId! },
+                transfer_data: { destination: row.account!.stripeAccountId! },
                 metadata: { bookingId: booking.id }
               },
               metadata: { bookingId: booking.id },

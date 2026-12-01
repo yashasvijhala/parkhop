@@ -9,7 +9,7 @@ import {
   quote,
   stayPrice
 } from '@parkhop/core/parking'
-import { and, asc, between, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, between, desc, eq, inArray, or } from 'drizzle-orm'
 import { db } from '~/db'
 import {
   hostAccountsTable,
@@ -24,6 +24,7 @@ import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { actionClient, withWideEvent } from '~/lib/safe-action'
 import { paymentsEnabled, providerFor } from '~/lib/stripe'
+import { razorpayEnabled } from '~/lib/razorpay'
 import {
   featuredSpotsSchema,
   getSpotSchema,
@@ -50,12 +51,20 @@ async function coverPhotos(spotIds: string[]) {
   return covers
 }
 
-/** Live spots whose host can be paid; any live spot while payments are off. */
+/**
+ * Live spots that can take a booking. Stripe needs the host's payout account
+ * first; Razorpay (rupee spots) pays hosts afterwards, so any live one will do.
+ */
 const bookable = () =>
   paymentsEnabled()
     ? and(
         eq(spotsTable.status, 'active'),
-        eq(hostAccountsTable.chargesEnabled, true)
+        razorpayEnabled()
+          ? or(
+              eq(spotsTable.currency, 'INR'),
+              eq(hostAccountsTable.chargesEnabled, true)
+            )
+          : eq(hostAccountsTable.chargesEnabled, true)
       )
     : eq(spotsTable.status, 'active')
 
