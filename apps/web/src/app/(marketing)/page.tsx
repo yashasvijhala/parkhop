@@ -1,11 +1,19 @@
 import { EV_CONNECTOR_LABELS, EV_CONNECTORS } from '@parkhop/core/parking'
 import { BadgeCheck, Check, LockKeyhole, ShieldCheck } from 'lucide-react'
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '~/components/ui/button'
 import { siteConfig } from '~/lib/siteConfig'
 import { HeroSearch } from './_components/hero-search'
 import { EarningsEstimate } from './earnings-estimate'
+
+export const metadata: Metadata = {
+  title: {
+    absolute: `${siteConfig.name} | ${siteConfig.tagline}`
+  },
+  description: siteConfig.description
+}
 
 const FAQ = [
   {

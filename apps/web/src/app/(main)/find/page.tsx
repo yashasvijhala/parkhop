@@ -2,9 +2,24 @@ import type { Metadata } from 'next'
 import { getAuthSession } from '~/lib/auth'
 import { FindView } from './_components/find-view'
 
-export const metadata: Metadata = {
-  title: 'Explore',
-  description: 'Free spots at homes near you, priced for your stay.'
+export async function generateMetadata({
+  searchParams
+}: {
+  searchParams: Promise<{ service?: string | string[] }>
+}): Promise<Metadata> {
+  const { service } = await searchParams
+  if (service === 'pitstop') {
+    return {
+      title: 'Luggage Storage and Freshen Up Near You',
+      description:
+        "Drop your bags and freshen up at a local's home near stations, bus stands, and busy neighbourhoods."
+    }
+  }
+  return {
+    title: 'Parking Near You',
+    description:
+      "Free driveways, garages, and bays at locals' homes near you, priced for your stay."
+  }
 }
 
 export default async function FindPage() {

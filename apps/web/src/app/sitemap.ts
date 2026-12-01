@@ -3,6 +3,15 @@ import { env } from '~/env'
 
 export const dynamic = 'force-dynamic'
 
+const PIT_STOP_CITIES = [
+  'indore',
+  'mumbai',
+  'delhi',
+  'bengaluru',
+  'pune',
+  'jaipur'
+]
+
 /** Public pages only. Staging returns an empty sitemap. */
 export default function sitemap(): MetadataRoute.Sitemap {
   if (env.APP_ENV === 'staging') return []
@@ -13,6 +22,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     '/',
     '/find',
+    '/find?service=pitstop',
+    ...PIT_STOP_CITIES.map(city => `/pit-stop/${city}`),
     '/contact-us',
     '/refund-policy',
     '/privacy',
