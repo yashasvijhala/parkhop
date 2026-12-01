@@ -345,3 +345,31 @@ export function headlinePrice(place: Offering, kind?: BookingKind) {
   }
   return { amount: place.freshen?.price ?? 0, unit: 'a visit' }
 }
+
+// ─── Host verification ──────────────────────────────────────────
+
+export const HOST_VERIFICATION_STATUSES = [
+  'pending',
+  'approved',
+  'rejected'
+] as const
+export type HostVerificationStatus = (typeof HOST_VERIFICATION_STATUSES)[number]
+
+export const HOST_VERIFICATION_DOC_TYPES = [
+  'aadhaar',
+  'pan',
+  'passport',
+  'driving_licence'
+] as const
+export type HostVerificationDocType =
+  (typeof HOST_VERIFICATION_DOC_TYPES)[number]
+
+export const HOST_VERIFICATION_DOC_LABELS: Record<
+  HostVerificationDocType,
+  string
+> = {
+  aadhaar: 'Aadhaar (first 8 digits masked)',
+  pan: 'PAN Card',
+  passport: 'Passport',
+  driving_licence: 'Driving Licence'
+}

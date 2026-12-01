@@ -19,5 +19,6 @@ export const generateUploadUrlSchema = z.object({
     .number()
     .int()
     .positive()
-    .max(MAX_FILE_SIZE_BYTES, `Choose a file under ${MAX_FILE_SIZE_MB} MB.`)
+    .max(MAX_FILE_SIZE_BYTES, `Choose a file under ${MAX_FILE_SIZE_MB} MB.`),
+  scope: z.enum(['public', 'private']).default('public')
 })

@@ -12,6 +12,7 @@ import {
   MessageCircle,
   MessageSquare,
   Percent,
+  ShieldCheck,
   SquareParking,
   Ticket,
   Users
@@ -34,6 +35,11 @@ const adminNavigation: SidebarNavGroup[] = [
     label: 'Marketplace',
     items: [
       { title: 'Spots', url: '/admin/spots', icon: SquareParking },
+      {
+        title: 'Verifications',
+        url: '/admin/verifications',
+        icon: ShieldCheck
+      },
       { title: 'Bookings', url: '/admin/bookings', icon: CalendarClock },
       { title: 'Payouts Owed', url: '/admin/payouts', icon: Banknote }
     ]

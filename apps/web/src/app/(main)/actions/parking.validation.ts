@@ -32,13 +32,18 @@ import {
   FRESHEN_AMENITIES,
   FRESHEN_LENGTHS,
   FRESHEN_WHEN,
+  HOST_VERIFICATION_DOC_TYPES,
   MAX_BAGS_PER_BOOKING,
   MAX_FRESHEN_ROOMS,
   MAX_LUGGAGE_CAPACITY,
   SERVICES
 } from '@parkhop/core/services'
 import { z } from 'zod'
-import { imageUrlValidation, stringValidation } from '~/lib/validations'
+import {
+  imageUrlValidation,
+  privateImageUrlValidation,
+  stringValidation
+} from '~/lib/validations'
 
 const latitude = z.number().min(-90).max(90)
 const longitude = z.number().min(-180).max(180)
@@ -465,3 +470,25 @@ export const setBlockedDatesSchema = z.object({
     .array(z.string().regex(DATE_KEY, 'Use dates like 2026-12-24.'))
     .max(MAX_BLOCKED_DATES, `Block up to ${MAX_BLOCKED_DATES} days at a time.`)
 })
+
+/** Manual host ID check: type, last 4 characters only, and private uploads. */
+export const submitHostVerificationSchema = z
+  .object({
+    documentType: z.enum(HOST_VERIFICATION_DOC_TYPES),
+    last4: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{4}$/, 'Enter the last 4 characters of your ID.'),
+    documentKey: privateImageUrlValidation,
+    selfieKey: privateImageUrlValidation
+  })
+  .superRefine((value, ctx) => {
+    if (value.documentType === 'aadhaar' && !/^\d{4}$/.test(value.last4)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter the last 4 digits of your Aadhaar number.',
+        path: ['last4']
+      })
+    }
+  })

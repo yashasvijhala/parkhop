@@ -23,6 +23,7 @@ import { and, asc, between, desc, eq, inArray, or } from 'drizzle-orm'
 import { db } from '~/db'
 import {
   hostAccountsTable,
+  hostVerificationsTable,
   reviewsTable,
   spotPhotosTable,
   spotsTable,
@@ -343,13 +344,18 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           spot: spotsTable,
           hostName: usersTable.name,
           hostSince: usersTable.createdAt,
-          verified: hostAccountsTable.chargesEnabled
+          chargesEnabled: hostAccountsTable.chargesEnabled,
+          verificationStatus: hostVerificationsTable.status
         })
         .from(spotsTable)
         .innerJoin(usersTable, eq(usersTable.id, spotsTable.hostId))
         .leftJoin(
           hostAccountsTable,
           eq(hostAccountsTable.userId, spotsTable.hostId)
+        )
+        .leftJoin(
+          hostVerificationsTable,
+          eq(hostVerificationsTable.userId, spotsTable.hostId)
         )
         .where(eq(spotsTable.id, spotId))
       const isHost = row && ctx.user?.id === row.spot.hostId
@@ -494,7 +500,8 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         host: {
           firstName: row.hostName.split(' ')[0]!,
           since: row.hostSince,
-          verified: Boolean(row.verified)
+          verified:
+            row.verificationStatus === 'approved' || Boolean(row.chargesEnabled)
         },
         isHost: Boolean(isHost),
         photos: photos.map(photo => ({ id: photo.id, url: photoUrl(photo) })),

@@ -5,6 +5,7 @@ import { db } from '~/db'
 import {
   bookingsTable,
   hostAccountsTable,
+  hostVerificationsTable,
   spotsTable,
   usersTable
 } from '~/db/schema'
@@ -17,13 +18,19 @@ import {
 } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
+import {
+  assertPersistablePrivateImageValue,
+  confirmUpload,
+  isR2Key
+} from '~/lib/storage'
 import { paymentsEnabled, payoutMode, stripe } from '~/lib/stripe'
 import {
   answerRequestSchema,
   cancelBookingSchema,
   PAYOUT_COUNTRIES,
   payoutDetailsSchema,
-  startPayoutsSchema
+  startPayoutsSchema,
+  submitHostVerificationSchema
 } from './parking.validation'
 
 /** A booking at one of your spots. */
@@ -88,52 +95,56 @@ export const getHostOverviewAction = authActionClient.action(
       timeZone: spotsTable.timeZone,
       driverName: usersTable.name
     }
-    const [account, requests, upcoming, earnings] = await Promise.all([
-      db.query.hostAccountsTable.findFirst({
-        where: eq(hostAccountsTable.userId, user.id)
-      }),
-      db
-        .select(select)
-        .from(bookingsTable)
-        .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
-        .leftJoin(usersTable, eq(usersTable.id, bookingsTable.driverId))
-        .where(
-          and(
-            eq(bookingsTable.hostId, user.id),
-            eq(bookingsTable.status, 'requested')
+    const [account, verification, requests, upcoming, earnings] =
+      await Promise.all([
+        db.query.hostAccountsTable.findFirst({
+          where: eq(hostAccountsTable.userId, user.id)
+        }),
+        db.query.hostVerificationsTable.findFirst({
+          where: eq(hostVerificationsTable.userId, user.id)
+        }),
+        db
+          .select(select)
+          .from(bookingsTable)
+          .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
+          .leftJoin(usersTable, eq(usersTable.id, bookingsTable.driverId))
+          .where(
+            and(
+              eq(bookingsTable.hostId, user.id),
+              eq(bookingsTable.status, 'requested')
+            )
           )
-        )
-        .orderBy(asc(bookingsTable.expiresAt)),
-      db
-        .select(select)
-        .from(bookingsTable)
-        .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
-        .leftJoin(usersTable, eq(usersTable.id, bookingsTable.driverId))
-        .where(
-          and(
-            eq(bookingsTable.hostId, user.id),
-            eq(bookingsTable.status, 'confirmed'),
-            gte(bookingsTable.endAt, now)
+          .orderBy(asc(bookingsTable.expiresAt)),
+        db
+          .select(select)
+          .from(bookingsTable)
+          .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
+          .leftJoin(usersTable, eq(usersTable.id, bookingsTable.driverId))
+          .where(
+            and(
+              eq(bookingsTable.hostId, user.id),
+              eq(bookingsTable.status, 'confirmed'),
+              gte(bookingsTable.endAt, now)
+            )
           )
-        )
-        .orderBy(asc(bookingsTable.startAt))
-        .limit(30),
-      db
-        .select({
-          currency: bookingsTable.currency,
-          total: sql<number>`sum(${bookingsTable.hostPayout})::int`,
-          stays: sql<number>`count(*)::int`
-        })
-        .from(bookingsTable)
-        .where(
-          and(
-            eq(bookingsTable.hostId, user.id),
-            eq(bookingsTable.status, 'confirmed'),
-            lt(bookingsTable.endAt, now)
+          .orderBy(asc(bookingsTable.startAt))
+          .limit(30),
+        db
+          .select({
+            currency: bookingsTable.currency,
+            total: sql<number>`sum(${bookingsTable.hostPayout})::int`,
+            stays: sql<number>`count(*)::int`
+          })
+          .from(bookingsTable)
+          .where(
+            and(
+              eq(bookingsTable.hostId, user.id),
+              eq(bookingsTable.status, 'confirmed'),
+              lt(bookingsTable.endAt, now)
+            )
           )
-        )
-        .groupBy(bookingsTable.currency)
-    ])
+          .groupBy(bookingsTable.currency)
+      ])
     const name = (driver: string | null) => driver?.split(' ')[0] ?? 'A driver'
     return {
       paymentsReady: paymentsEnabled(),
@@ -150,6 +161,16 @@ export const getHostOverviewAction = authActionClient.action(
             // Only the last digits leave the server.
             bankAccountLast4: account.bankAccountNumber?.slice(-4) ?? null,
             bankIfsc: account.bankIfsc
+          }
+        : null,
+      verification: verification
+        ? {
+            status: verification.status,
+            documentType: verification.documentType,
+            last4: verification.last4,
+            rejectReason: verification.rejectReason,
+            reviewedAt: verification.reviewedAt,
+            updatedAt: verification.updatedAt
           }
         : null,
       requests: requests.map(r => ({ ...r, driverName: name(r.driverName) })),
@@ -281,6 +302,58 @@ export const savePayoutDetailsAction = authActionClient
           })
           .onConflictDoUpdate({ target: hostAccountsTable.userId, set: values })
         return { saved: true }
+      }
+    )
+  )
+
+/**
+ * Submits a host's ID verification for manual review. Only the last 4
+ * characters of the document number and private object keys are stored.
+ */
+export const submitHostVerificationAction = authActionClient
+  .inputSchema(submitHostVerificationSchema)
+  .action(
+    withWideEvent(
+      'submitHostVerificationAction',
+      async ({
+        parsedInput: { documentType, last4, documentKey, selfieKey },
+        ctx: { user }
+      }) => {
+        const existing = await db.query.hostVerificationsTable.findFirst({
+          where: eq(hostVerificationsTable.userId, user.id)
+        })
+        if (existing?.status === 'approved') {
+          throw new AppError(
+            AppErrorCode.CONFLICT,
+            'Your identity is already verified.'
+          )
+        }
+        assertPersistablePrivateImageValue(documentKey)
+        assertPersistablePrivateImageValue(selfieKey)
+        if (isR2Key(documentKey)) {
+          await confirmUpload(documentKey, user.id, existing?.documentKey)
+        }
+        if (isR2Key(selfieKey)) {
+          await confirmUpload(selfieKey, user.id, existing?.selfieKey)
+        }
+        const values = {
+          status: 'pending' as const,
+          documentType,
+          documentKey,
+          selfieKey,
+          last4,
+          reviewedBy: null,
+          reviewedAt: null,
+          rejectReason: null
+        }
+        await db
+          .insert(hostVerificationsTable)
+          .values({ userId: user.id, ...values })
+          .onConflictDoUpdate({
+            target: hostVerificationsTable.userId,
+            set: values
+          })
+        return { status: 'pending' as const }
       }
     )
   )

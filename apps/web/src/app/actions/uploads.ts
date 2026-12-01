@@ -23,7 +23,8 @@ export const generateUploadUrlAction = authActionClient
           filename: parsedInput.filename,
           mimeType: parsedInput.mimeType,
           size: parsedInput.size,
-          uploadedBy: user.id
+          uploadedBy: user.id,
+          scope: parsedInput.scope
         })
 
         return { mode: 'r2' as const, uploadUrl, key }

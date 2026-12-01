@@ -2,6 +2,7 @@ import 'server-only'
 
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client
 } from '@aws-sdk/client-s3'
@@ -20,7 +21,9 @@ import {
 import { AppError, AppErrorCode } from './errors'
 import {
   canPersistImageValue,
+  canPersistPrivateImageValue,
   isDataImageUrl,
+  isPrivateR2ObjectKey,
   isR2ObjectKey
 } from './image-url'
 
@@ -87,7 +90,10 @@ export async function assertOwnedR2Key(
   key: string,
   userId: string
 ): Promise<void> {
-  if (!key.startsWith(`uploads/users/${userId}/`)) {
+  if (
+    !key.startsWith(`uploads/users/${userId}/`) &&
+    !key.startsWith(`private/verifications/${userId}/`)
+  ) {
     throw new AppError(
       AppErrorCode.FORBIDDEN,
       'You do not have permission to use this file.'
@@ -137,10 +143,14 @@ export async function generateUploadUrl(params: {
   mimeType: R2UploadMimeType
   size: number
   uploadedBy: string
+  scope?: 'public' | 'private'
 }): Promise<{ uploadUrl: string; key: string }> {
   const ext = R2_UPLOAD_EXTENSION_BY_MIME_TYPE[params.mimeType]
   const fileId = createId()
-  const key = `uploads/users/${params.uploadedBy}/${fileId}.${ext}`
+  const key =
+    params.scope === 'private'
+      ? `private/verifications/${params.uploadedBy}/${fileId}.${ext}`
+      : `uploads/users/${params.uploadedBy}/${fileId}.${ext}`
 
   const uploadUrl = await getSignedUrl(
     getR2Client(),
@@ -208,9 +218,9 @@ export async function deleteOwnedFileQuietly(
   if (owned) await deleteFile(key).catch(() => {})
 }
 
-/** True when `value` is an R2 object key (`uploads/users/<id>/<file>.<ext>`). */
+/** True when `value` is a public or private R2 object key. */
 export function isR2Key(value: string | null | undefined): value is string {
-  return !!value && isR2ObjectKey(value)
+  return !!value && (isR2ObjectKey(value) || isPrivateR2ObjectKey(value))
 }
 
 /**
@@ -226,6 +236,44 @@ export function assertPersistableImageValue(
     AppErrorCode.BAD_REQUEST,
     'Upload an image file. Embedded images are not stored.'
   )
+}
+
+/**
+ * Rejects private verification image values that must not be written:
+ * public R2 keys, external URLs, or `data:` URLs when R2 is configured.
+ */
+export function assertPersistablePrivateImageValue(
+  value: string | null | undefined
+): void {
+  if (!value) return
+  if (canPersistPrivateImageValue(value, isR2Configured())) return
+  throw new AppError(
+    AppErrorCode.BAD_REQUEST,
+    'Upload an image file. Embedded images are not stored.'
+  )
+}
+
+/** Short-lived signed GET URL TTL for admin-only ID verification views (5 minutes). */
+const PRIVATE_VIEW_TTL_SECONDS = 300
+
+/**
+ * Resolves a private verification image to a short-lived signed URL for admins,
+ * or returns the data URL in dev when R2 is off. Never uses `R2_PUBLIC_URL`.
+ */
+export async function resolvePrivateImageUrl(
+  value: string | null | undefined
+): Promise<string | null> {
+  if (!value) return null
+  if (isPrivateR2ObjectKey(value)) {
+    if (!isR2Configured()) return null
+    return getSignedUrl(
+      getR2Client(),
+      new GetObjectCommand({ Bucket: env.R2_BUCKET_NAME!, Key: value }),
+      { expiresIn: PRIVATE_VIEW_TTL_SECONDS }
+    )
+  }
+  if (isDataImageUrl(value)) return value
+  return null
 }
 
 /**

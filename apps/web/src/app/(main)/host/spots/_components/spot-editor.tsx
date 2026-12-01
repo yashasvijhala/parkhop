@@ -72,8 +72,10 @@ import {
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { getHostOverviewAction } from '~/app/(main)/actions/host'
 import {
   addSpotPhotoAction,
   removeSpotPhotoAction,
@@ -93,7 +95,10 @@ import { Switch } from '~/components/ui/switch'
 import { useFileDrop } from '~/hooks/use-file-drop'
 import { cn } from '~/lib/cn'
 import { guessHome, placeAt } from '~/lib/geocode'
-import { useSafeActionMutation } from '~/lib/safe-action-client'
+import {
+  useSafeActionMutation,
+  useSafeActionQuery
+} from '~/lib/safe-action-client'
 import {
   toastActionError,
   toastErrorMessage,
@@ -237,6 +242,11 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   const parking = services.includes('parking')
   const luggage = services.includes('luggage')
   const freshen = services.includes('freshen')
+  const overview = useSafeActionQuery('host-overview', getHostOverviewAction)
+  const verificationStatus = overview.data?.verification?.status ?? null
+  const needsId = luggage || freshen
+  const idBlocked =
+    needsId && Boolean(overview.data) && verificationStatus !== 'approved'
   const [type, setType] = useState<SpotType>(
     spot && (PARKING_SPOT_TYPES as readonly string[]).includes(spot.type)
       ? spot.type
@@ -1488,6 +1498,20 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 Add at least one photo before publishing.
               </p>
             ) : null}
+            {idBlocked ? (
+              <div className="bg-accent text-accent-foreground flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5 text-sm">
+                <span className="font-semibold">
+                  {verificationStatus === 'pending'
+                    ? 'Your ID verification is in review. You can publish bag storage or a washroom once it is approved.'
+                    : verificationStatus === 'rejected'
+                      ? 'Your ID verification needs changes. Update it on the Host page before publishing bag storage or a washroom.'
+                      : 'Verify your ID on the Host page before publishing bag storage or a washroom.'}
+                </span>
+                <Button asChild size="sm" variant="outline">
+                  <Link href="/host">Verify Your Identity</Link>
+                </Button>
+              </div>
+            ) : null}
             <p className="text-muted-foreground text-sm">
               Publishing sends the spot for a quick check. Add where we should
               pay you on the Host tab, so you get paid for every booking.
@@ -1573,7 +1597,9 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 <Button
                   size="lg"
                   className="h-12 flex-1 text-base"
-                  disabled={!spotId || !photos.length || publish.isPending}
+                  disabled={
+                    !spotId || !photos.length || idBlocked || publish.isPending
+                  }
                   onClick={() => spotId && publish.mutate(spotId)}
                 >
                   {publish.isPending ? 'Publishing…' : 'Publish Spot'}

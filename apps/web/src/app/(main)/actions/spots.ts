@@ -11,6 +11,7 @@ import { db } from '~/db'
 import {
   bookingsTable,
   hostAccountsTable,
+  hostVerificationsTable,
   spotPhotosTable,
   spotsTable
 } from '~/db/schema'
@@ -312,7 +313,7 @@ export const submitSpotAction = authActionClient
       async ({ parsedInput: spotId, ctx: { user } }) => {
         const spot = await loadOwnSpot(spotId, user.id)
         if (!['draft', 'rejected'].includes(spot.status)) return spot.status
-        const [photos, account, settings] = await Promise.all([
+        const [photos, account, verification, settings] = await Promise.all([
           db
             .select({ value: count() })
             .from(spotPhotosTable)
@@ -325,12 +326,24 @@ export const submitSpotAction = authActionClient
           db.query.hostAccountsTable.findFirst({
             where: eq(hostAccountsTable.userId, user.id)
           }),
+          db.query.hostVerificationsTable.findFirst({
+            where: eq(hostVerificationsTable.userId, user.id),
+            columns: { status: true }
+          }),
           getPlatformSettings()
         ])
         if (!photos[0]?.value) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             'Add at least one photo so drivers can recognise the spot.'
+          )
+        }
+        const needsId =
+          spot.services.includes('luggage') || spot.services.includes('freshen')
+        if (needsId && verification?.status !== 'approved') {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'Verify your ID on the Host page before publishing bag storage or a washroom.'
           )
         }
         // Stripe hosts must finish payout setup first. Hosts paid by hand

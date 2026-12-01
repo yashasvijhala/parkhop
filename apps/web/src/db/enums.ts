@@ -12,6 +12,10 @@ import {
   SPOT_TYPES,
   VEHICLE_TYPES
 } from '@parkhop/core/parking'
+import {
+  HOST_VERIFICATION_DOC_TYPES,
+  HOST_VERIFICATION_STATUSES
+} from '@parkhop/core/services'
 import { pgEnum } from 'drizzle-orm/pg-core'
 
 // ─── Support ────────────────────────────────────────────────────
@@ -61,3 +65,13 @@ export const cancelledByEnum = pgEnum('cancelled_by_enum', [
   'host',
   'admin'
 ])
+
+export const hostVerificationStatusEnum = pgEnum(
+  'host_verification_status_enum',
+  HOST_VERIFICATION_STATUSES
+)
+
+export const hostVerificationDocTypeEnum = pgEnum(
+  'host_verification_doc_type_enum',
+  HOST_VERIFICATION_DOC_TYPES
+)

@@ -2,7 +2,12 @@
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
 import { formatMoney, momentLabel, stayLabel } from '@parkhop/core/parking'
-import { headlinePrice } from '@parkhop/core/services'
+import {
+  headlinePrice,
+  HOST_VERIFICATION_DOC_LABELS,
+  HOST_VERIFICATION_DOC_TYPES,
+  type HostVerificationDocType
+} from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
@@ -12,12 +17,15 @@ import {
   CircleAlert,
   ExternalLink,
   Eye,
+  LoaderCircle,
   Pause,
   Pencil,
   Play,
   PlugZap,
   Plus,
   Send,
+  ShieldCheck,
+  Upload,
   X
 } from 'lucide-react'
 import Link from 'next/link'
@@ -30,7 +38,8 @@ import {
   payoutsDashboardAction,
   refreshPayoutsAction,
   savePayoutDetailsAction,
-  startPayoutsAction
+  startPayoutsAction,
+  submitHostVerificationAction
 } from '~/app/(main)/actions/host'
 import { PAYOUT_COUNTRIES } from '~/app/(main)/actions/parking.validation'
 import {
@@ -38,6 +47,7 @@ import {
   setSpotLiveAction,
   submitSpotAction
 } from '~/app/(main)/actions/spots'
+import { uploadImage } from '~/app/(main)/host/spots/_components/upload-image'
 import { PageHeader, Pill } from '~/components/parking/kit'
 import { BookingTag } from '~/components/parking/plate'
 import { SpotPhoto } from '~/components/parking/spot-photo'
@@ -416,6 +426,8 @@ export function HostView({
       {data && mySpots.length && !data.account?.chargesEnabled ? (
         <Payouts data={data} />
       ) : null}
+
+      {data ? <VerifyIdentityCard data={data} /> : null}
 
       {notLive.length ? (
         <section className="flex flex-col gap-3">
@@ -1052,5 +1064,239 @@ function StripePayouts({ data }: { data: Overview }) {
         </Button>
       </div>
     </section>
+  )
+}
+
+/**
+ * Manual ID check for Pit Stop hosts: document type, last 4 characters,
+ * masked ID photo, and a selfie, saved under a private R2 prefix.
+ */
+function VerifyIdentityCard({ data }: { data: Overview }) {
+  const queryClient = useQueryClient()
+  const verification = data.verification
+  const [documentType, setDocumentType] = useState<HostVerificationDocType>(
+    verification?.documentType ?? 'aadhaar'
+  )
+  const [last4, setLast4] = useState(verification?.last4 ?? '')
+  const [documentKey, setDocumentKey] = useState('')
+  const [selfieKey, setSelfieKey] = useState('')
+  const [uploadingDoc, setUploadingDoc] = useState(false)
+  const [uploadingSelfie, setUploadingSelfie] = useState(false)
+
+  const submit = useSafeActionMutation(submitHostVerificationAction, {
+    onSuccess: () => {
+      toastSuccessMessage(
+        'ID sent for review. We check submissions within a day.'
+      )
+      setDocumentKey('')
+      setSelfieKey('')
+      void queryClient.invalidateQueries({ queryKey: ['host-overview'] })
+    },
+    onError: error =>
+      toastActionError(error, 'Your ID was not submitted. Try again.')
+  })
+
+  if (verification?.status === 'approved') {
+    return (
+      <section className="bg-card flex flex-wrap items-center gap-3 rounded-[1.75rem] border p-4">
+        <span className="bg-success/12 text-success flex size-11 shrink-0 items-center justify-center rounded-full">
+          <BadgeCheck className="size-5" />
+        </span>
+        <div className="min-w-40 flex-1">
+          <p className="font-semibold">Identity verified</p>
+          <p className="text-muted-foreground text-sm">
+            {HOST_VERIFICATION_DOC_LABELS[verification.documentType]} ending{' '}
+            {verification.last4}. You can publish bag storage and washrooms.
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  if (verification?.status === 'pending') {
+    return (
+      <section className="bg-card flex flex-wrap items-center gap-3 rounded-[1.75rem] border p-4">
+        <span className="bg-accent text-accent-foreground flex size-11 shrink-0 items-center justify-center rounded-full">
+          <ShieldCheck className="size-5" />
+        </span>
+        <div className="min-w-40 flex-1">
+          <p className="font-semibold">Verify Your Identity</p>
+          <p className="text-muted-foreground text-sm">
+            Pending review:{' '}
+            {HOST_VERIFICATION_DOC_LABELS[verification.documentType]} ending{' '}
+            {verification.last4}. We check IDs within a day.
+          </p>
+        </div>
+      </section>
+    )
+  }
+
+  async function pickPhoto(
+    file: File | undefined,
+    setUploading: (busy: boolean) => void,
+    setKey: (key: string) => void
+  ) {
+    if (!file) return
+    setUploading(true)
+    try {
+      setKey(await uploadImage(file, 'private'))
+    } catch (error) {
+      toastActionError(error, 'That photo could not be uploaded. Try another.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const field =
+    'bg-card border-border focus-visible:border-primary focus-visible:ring-primary/20 h-12 w-full rounded-xl border px-4 text-base outline-none focus-visible:ring-4'
+
+  return (
+    <form
+      className="bg-card flex flex-col gap-4 rounded-3xl border-2 border-dashed p-5"
+      onSubmit={event => {
+        event.preventDefault()
+        submit.mutate({ documentType, last4, documentKey, selfieKey })
+      }}
+    >
+      <div className="flex items-start gap-3">
+        <ShieldCheck className="text-primary-ink size-6 shrink-0" />
+        <div>
+          <p className="font-semibold">Verify Your Identity</p>
+          <p className="text-muted-foreground text-sm">
+            Required to publish bag storage or a washroom. Guests never see your
+            ID.
+          </p>
+        </div>
+      </div>
+
+      {verification?.status === 'rejected' ? (
+        <p className="bg-destructive/10 text-destructive flex gap-2 rounded-2xl p-3 text-sm">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Rejected:{' '}
+            {verification.rejectReason ?? 'Please upload clear photos.'} Update
+            your photos and submit again.
+          </span>
+        </p>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Document type
+          <select
+            value={documentType}
+            onChange={event =>
+              setDocumentType(event.target.value as HostVerificationDocType)
+            }
+            className={field}
+          >
+            {HOST_VERIFICATION_DOC_TYPES.map(option => (
+              <option key={option} value={option}>
+                {HOST_VERIFICATION_DOC_LABELS[option]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Last 4 characters of ID number
+          <input
+            required
+            maxLength={4}
+            value={last4}
+            onChange={event =>
+              setLast4(
+                event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+              )
+            }
+            placeholder={documentType === 'aadhaar' ? '1234' : 'AB12'}
+            autoComplete="off"
+            className={field}
+          />
+        </label>
+      </div>
+
+      <p className="bg-accent/60 text-accent-foreground rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed">
+        Using Aadhaar? Mask or cover the first 8 digits on your card before
+        taking the photo. Only the last 4 digits are saved.
+      </p>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="border-border hover:bg-secondary/50 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium transition-colors">
+          <span className="truncate">
+            {uploadingDoc
+              ? 'Uploading ID…'
+              : documentKey
+                ? 'ID photo added'
+                : 'Upload ID photo'}
+          </span>
+          {uploadingDoc ? (
+            <LoaderCircle className="size-4 shrink-0 animate-spin" />
+          ) : documentKey ? (
+            <Check className="text-success size-4 shrink-0" />
+          ) : (
+            <Upload className="text-muted-foreground size-4 shrink-0" />
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploadingDoc}
+            onChange={event =>
+              void pickPhoto(
+                event.target.files?.[0],
+                setUploadingDoc,
+                setDocumentKey
+              )
+            }
+            className="sr-only"
+          />
+        </label>
+
+        <label className="border-border hover:bg-secondary/50 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium transition-colors">
+          <span className="truncate">
+            {uploadingSelfie
+              ? 'Uploading selfie…'
+              : selfieKey
+                ? 'Selfie added'
+                : 'Upload a selfie'}
+          </span>
+          {uploadingSelfie ? (
+            <LoaderCircle className="size-4 shrink-0 animate-spin" />
+          ) : selfieKey ? (
+            <Check className="text-success size-4 shrink-0" />
+          ) : (
+            <Upload className="text-muted-foreground size-4 shrink-0" />
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            capture="user"
+            disabled={uploadingSelfie}
+            onChange={event =>
+              void pickPhoto(
+                event.target.files?.[0],
+                setUploadingSelfie,
+                setSelfieKey
+              )
+            }
+            className="sr-only"
+          />
+        </label>
+      </div>
+
+      <Button
+        type="submit"
+        className="h-11"
+        disabled={
+          submit.isPending ||
+          uploadingDoc ||
+          uploadingSelfie ||
+          last4.length !== 4 ||
+          !documentKey ||
+          !selfieKey
+        }
+      >
+        {submit.isPending ? 'Submitting…' : 'Submit for Review'}
+      </Button>
+    </form>
   )
 }

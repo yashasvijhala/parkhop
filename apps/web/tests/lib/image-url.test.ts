@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { canPersistImageValue, isStoredImageValue } from '~/lib/image-url'
+import {
+  canPersistImageValue,
+  canPersistPrivateImageValue,
+  isStoredImageValue,
+  isStoredPrivateImageValue
+} from '~/lib/image-url'
 
 const OWN_KEY = 'uploads/users/user_abc123/logo_1.png'
+const PRIVATE_KEY = 'private/verifications/user_abc123/id_1.png'
 const DATA_URL = 'data:image/png;base64,iVBORw0KGgo='
 
 describe('stored image values', () => {
@@ -27,5 +33,14 @@ describe('stored image values', () => {
     expect(canPersistImageValue(DATA_URL, false)).toBe(true)
     expect(canPersistImageValue(DATA_URL, true)).toBe(false)
     expect(canPersistImageValue(OWN_KEY, true)).toBe(true)
+  })
+
+  test('private verification keys reject public upload keys', () => {
+    expect(isStoredPrivateImageValue(PRIVATE_KEY)).toBe(true)
+    expect(isStoredPrivateImageValue(OWN_KEY)).toBe(false)
+    expect(canPersistPrivateImageValue(PRIVATE_KEY, true)).toBe(true)
+    expect(canPersistPrivateImageValue(OWN_KEY, true)).toBe(false)
+    expect(canPersistPrivateImageValue(DATA_URL, true)).toBe(false)
+    expect(canPersistPrivateImageValue(DATA_URL, false)).toBe(true)
   })
 })

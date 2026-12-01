@@ -65,8 +65,8 @@ const REASONS = [
   },
   {
     Icon: BadgeCheck,
-    title: 'Nothing to pay at the door',
-    body: 'You pay online when you book. If the host cancels, you get every bit of it back.'
+    title: 'Hosts show ID before guests come in',
+    body: 'Every Pit Stop host submits an ID photo and selfie for review before listing bags or a washroom.'
   }
 ]
 

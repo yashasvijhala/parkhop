@@ -12,7 +12,7 @@ import {
   MAX_RATING,
   MIN_RATING
 } from '~/lib/constants'
-import { isStoredImageValue } from '~/lib/image-url'
+import { isStoredImageValue, isStoredPrivateImageValue } from '~/lib/image-url'
 
 /**
  * Phone number: 7 to 15 digits once separators are removed (E.164 maximum).
@@ -63,5 +63,15 @@ export const imageUrlValidation = z
   .trim()
   .max(MAX_IMAGE_URL_LENGTH)
   .refine(value => value === '' || isStoredImageValue(value), {
+    message: 'Upload an image file. External URLs are not stored.'
+  })
+
+/** Required private verification image: private R2 key or `data:image/*` URL. */
+export const privateImageUrlValidation = z
+  .string()
+  .trim()
+  .min(1, 'Upload an image file.')
+  .max(MAX_IMAGE_URL_LENGTH)
+  .refine(isStoredPrivateImageValue, {
     message: 'Upload an image file. External URLs are not stored.'
   })

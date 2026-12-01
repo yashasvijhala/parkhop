@@ -731,7 +731,7 @@ function PitStopSteps({ data }: { data: SpotData }) {
   const steps = [
     {
       title: 'Book and pay here',
-      text: `You get the exact address and ${data.host.firstName}’s number as soon as it’s confirmed. Nothing to pay at the door.`
+      text: `${data.host.verified ? `${data.host.firstName} has passed an ID check. ` : ''}You get the exact address and ${data.host.firstName}’s number as soon as it’s confirmed. Nothing to pay at the door.`
     },
     bags
       ? {

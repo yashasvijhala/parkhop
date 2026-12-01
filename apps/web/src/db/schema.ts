@@ -36,6 +36,8 @@ import {
   bookingStatusEnum,
   cancelledByEnum,
   currencyEnum,
+  hostVerificationDocTypeEnum,
+  hostVerificationStatusEnum,
   paymentStatusEnum,
   photoKindEnum,
   spotStatusEnum,
@@ -288,6 +290,37 @@ export const hostAccountsTable = pgTable('host_accounts', {
   bankIfsc: varchar('bank_ifsc'),
   ...commonFieldDefs.dates
 })
+
+/**
+ * Manual identity check for Pit Stop hosts. ID photos live under a private
+ * R2 prefix and are served only to admins through short-lived signed URLs.
+ */
+export const hostVerificationsTable = pgTable(
+  'host_verifications',
+  {
+    id: commonFieldDefs.id('host_verification'),
+    userId: varchar('user_id')
+      .notNull()
+      .unique()
+      .references(() => usersTable.id, { onDelete: 'cascade' }),
+    status: hostVerificationStatusEnum('status').notNull().default('pending'),
+    documentType: hostVerificationDocTypeEnum('document_type').notNull(),
+    documentKey: text('document_key').notNull(),
+    selfieKey: text('selfie_key').notNull(),
+    /** Last 4 characters of the document number only; never full Aadhaar. */
+    last4: varchar('last4', { length: 4 }).notNull(),
+    reviewedBy: varchar('reviewed_by').references(() => usersTable.id, {
+      onDelete: 'set null'
+    }),
+    reviewedAt: commonFieldDefs.date('reviewed_at'),
+    rejectReason: text('reject_reason'),
+    ...commonFieldDefs.dates
+  },
+  table => [
+    index().on(table.status, table.createdAt),
+    index().on(table.reviewedBy)
+  ]
+)
 
 // ─── Spots ──────────────────────────────────────────────────────
 
