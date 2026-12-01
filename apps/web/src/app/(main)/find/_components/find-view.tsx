@@ -124,7 +124,7 @@ const COPY: Record<
     near: 'Find Parking Near Me',
     pitch: 'Own a driveway near here?',
     pitchLine: 'Earn from the hours it sits empty. Listing is free.',
-    photo: '/spot-types/driveway-2.jpg'
+    photo: '/spot-photos/driveway-2.jpg'
   },
   pitstop: {
     one: 'place',

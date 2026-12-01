@@ -25,7 +25,7 @@ const TYPE_ICONS: Record<SpotType, LucideIcon> = {
 }
 
 /**
- * How many stock pictures of each kind of space are in `public/spot-types/`:
+ * How many stock pictures of each kind of space are in `public/spot-photos/`:
  * `driveway.jpg`, then `driveway-2.jpg` and so on. They show until the host
  * adds a photo, and each spot keeps the same one.
  */
@@ -71,7 +71,7 @@ export function stockPhoto(type: SpotType, seed = '', service?: Service) {
     return `/service-types/${kind}${index ? `-${index + 1}` : ''}.jpg`
   }
   const index = pick(seed, count)
-  return `/spot-types/${type}${index ? `-${index + 1}` : ''}.jpg`
+  return `/spot-photos/${type}${index ? `-${index + 1}` : ''}.jpg`
 }
 
 /**

@@ -32,13 +32,13 @@ export default async function Layout({
             </Link>
             <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
               <Button asChild variant="ghost" className="max-sm:hidden">
-                <Link href="/host">Host a Spot</Link>
+                <Link href="/host">Become a Host</Link>
               </Button>
               <Button asChild variant="ghost" className="max-sm:px-3">
                 <Link href="/login">Log In</Link>
               </Button>
               <Button asChild className="max-sm:px-4">
-                <Link href="/find">Find a Pit Stop</Link>
+                <Link href="/find?service=pitstop">Find a Pit Stop</Link>
               </Button>
             </div>
           </nav>

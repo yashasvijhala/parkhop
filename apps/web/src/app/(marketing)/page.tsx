@@ -135,7 +135,7 @@ export default function HomePage() {
           </ul>
         </div>
         <Image
-          src="/images/hero.jpg"
+          src="/images/hero-pitstop.jpg"
           alt="A traveller hands her suitcase to a smiling host, beside a car parked in an orange bay"
           width={1254}
           height={1254}
