@@ -249,7 +249,7 @@ function AppListing({
     <div className="flex flex-col gap-3 pr-8">
       <div className="flex items-center gap-3">
         <Image
-          src="/brand/icon-192.png"
+          src="/pitstop/icon-192.png"
           alt=""
           width={48}
           height={48}

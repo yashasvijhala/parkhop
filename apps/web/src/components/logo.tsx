@@ -3,7 +3,7 @@ import { cn } from '~/lib/cn'
 import { siteConfig } from '~/lib/siteConfig'
 
 /** Width over height of the wordmark files in public/brand. */
-const WORDMARK_RATIO = 1400 / 254
+const WORDMARK_RATIO = 1069 / 254
 
 /**
  * The brand: the full wordmark (car and name) by default, or just the app
@@ -43,7 +43,7 @@ export function Logo({
   return (
     <span className={cn('flex items-center', className)}>
       <Image
-        src="/brand/wordmark.png"
+        src="/pitstop/wordmark.png"
         alt={siteConfig.name}
         {...dimensions}
         style={dimensions}
@@ -51,7 +51,7 @@ export function Logo({
         priority={priority}
       />
       <Image
-        src="/brand/wordmark-white.png"
+        src="/pitstop/wordmark-white.png"
         alt={siteConfig.name}
         {...dimensions}
         style={dimensions}

@@ -55,7 +55,7 @@ export function PassTicket({
       <header className="bg-primary text-primary-foreground relative flex items-center gap-3.5 overflow-hidden p-5">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white">
           {/* eslint-disable-next-line @next/next/no-img-element -- tiny static mark */}
-          <img src="/brand/logo-mark.png" alt="" className="h-auto w-9" />
+          <img src="/pitstop/logo-mark.png" alt="" className="h-auto w-9" />
         </span>
         <div className="relative min-w-0">
           <p className="truncate text-sm opacity-80">{area}</p>

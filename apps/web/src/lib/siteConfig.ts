@@ -11,8 +11,8 @@ export const siteConfig = {
   tagline: 'Park at a local home.',
   description:
     'Find and book parking at homes near where you are going, or earn from your empty driveway.',
-  logo: '/brand/logo.png',
-  logoDark: '/brand/logo.png',
+  logo: '/pitstop/logo.png',
+  logoDark: '/pitstop/logo.png',
   contact: {
     email: 'support@parkardo.com',
     /**

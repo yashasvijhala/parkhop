@@ -60,7 +60,7 @@ export async function payWithRazorpay(
       currency: checkout.currency,
       name: checkout.name,
       description: checkout.description,
-      image: `${window.location.origin}/brand/icon-192.png`,
+      image: `${window.location.origin}/pitstop/icon-192.png`,
       prefill: checkout.prefill,
       theme: { color },
       handler: (reply: RazorpayReply) => resolve(reply),
