@@ -81,17 +81,17 @@ const REASONS = [
 /** The three screens a guest goes through, as real app screenshots. */
 const STEPS = [
   {
-    image: '/images/app-find.webp',
+    image: '/images/app-find-v2.webp',
     title: 'Search where you are going',
     body: 'See parking and Pit Stops nearby, each priced in full up front.'
   },
   {
-    image: '/images/app-spot.webp',
+    image: '/images/app-spot-v2.webp',
     title: 'Book in a few taps',
     body: 'Pick your times, your bags or your vehicle, and pay in the app.'
   },
   {
-    image: '/images/app-pass.webp',
+    image: '/images/app-pass-v2.webp',
     title: 'Show your pass',
     body: 'The address, the host’s number, and your plan for the day, all on one pass.'
   }

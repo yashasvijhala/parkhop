@@ -61,17 +61,17 @@ export function VehicleArt({
 }
 
 /**
- * Side-on photos in `public/vehicles/side-*.png`, with how big each draws
+ * Side-on photos in `public/vehicles-v2/side-*.png`, with how big each draws
  * next to a car. A type without a photo falls back to the top-down art.
  */
 const PHOTOS: Partial<
   Record<VehicleType, { width: number; height: number; scale: number }>
 > = {
-  bike: { width: 575, height: 351, scale: 0.78 },
-  car: { width: 720, height: 239, scale: 1 },
-  suv: { width: 720, height: 298, scale: 1.04 },
-  van: { width: 720, height: 291, scale: 1.1 },
-  large: { width: 720, height: 264, scale: 1.22 }
+  bike: { width: 116, height: 108, scale: 0.78 },
+  car: { width: 179, height: 104, scale: 1 },
+  suv: { width: 209, height: 125, scale: 1.04 },
+  van: { width: 222, height: 138, scale: 1.1 },
+  large: { width: 258, height: 190, scale: 1.22 }
 }
 
 /**
@@ -102,7 +102,7 @@ export function VehiclePhoto({
   const height = Math.round((photo.height / photo.width) * drawn)
   return (
     <Image
-      src={`/vehicles/side-${vehicle}.png`}
+      src={`/vehicles-v2/side-${vehicle}.png`}
       alt=""
       aria-hidden
       width={drawn}
@@ -144,7 +144,11 @@ export function VehicleChoice({
         </span>
       ) : null}
       <span className="flex h-11 items-end justify-center">
-        <VehiclePhoto vehicle={vehicle} width={68} />
+        <VehiclePhoto
+          vehicle={vehicle}
+          width={68}
+          className="max-h-full w-auto"
+        />
       </span>
       {VEHICLE_LABELS[vehicle].split(' ')[0]}
     </button>
