@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  DEFAULT_PIT_STOP_MINUTES,
   DEFAULT_STAY_MINUTES,
   MAX_SEARCH_RADIUS_KM,
   SEARCH_RADIUS_KM
@@ -171,7 +172,7 @@ export function FindView({
     lng: parseAsFloat,
     place: parseAsString,
     at: parseAsIsoDateTime,
-    mins: parseAsInteger.withDefault(DEFAULT_STAY_MINUTES),
+    mins: parseAsInteger,
     vehicle: parseAsStringLiteral(VEHICLE_TYPES),
     r: parseAsFloat.withDefault(SEARCH_RADIUS_KM),
     sort: parseAsStringLiteral(SORTS).withDefault('nearest'),
@@ -186,6 +187,8 @@ export function FindView({
   })
   const service = query.service
   const pitStop = service === 'pitstop'
+  const mins =
+    query.mins ?? (pitStop ? DEFAULT_PIT_STOP_MINUTES : DEFAULT_STAY_MINUTES)
   const copy = COPY[service]
   const ask = pitStopFrom(query)
   const isMobile = useIsMobile()
@@ -199,7 +202,7 @@ export function FindView({
 
   const hasPlace = query.lat !== null && query.lng !== null
   const start = query.at ?? now
-  const { end } = stayFrom(start, query.mins)
+  const { end } = stayFrom(start, mins)
   const search = useSafeActionQuery(
     'search-spots',
     searchSpotsAction,
@@ -291,7 +294,7 @@ export function FindView({
         : home))
   const mapOpen = isMobile && query.map
   const mapSpots = hasPlace ? spots : featuredSpots
-  const href = (id: string) => spotHref(id, start, query.mins, service, ask)
+  const href = (id: string) => spotHref(id, start, mins, service, ask)
 
   const searchBox = (
     <PlaceSearch
@@ -319,7 +322,7 @@ export function FindView({
       segmented
       kind={service}
       pitStop={ask}
-      stay={{ start, minutes: query.mins, vehicle: query.vehicle }}
+      stay={{ start, minutes: mins, vehicle: query.vehicle }}
       onChange={next =>
         void setQuery({
           at: next.start,
@@ -357,7 +360,14 @@ export function FindView({
             aria-selected={on}
             onClick={() => {
               setSelectedId(null)
-              void setQuery({ service: option, ev: false, early: false })
+              void setQuery({
+                service: option,
+                ev: false,
+                early: false,
+                ...(option === 'pitstop' && query.mins === null
+                  ? { mins: DEFAULT_PIT_STOP_MINUTES }
+                  : {})
+              })
             }}
             className={cn(
               'flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors',
@@ -485,7 +495,7 @@ export function FindView({
                   key={spot.id}
                   spot={spot}
                   href={href(spot.id)}
-                  minutes={query.mins}
+                  minutes={mins}
                   selected={!isMobile && spot.id === selectedId}
                   onHover={() => setSelectedId(spot.id)}
                 />
@@ -584,7 +594,7 @@ export function FindView({
         action={
           featuredSpots.length && !pitStop ? (
             <span className="text-muted-foreground text-sm">
-              for {durationLabel(query.mins)} from{' '}
+              for {durationLabel(mins)} from{' '}
               {start.toLocaleTimeString('en-GB', {
                 hour: 'numeric',
                 minute: '2-digit'
@@ -616,7 +626,7 @@ export function FindView({
               key={spot.id}
               spot={spot}
               href={href(spot.id)}
-              minutes={query.mins}
+              minutes={mins}
               selected={!isMobile && spot.id === selectedId}
               onHover={() => setSelectedId(spot.id)}
             />
@@ -747,7 +757,7 @@ export function FindView({
                   }}
                   spot={spot}
                   href={href(spot.id)}
-                  minutes={query.mins}
+                  minutes={mins}
                   selected={spot.id === selectedId}
                   className="w-[88%] shrink-0 snap-center shadow-xl"
                 />

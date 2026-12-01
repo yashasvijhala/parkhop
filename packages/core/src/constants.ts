@@ -59,6 +59,9 @@ export const MAX_SEARCH_RESULTS = 60
 /** Default stay when you search for "now", in minutes. */
 export const DEFAULT_STAY_MINUTES = 120
 
+/** Default Pit Stop stay (a working day for bags), in minutes. */
+export const DEFAULT_PIT_STOP_MINUTES = 480
+
 /** Searches start on the next quarter hour. */
 export const START_STEP_MINUTES = 15
 

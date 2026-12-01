@@ -1,5 +1,6 @@
 'use client'
 
+import { DEFAULT_PIT_STOP_MINUTES } from '@parkhop/core/constants'
 import {
   BOOKING_KINDS,
   type BookingKind,
@@ -30,8 +31,12 @@ export function HeroSearch() {
       lng: String(point.lng),
       place: point.label
     })
-    if (service !== 'parking') params.set('service', service)
-    else if (ev) params.set('ev', 'true')
+    if (service !== 'parking') {
+      params.set('service', service)
+      params.set('mins', String(DEFAULT_PIT_STOP_MINUTES))
+    } else if (ev) {
+      params.set('ev', 'true')
+    }
     router.push(`/find?${params}`)
   }
 
