@@ -44,6 +44,7 @@ import {
   settleRazorpayOrder
 } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
+import { isApprovedHost } from '~/lib/host-verification'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import {
@@ -119,6 +120,12 @@ export const createBookingAction = authActionClient
             pitStop
               ? "This place doesn't take Pit Stops. Search again for one nearby."
               : "This place doesn't offer parking. Search again for a spot nearby."
+          )
+        }
+        if (pitStop && !(await isApprovedHost(spot.hostId))) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            "This host hasn't finished their ID check, so the place can't take Pit Stops yet. Search again for one nearby."
           )
         }
         const ask: PitStopAsk = { bags, freshen, when }

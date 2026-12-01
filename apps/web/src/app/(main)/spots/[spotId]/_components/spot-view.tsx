@@ -1,6 +1,9 @@
 'use client'
 
-import { DEFAULT_STAY_MINUTES } from '@parkhop/core/constants'
+import {
+  DEFAULT_PIT_STOP_MINUTES,
+  DEFAULT_STAY_MINUTES
+} from '@parkhop/core/constants'
 import {
   AMENITY_LABELS,
   evChargerLabel,
@@ -86,7 +89,7 @@ export type SpotData = NonNullable<
 export function SpotView({ spotId }: { spotId: string }) {
   const [query, setQuery] = useQueryStates({
     at: parseAsIsoDateTime,
-    mins: parseAsInteger.withDefault(DEFAULT_STAY_MINUTES),
+    mins: parseAsInteger,
     vehicle: parseAsStringLiteral(VEHICLE_TYPES),
     service: parseAsStringLiteral(BOOKING_KINDS).withDefault('parking'),
     bags: parseAsInteger.withDefault(1),
@@ -96,7 +99,13 @@ export function SpotView({ spotId }: { spotId: string }) {
   const bags = Math.min(Math.max(query.bags, 0), 10)
   const [now] = useState(nextStart)
   const start = query.at ?? now
-  const { end } = stayFrom(start, query.mins)
+  // A Pit Stop with bags usually lasts a working day; parking, two hours.
+  const mins =
+    query.mins ??
+    (query.service === 'pitstop'
+      ? DEFAULT_PIT_STOP_MINUTES
+      : DEFAULT_STAY_MINUTES)
+  const { end } = stayFrom(start, mins)
   const { data, isLoading, error } = useSafeActionQuery(
     'spot',
     getSpotAction,
@@ -132,7 +141,7 @@ export function SpotView({ spotId }: { spotId: string }) {
     <SpotPage
       data={data}
       start={start}
-      minutes={query.mins}
+      minutes={mins}
       vehicle={query.vehicle}
       onKind={service => void setQuery({ service })}
       onPitStopChange={ask =>

@@ -16,6 +16,7 @@ import {
   spotsTable
 } from '~/db/schema'
 import { AppError, AppErrorCode, isForeignKeyViolation } from '~/lib/errors'
+import { isApprovedHost, needsHostId } from '~/lib/host-verification'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
@@ -125,6 +126,18 @@ export const saveSpotAction = authActionClient
         }
         if (spotId) {
           const spot = await loadOwnSpot(spotId, user.id)
+          // A live listing can't start taking guests inside before the ID
+          // check, so adding bags or a washroom waits for it like publishing.
+          if (
+            spot.status !== 'draft' &&
+            needsHostId(details.services) &&
+            !(await isApprovedHost(user.id))
+          ) {
+            throw new AppError(
+              AppErrorCode.BAD_REQUEST,
+              'Verify your ID on the Host page before offering bag storage or a washroom.'
+            )
+          }
           const pin = publicPin(spot.id, details)
           await db
             .update(spotsTable)

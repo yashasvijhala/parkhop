@@ -31,6 +31,7 @@ import {
 } from '~/db/schema'
 import { fitPitStop, takenSpacesBySpot } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
+import { approvedHosts } from '~/lib/host-verification'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
 import { razorpayEnabled } from '~/lib/razorpay'
@@ -130,8 +131,12 @@ async function matches(spots: Spot[], ask: Ask): Promise<Match[]> {
       }))
       .filter(match => match.free > 0)
   }
+  const verified = await approvedHosts(spots.map(spot => spot.hostId))
   const candidates = spots.filter(
-    spot => offersKind(spot, 'pitstop') && !pitStopProblem(spot, ask.pitStop)
+    spot =>
+      verified.has(spot.hostId) &&
+      offersKind(spot, 'pitstop') &&
+      !pitStopProblem(spot, ask.pitStop)
   )
   const fits = await fitPitStop(candidates, ask.pitStop, ask.start, ask.end)
   return candidates.flatMap(spot => {
@@ -419,14 +424,18 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         if (chosen === 'pitstop') {
           const fit = (await fitPitStop([spot], ask, start, end)).get(spot.id)!
           const price = pitStopPrice(spot, ask, fit.plan)
+          const idChecked = row.verificationStatus === 'approved'
+          const problem = idChecked
+            ? fit.problem
+            : "This host hasn't finished their ID check, so the place can't take Pit Stops yet."
           stay = {
             service: chosen,
             end: fit.plan.end,
             minutes: billedMinutes(start, fit.plan.end),
             visit: fit.plan.visit,
-            available: spot.status === 'active' && !fit.problem,
+            available: spot.status === 'active' && !problem,
             reason: !fit.open ? 'closed' : 'taken',
-            problem: fit.problem,
+            problem,
             parts: { bags: price.bags, freshen: price.freshen },
             ...quote(price.total, settings, spot.currency),
             withEv: null

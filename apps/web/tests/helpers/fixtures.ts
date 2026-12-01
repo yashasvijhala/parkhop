@@ -14,6 +14,7 @@ import {
   bookingsTable,
   fileUploadsTable,
   hostAccountsTable,
+  hostVerificationsTable,
   spotsTable,
   supportTicketsTable,
   usersTable
@@ -54,11 +55,25 @@ export class Fixtures {
   }
 
   /**
-   * A host who can be paid, with one live Instant Book spot in Mumbai that
+   * A host who can be paid and passed the ID check (unless `verified` is
+   * false), with one live Instant Book spot in Mumbai that
    * is open around the clock and charges ₹40 an hour.
    */
-  async host(spot: Partial<SpotInsert> = {}) {
+  async host(
+    spot: Partial<SpotInsert> = {},
+    { verified = true }: { verified?: boolean } = {}
+  ) {
     const host = await this.user({ name: 'Test Host' })
+    if (verified) {
+      await db.insert(hostVerificationsTable).values({
+        userId: host.id,
+        status: 'approved',
+        documentType: 'pan',
+        documentKey: 'data:image/png;base64,iVBORw0KGgo=',
+        selfieKey: 'data:image/png;base64,iVBORw0KGgo=',
+        last4: '1234'
+      })
+    }
     await db.insert(hostAccountsTable).values({
       userId: host.id,
       stripeAccountId: `acct_test_${createId()}`,
