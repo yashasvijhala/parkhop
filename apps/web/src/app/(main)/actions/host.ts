@@ -384,11 +384,15 @@ export const getHostCalendarAction = authActionClient.action(
           id: spotsTable.id,
           title: spotsTable.title,
           status: spotsTable.status,
+          services: spotsTable.services,
           spaces: spotsTable.spaces,
           timeZone: spotsTable.timeZone,
           blockedDates: spotsTable.blockedDates,
           hours: spotsTable.hours,
           hourlyPrice: spotsTable.hourlyPrice,
+          dailyPrice: spotsTable.dailyPrice,
+          luggage: spotsTable.luggage,
+          freshen: spotsTable.freshen,
           currency: spotsTable.currency
         })
         .from(spotsTable)

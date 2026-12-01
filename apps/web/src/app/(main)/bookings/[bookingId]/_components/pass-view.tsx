@@ -290,7 +290,8 @@ export function PassView({ bookingId }: { bookingId: string }) {
       ) : null}
       {data.review ? (
         <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
-          You rated this spot {data.review.rating}
+          You rated this {booking.service === 'pitstop' ? 'place' : 'spot'}{' '}
+          {data.review.rating}
           <Star className="fill-warning text-warning size-4" />
         </p>
       ) : null}
@@ -486,7 +487,7 @@ function PitStopPlan({
   ].filter(step => step !== null)
   return (
     <section className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-5">
-      <h2 className="font-semibold">{host ? 'Their Pit Stop' : 'Your day'}</h2>
+      <h2 className="font-semibold">{host ? 'Their Pit Stop' : 'Your Day'}</h2>
       <ol className="flex flex-col gap-4">
         {steps.map((step, index) => (
           <li key={step.title} className="flex gap-3">

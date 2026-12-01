@@ -142,8 +142,8 @@ export const FRESHEN_WHEN = ['arrival', 'departure'] as const
 export type FreshenWhen = (typeof FRESHEN_WHEN)[number]
 
 export const FRESHEN_WHEN_LABELS: Record<FreshenWhen, string> = {
-  arrival: 'When I arrive',
-  departure: 'Before I leave'
+  arrival: 'When I Arrive',
+  departure: 'Before I Leave'
 }
 
 /** What a guest wants from a Pit Stop. */

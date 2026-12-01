@@ -6,6 +6,7 @@ import {
   timeLabel,
   type WeeklyHours
 } from '@parkhop/core/parking'
+import { headlinePrice } from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
@@ -220,7 +221,8 @@ export function HostCalendar() {
     )
   }
 
-  const price = formatMoney(spot.hourlyPrice, spot.currency)
+  const headline = headlinePrice(spot)
+  const price = formatMoney(headline.amount, spot.currency)
 
   return (
     <Frame>
@@ -433,7 +435,7 @@ export function HostCalendar() {
                 <p className="text-lg font-semibold tracking-tight">
                   {price}{' '}
                   <span className="text-muted-foreground text-sm font-normal">
-                    an hour
+                    {headline.unit}
                   </span>
                 </p>
               </div>
