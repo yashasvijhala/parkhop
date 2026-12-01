@@ -30,14 +30,14 @@ export default async function Layout({
               <Logo size={32} priority className="sm:hidden" />
               <Logo size={38} priority className="max-sm:hidden" />
             </Link>
-            <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <Button asChild variant="ghost" className="max-sm:hidden">
                 <Link href="/host">Become a Host</Link>
               </Button>
               <Button asChild variant="ghost" className="max-sm:px-3">
                 <Link href="/login">Log In</Link>
               </Button>
-              <Button asChild className="max-sm:px-4">
+              <Button asChild variant="outline" className="max-sm:px-3.5">
                 <Link href="/find?service=pitstop">Find a Pit Stop</Link>
               </Button>
             </div>

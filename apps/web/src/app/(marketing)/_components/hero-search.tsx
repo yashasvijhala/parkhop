@@ -64,11 +64,11 @@ export function HeroSearch() {
   }
 
   return (
-    <div className="bg-card flex flex-col gap-3 rounded-3xl border p-3 shadow-[0_12px_40px_-12px_rgb(15_23_42/0.18)] sm:p-4">
+    <div className="bg-card flex flex-col gap-2.5 rounded-2xl border p-2.5 shadow-[0_14px_34px_-18px_rgb(0_0_0/0.14)] sm:p-3">
       <div
         role="tablist"
         aria-label="What do you need?"
-        className="bg-muted/70 grid grid-cols-2 gap-1 rounded-full p-1"
+        className="bg-muted/70 grid grid-cols-2 gap-1 rounded-xl p-1"
       >
         {BOOKING_KINDS.map(option => {
           const Icon = KIND_ICONS[option]
@@ -81,7 +81,7 @@ export function HeroSearch() {
               aria-selected={on}
               onClick={() => setService(option)}
               className={cn(
-                'flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors',
+                'flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold',
                 on
                   ? 'bg-cta text-cta-foreground shadow-sm'
                   : 'text-foreground/70 hover:text-foreground'
@@ -99,28 +99,24 @@ export function HeroSearch() {
         onPick={setPlace}
         onLocate={locate}
       />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         {service === 'parking' ? (
-          <label className="flex h-12 cursor-pointer items-center gap-3 px-1 text-sm font-medium sm:flex-1">
+          <label className="flex h-12 cursor-pointer items-center justify-between gap-3 px-1.5 text-sm font-medium sm:flex-1 sm:justify-start">
             I need EV charging
-            <Switch
-              checked={ev}
-              onCheckedChange={setEv}
-              className="ml-auto sm:ml-2"
-            />
+            <Switch checked={ev} onCheckedChange={setEv} className="sm:ml-2" />
           </label>
         ) : (
-          <p className="text-muted-foreground px-1 text-sm sm:flex-1">
-            Drop your bags, take a hot shower, or both.
+          <p className="text-muted-foreground flex h-12 items-center px-1.5 text-sm sm:flex-1">
+            Bags, a hot shower, or both.
           </p>
         )}
         <Button
           size="xl"
-          className="justify-between pr-2 pl-6 sm:min-w-52"
+          className="justify-between rounded-xl pr-2 pl-5 sm:min-w-52"
           onClick={() => (place ? go(place) : locate())}
         >
           {place ? 'Search' : 'Search Near Me'}
-          <span className="bg-primary-foreground text-primary-ink ml-4 flex size-9 items-center justify-center rounded-full">
+          <span className="bg-primary-foreground text-primary-ink ml-4 flex size-9 items-center justify-center rounded-lg">
             <ArrowRight className="size-4" />
           </span>
         </Button>

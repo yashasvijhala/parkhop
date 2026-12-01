@@ -123,20 +123,20 @@ const HOST_POINTS = [
 export default function HomePage() {
   return (
     <>
-      <section className="container grid grid-cols-1 items-center gap-10 pt-6 pb-16 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-12">
-        <div className="flex flex-col gap-7">
-          <h1 className="text-[2.9rem] leading-[0.98] font-semibold tracking-[-0.04em] text-balance sm:text-7xl">
+      <section className="container grid grid-cols-1 items-center gap-8 pt-4 pb-12 sm:pt-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12 lg:py-10">
+        <div className="flex flex-col gap-5 sm:gap-6">
+          <h1 className="text-[2.5rem] leading-[1.06] font-semibold tracking-[-0.035em] text-balance sm:text-5xl xl:text-[3.75rem]">
             Your pit stop at a local&apos;s home.
           </h1>
-          <p className="text-muted-foreground max-w-lg text-lg text-pretty sm:text-xl">
+          <p className="text-muted-foreground max-w-lg text-base text-pretty sm:text-lg">
             Park your car in a local&apos;s driveway. Or drop your bags and take
             a hot shower before check-in. Book in a minute, pay in the app.
           </p>
           <HeroSearch />
-          <ul className="text-muted-foreground flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1.5 text-xs sm:text-sm">
             {PROMISES.map(promise => (
               <li key={promise} className="flex items-center gap-1.5">
-                <Check className="text-primary-ink size-4" />
+                <Check className="text-primary-ink size-4 shrink-0" />
                 {promise}
               </li>
             ))}
@@ -148,8 +148,8 @@ export default function HomePage() {
           width={1254}
           height={1254}
           priority
-          sizes="(min-width: 1024px) 55vw, 100vw"
-          className="aspect-[4/3] w-full rounded-[2rem] object-cover object-[60%_center] lg:aspect-auto lg:h-[min(40rem,calc(100svh-10rem))]"
+          sizes="(min-width: 1024px) 48vw, 100vw"
+          className="ring-border/50 aspect-square max-h-[36rem] w-full rounded-3xl object-cover object-center ring-1"
         />
       </section>
 
