@@ -332,4 +332,54 @@ describe('booking a Pit Stop', () => {
     expectData(featured)
     expect(featured.data.spots.some(item => item.id === spot.id)).toBe(true)
   })
+
+  test('women-only washrooms require confirmation when freshening up', async () => {
+    const { spot } = await fx.host({
+      services: ['luggage', 'freshen'],
+      luggage,
+      freshen: { ...freshen, womenOnly: true }
+    })
+    const guest = await fx.user()
+    const times = stay(24, 3)
+    expectServerError(
+      await asUser(guest, () =>
+        createBookingAction({
+          spotId: spot.id,
+          service: 'pitstop',
+          bags: 1,
+          freshen: true,
+          note: '',
+          ...times
+        })
+      ),
+      'women only'
+    )
+    // Bags alone do not require the washroom confirmation.
+    expectData(
+      await asUser(guest, () =>
+        createBookingAction({
+          spotId: spot.id,
+          service: 'pitstop',
+          bags: 1,
+          freshen: false,
+          note: '',
+          ...times
+        })
+      )
+    )
+    // With confirmation, booking the washroom succeeds.
+    expectData(
+      await asUser(await fx.user(), () =>
+        createBookingAction({
+          spotId: spot.id,
+          service: 'pitstop',
+          bags: 0,
+          freshen: true,
+          womenOnlyConfirmed: true,
+          note: '',
+          ...times
+        })
+      )
+    )
+  })
 })

@@ -87,6 +87,7 @@ export const createBookingAction = authActionClient
           plate,
           note,
           evCharge,
+          womenOnlyConfirmed,
           start,
           end: asked
         },
@@ -124,6 +125,17 @@ export const createBookingAction = authActionClient
         const problem = pitStop ? pitStopProblem(spot, ask) : null
         if (problem) {
           throw new AppError(AppErrorCode.BAD_REQUEST, problem)
+        }
+        if (
+          pitStop &&
+          freshen &&
+          spot.freshen?.womenOnly &&
+          !womenOnlyConfirmed
+        ) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'This washroom is for women only. Confirm to book it.'
+          )
         }
         // A Pit Stop without bags is just the visit, as long as the host set.
         const plan = pitStop

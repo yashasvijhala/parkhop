@@ -327,6 +327,8 @@ export const createBookingSchema = z
       .transform(value => value || null),
     /** Charge an EV during the stay, where the spot offers it. */
     evCharge: z.boolean().default(false),
+    /** Required when booking a women-only washroom. */
+    womenOnlyConfirmed: z.boolean().default(false),
     ...stay
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')

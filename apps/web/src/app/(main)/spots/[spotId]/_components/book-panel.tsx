@@ -34,6 +34,7 @@ import { Panel } from '~/components/parking/kit'
 import { Plate } from '~/components/parking/plate'
 import { VehicleChoice } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
+import { Checkbox } from '~/components/ui/checkbox'
 import {
   Sheet,
   SheetContent,
@@ -436,9 +437,12 @@ export function ConfirmSheet({
   const evFee = draft.evCharge ? (data.stay?.withEv?.evFee ?? 0) : 0
   const money = (amount: number) => formatMoney(amount, spot.currency)
   const request = spot.bookingMode === 'request'
+  const needsWomenConfirm =
+    service === 'pitstop' && pitStop.freshen && Boolean(spot.freshen?.womenOnly)
 
   const router = useRouter()
   const [paying, setPaying] = useState(false)
+  const [womenOnlyConfirmed, setWomenOnlyConfirmed] = useState(false)
   const book = useSafeActionMutation(createBookingAction, {
     onSuccess: async result => {
       try {
@@ -489,7 +493,13 @@ export function ConfirmSheet({
   })
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={next => {
+        if (!next) setWomenOnlyConfirmed(false)
+        onOpenChange(next)
+      }}
+    >
       <SheetContent
         side="bottom"
         className="mx-auto max-h-[92dvh] max-w-lg gap-0 overflow-y-auto rounded-t-[2rem] p-0 sm:bottom-4 sm:rounded-[2rem]"
@@ -629,6 +639,21 @@ export function ConfirmSheet({
             </dl>
           ) : null}
 
+          {needsWomenConfirm ? (
+            <label className="bg-accent/60 border-border flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-sm">
+              <Checkbox
+                checked={womenOnlyConfirmed}
+                onCheckedChange={checked =>
+                  setWomenOnlyConfirmed(checked === true)
+                }
+                className="mt-0.5"
+              />
+              <span className="leading-snug font-medium">
+                I&apos;m a woman, and I&apos;ll show ID at the door if asked
+              </span>
+            </label>
+          ) : null}
+
           <div className="flex items-center gap-4 border-t pt-4">
             <div className="flex flex-col leading-tight">
               <span className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -640,7 +665,11 @@ export function ConfirmSheet({
               size="xl"
               className="ml-auto flex-1"
               disabled={
-                !draft.ready || draft.blocked || book.isPending || paying
+                !draft.ready ||
+                draft.blocked ||
+                (needsWomenConfirm && !womenOnlyConfirmed) ||
+                book.isPending ||
+                paying
               }
               onClick={() =>
                 book.mutate({
@@ -651,7 +680,8 @@ export function ConfirmSheet({
                   note,
                   start,
                   end: draft.leave,
-                  evCharge: service === 'parking' && draft.evCharge
+                  evCharge: service === 'parking' && draft.evCharge,
+                  womenOnlyConfirmed
                 })
               }
             >
