@@ -25,21 +25,24 @@ const TYPE_ICONS: Record<SpotType, LucideIcon> = {
 }
 
 /**
- * How many stock pictures of each kind of space are in `public/spot-photos/`:
- * `driveway.jpg`, then `driveway-2.jpg` and so on. They show until the host
- * adds a photo, and each spot keeps the same one.
+ * Stock pictures of each kind of space, in `public/spot-photos/`. They show
+ * until the host adds a photo, and each spot keeps the same one.
+ *
+ * To replace a picture, add the new one under a new file name (such as
+ * `open-2-o.jpg`) and change its entry here. Never save over an existing
+ * file: image caches would keep showing the old picture.
  */
-const TYPE_PHOTOS: Record<SpotType, number> = {
-  driveway: 3,
-  garage: 3,
-  covered: 3,
-  open: 3,
-  society: 3,
-  basement: 3,
-  // Homes and shops offering only bags or freshen-up show an icon until
-  // stock pictures for them are added.
-  home: 0,
-  shop: 0
+const TYPE_PHOTOS: Record<SpotType, readonly string[]> = {
+  driveway: ['driveway.jpg', 'driveway-2.jpg', 'driveway-3.jpg'],
+  garage: ['garage.jpg', 'garage-2.jpg', 'garage-3.jpg'],
+  covered: ['covered.jpg', 'covered-2.jpg', 'covered-3.jpg'],
+  open: ['open.jpg', 'open-2-o.jpg', 'open-3-o.jpg'],
+  society: ['society.jpg', 'society-2-o.jpg', 'society-3-o.jpg'],
+  basement: ['basement.jpg', 'basement-2-o.jpg', 'basement-3-o.jpg'],
+  // Homes and shops offering only bags or freshen-up show a Pit Stop
+  // picture until stock pictures for them are added.
+  home: [],
+  shop: []
 }
 
 /**
@@ -64,14 +67,13 @@ function pick(seed: string, count: number) {
  * home or shop without parking shows a luggage picture.
  */
 export function stockPhoto(type: SpotType, seed = '', service?: Service) {
-  const count = TYPE_PHOTOS[type]
-  if ((service && service !== 'parking') || !count) {
+  const photos = TYPE_PHOTOS[type]
+  if ((service && service !== 'parking') || !photos.length) {
     const kind = service && service !== 'parking' ? service : 'luggage'
     const index = pick(seed, SERVICE_PHOTOS[kind])
     return `/service-types/${kind}${index ? `-${index + 1}` : ''}.jpg`
   }
-  const index = pick(seed, count)
-  return `/spot-photos/${type}${index ? `-${index + 1}` : ''}.jpg`
+  return `/spot-photos/${photos[pick(seed, photos.length)]}`
 }
 
 /**
