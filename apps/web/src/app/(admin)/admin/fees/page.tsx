@@ -150,7 +150,10 @@ function FeesForm({ initial }: { initial: Settings }) {
           </dd>
         </dl>
         <p className="text-muted-foreground mt-2 text-xs">
-          The payment providerStripe&apos;s processing fee comes out of the platform&apos;s share.apos;s fee (Razorpay or Stripe) comes out of the platformStripe&apos;s processing fee comes out of the platform&apos;s share.apos;s share.
+          The payment providerStripe&apos;s processing fee comes out of the
+          platform&apos;s share.apos;s fee (Razorpay or Stripe) comes out of the
+          platformStripe&apos;s processing fee comes out of the platform&apos;s
+          share.apos;s share.
         </p>
       </div>
 

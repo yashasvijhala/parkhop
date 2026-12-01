@@ -38,7 +38,7 @@ export default async function Layout({
                 <Link href="/login">Log In</Link>
               </Button>
               <Button asChild className="max-sm:px-4">
-                <Link href="/find">Find Parking</Link>
+                <Link href="/find">Find a Pit Stop</Link>
               </Button>
             </div>
           </nav>

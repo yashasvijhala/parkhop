@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { evChargeFee, evChargerLabel } from '@parkhop/core/parking'
+import { describe, expect, test } from 'bun:test'
 import { evChargerSchema } from '~/app/(main)/actions/parking.validation'
 
 const charger = { connector: 'type2', powerKw: 7.4 } as const
@@ -44,7 +44,7 @@ describe('evChargerSchema', () => {
 })
 
 test('evChargerLabel names the plug and power', () => {
-  expect(
-    evChargerLabel({ ...charger, pricing: 'included', price: 0 })
-  ).toBe('Type 2, 7.4 kW')
+  expect(evChargerLabel({ ...charger, pricing: 'included', price: 0 })).toBe(
+    'Type 2, 7.4 kW'
+  )
 })

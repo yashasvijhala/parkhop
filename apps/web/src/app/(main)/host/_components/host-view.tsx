@@ -2,6 +2,7 @@
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
 import { formatMoney, momentLabel, stayLabel } from '@parkhop/core/parking'
+import { headlinePrice } from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
@@ -38,7 +39,7 @@ import {
   submitSpotAction
 } from '~/app/(main)/actions/spots'
 import { PageHeader, Pill } from '~/components/parking/kit'
-import { Plate } from '~/components/parking/plate'
+import { BookingTag } from '~/components/parking/plate'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { SpotStatusBadge } from '~/components/parking/status-badge'
 import { Button } from '~/components/ui/button'
@@ -207,8 +208,8 @@ export function HostView({
                   {spot.title || 'Untitled spot'}
                 </p>
                 <p className="text-muted-foreground text-sm">
-                  {formatMoney(spot.hourlyPrice, spot.currency)} an hour,{' '}
-                  {spot.area || 'no address yet'}
+                  {formatMoney(headlinePrice(spot).amount, spot.currency)}{' '}
+                  {headlinePrice(spot).unit}, {spot.area || 'no address yet'}
                 </p>
                 {spot.status === 'rejected' && spot.reviewNote ? (
                   <p className="bg-destructive/10 text-destructive mt-1 flex gap-2 rounded-2xl p-3 text-sm">
@@ -512,7 +513,13 @@ export function HostView({
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <Plate plate={request.plate} className="text-xs" />
+                      <BookingTag
+                        service={request.service}
+                        plate={request.plate}
+                        bags={request.bags}
+                        freshen={Boolean(request.freshenStart)}
+                        className="text-xs"
+                      />
                       {request.evCharge ? (
                         <Pill tone="soft">
                           <PlugZap className="size-3.5" />
@@ -603,13 +610,19 @@ export function HostView({
                         {stayLabel(stay.startAt, stay.endAt, stay.timeZone)}
                       </span>
                       <span className="mt-1 flex items-center gap-2">
-                        <Plate plate={stay.plate} className="text-xs" />
+                        <BookingTag
+                          service={stay.service}
+                          plate={stay.plate}
+                          bags={stay.bags}
+                          freshen={Boolean(stay.freshenStart)}
+                          className="text-xs"
+                        />
                         {stay.evCharge ? (
-                        <Pill tone="soft">
-                          <PlugZap className="size-3.5" />
-                          Charging
-                        </Pill>
-                      ) : null}
+                          <Pill tone="soft">
+                            <PlugZap className="size-3.5" />
+                            Charging
+                          </Pill>
+                        ) : null}
                         {stay.bay && stay.spaces > 1 ? (
                           <Pill tone="soft">Bay {stay.bay}</Pill>
                         ) : null}

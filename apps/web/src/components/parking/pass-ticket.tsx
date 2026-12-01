@@ -1,10 +1,12 @@
 import type { VehicleType } from '@parkhop/core/parking'
+import type { BookingKind } from '@parkhop/core/services'
+import { Luggage, ShowerHead } from 'lucide-react'
 import { cn } from '~/lib/cn'
 import { Plate } from './plate'
 import { VehiclePhoto } from './vehicle-art'
 
 /**
- * A parking pass drawn like a ticket: the spot on a blue band, arrive and
+ * A pass drawn like a ticket: the place on a coloured band, arrive and
  * leave either side of the stay like a flight route, the details in a row,
  * then a torn-off stub with the reference. Used on the real pass and on the
  * landing page.
@@ -16,6 +18,9 @@ export function PassTicket({
   leave,
   day,
   duration,
+  service = 'parking',
+  bags,
+  freshenAt,
   vehicle,
   vehicleType,
   plate,
@@ -34,9 +39,16 @@ export function PassTicket({
   day: string
   /** "2 h" */
   duration: string
-  vehicle: string
-  vehicleType: VehicleType
-  plate: string
+  /** What was booked; parking by default. */
+  service?: BookingKind
+  /** Bags left at a Pit Stop. */
+  bags?: number | null
+  /** "6:00 am": when the Pit Stop's freshen-up starts, if it has one. */
+  freshenAt?: string | null
+  /** Parking only. */
+  vehicle?: string
+  vehicleType?: VehicleType | null
+  plate?: string | null
   reference: string
   /** A badge for the top right of the stub, such as the booking status. */
   status?: React.ReactNode
@@ -76,7 +88,11 @@ export function PassTicket({
           <div className="text-muted-foreground relative flex flex-1 flex-col items-center gap-1">
             <span className="flex w-full items-center gap-2">
               <span className="border-border h-px flex-1 border-t-2 border-dashed" />
-              <VehiclePhoto vehicle={vehicleType} width={64} />
+              {service === 'parking' && vehicleType ? (
+                <VehiclePhoto vehicle={vehicleType} width={64} />
+              ) : (
+                <ServiceMark freshen={!bags} />
+              )}
               <span className="border-border h-px flex-1 border-t-2 border-dashed" />
             </span>
             <span className="text-xs font-medium">{duration}</span>
@@ -94,16 +110,35 @@ export function PassTicket({
             <dt className="text-muted-foreground text-xs">Date</dt>
             <dd className="font-semibold">{day}</dd>
           </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-muted-foreground text-xs">Vehicle</dt>
-            <dd className="font-semibold">{vehicle}</dd>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <dt className="text-muted-foreground text-xs">Plate</dt>
-            <dd>
-              <Plate plate={plate} className="text-[11px]" />
-            </dd>
-          </div>
+          {service === 'parking' ? (
+            <>
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-muted-foreground text-xs">Vehicle</dt>
+                <dd className="font-semibold">{vehicle}</dd>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <dt className="text-muted-foreground text-xs">Plate</dt>
+                <dd>
+                  {plate ? (
+                    <Plate plate={plate} className="text-[11px]" />
+                  ) : (
+                    '—'
+                  )}
+                </dd>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-muted-foreground text-xs">Bags</dt>
+                <dd className="font-semibold">{bags || 'None'}</dd>
+              </div>
+              <div className="flex flex-col items-end gap-0.5">
+                <dt className="text-muted-foreground text-xs">Freshen up</dt>
+                <dd className="font-semibold">{freshenAt ?? 'No'}</dd>
+              </div>
+            </>
+          )}
         </dl>
 
         {children}
@@ -129,6 +164,16 @@ export function PassTicket({
         </div>
       </footer>
     </article>
+  )
+}
+
+/** A Pit Stop's icon in a soft circle, where parking shows the vehicle. */
+function ServiceMark({ freshen }: { freshen: boolean }) {
+  const Icon = freshen ? ShowerHead : Luggage
+  return (
+    <span className="bg-accent text-primary-ink flex size-11 items-center justify-center rounded-full">
+      <Icon className="size-5" />
+    </span>
   )
 }
 

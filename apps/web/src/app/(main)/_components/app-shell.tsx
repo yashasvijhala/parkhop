@@ -78,7 +78,7 @@ export function AppShell({
         <div className="flex h-16 items-center gap-8 px-6">
           <Link
             href={hosting ? '/host' : '/find'}
-            aria-label={hosting ? 'Today' : 'Find Parking'}
+            aria-label={hosting ? 'Today' : 'Explore'}
             className="shrink-0 text-lg"
           >
             <Logo size={36} priority />

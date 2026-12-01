@@ -7,12 +7,23 @@ import {
   formatMoney,
   fromMinutes,
   isAlwaysOpen,
-  SPOT_TYPE_LABELS,
   VEHICLE_LABELS,
   VEHICLE_TYPES,
   type VehicleType,
   WEEKDAY_LABELS
 } from '@parkhop/core/parking'
+import {
+  BOOKING_KINDS,
+  type BookingKind,
+  FRESHEN_AMENITY_LABELS,
+  FRESHEN_WHEN,
+  KIND_LABELS,
+  offers,
+  offersKind,
+  type PitStopAsk,
+  SERVICE_SHORT_LABELS,
+  SERVICES
+} from '@parkhop/core/services'
 import { keepPreviousData } from '@tanstack/react-query'
 import {
   BadgeCheck,
@@ -27,6 +38,7 @@ import {
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import {
+  parseAsBoolean,
   parseAsInteger,
   parseAsIsoDateTime,
   parseAsStringLiteral,
@@ -36,10 +48,16 @@ import { useRef, useState } from 'react'
 import { getSpotAction } from '~/app/(main)/actions/search'
 import { PageHeader, Pill, RoundButton } from '~/components/parking/kit'
 import { Rating } from '~/components/parking/rating'
+import {
+  FRESHEN_AMENITY_ICONS,
+  KIND_ICONS,
+  SERVICE_ICONS
+} from '~/components/parking/service-icons'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
 import { useIsMobile } from '~/hooks/use-mobile'
+import { cn } from '~/lib/cn'
 import { useSafeActionQuery } from '~/lib/safe-action-client'
 import { nextStart, stayFrom } from '~/lib/stay-time'
 import { toastSuccessMessage } from '~/lib/toast-message'
@@ -69,15 +87,28 @@ export function SpotView({ spotId }: { spotId: string }) {
   const [query, setQuery] = useQueryStates({
     at: parseAsIsoDateTime,
     mins: parseAsInteger.withDefault(DEFAULT_STAY_MINUTES),
-    vehicle: parseAsStringLiteral(VEHICLE_TYPES)
+    vehicle: parseAsStringLiteral(VEHICLE_TYPES),
+    service: parseAsStringLiteral(BOOKING_KINDS).withDefault('parking'),
+    bags: parseAsInteger.withDefault(1),
+    fresh: parseAsBoolean.withDefault(true),
+    when: parseAsStringLiteral(FRESHEN_WHEN).withDefault('arrival')
   })
+  const bags = Math.min(Math.max(query.bags, 0), 10)
   const [now] = useState(nextStart)
   const start = query.at ?? now
   const { end } = stayFrom(start, query.mins)
   const { data, isLoading, error } = useSafeActionQuery(
     'spot',
     getSpotAction,
-    { spotId, start, end },
+    {
+      spotId,
+      start,
+      end,
+      service: query.service,
+      bags,
+      freshen: query.fresh,
+      when: query.when
+    },
     { placeholderData: keepPreviousData }
   )
 
@@ -86,13 +117,13 @@ export function SpotView({ spotId }: { spotId: string }) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-20 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">
-          This spot is not available
+          This place is not available
         </h1>
         <p className="text-muted-foreground">
           {error?.message ?? 'It may have been paused by its host.'}
         </p>
         <Button asChild size="lg">
-          <Link href="/find">Find Another Spot</Link>
+          <Link href="/find">Find Another Place</Link>
         </Button>
       </div>
     )
@@ -103,6 +134,10 @@ export function SpotView({ spotId }: { spotId: string }) {
       start={start}
       minutes={query.mins}
       vehicle={query.vehicle}
+      onKind={service => void setQuery({ service })}
+      onPitStopChange={ask =>
+        void setQuery({ bags: ask.bags, fresh: ask.freshen, when: ask.when })
+      }
       onStayChange={choice =>
         void setQuery({
           at: choice.start,
@@ -119,12 +154,16 @@ function SpotPage({
   start,
   minutes,
   vehicle,
+  onKind,
+  onPitStopChange,
   onStayChange
 }: {
   data: SpotData
   start: Date
   minutes: number
   vehicle: VehicleType | null
+  onKind: (kind: BookingKind) => void
+  onPitStopChange: (ask: PitStopAsk) => void
   onStayChange: (choice: StayChoice) => void
 }) {
   const isMobile = useIsMobile()
@@ -134,11 +173,52 @@ function SpotPage({
     start,
     minutes,
     searchedVehicle: vehicle,
-    onStayChange
+    onStayChange,
+    onPitStopChange
   })
   const { spot } = data
+  const service = data.service
   const where = useRef<HTMLElement>(null)
-  const form = <BookForm draft={draft} />
+  const offered = SERVICES.filter(option => spot.services.includes(option))
+  const kinds = BOOKING_KINDS.filter(kind => offersKind(spot, kind))
+  // A place with parking and a Pit Stop lets you pick which to book.
+  const picker =
+    kinds.length > 1 ? (
+      <div
+        role="tablist"
+        aria-label="What do you want to book?"
+        className="bg-muted/70 grid grid-cols-2 gap-1 rounded-full p-1"
+      >
+        {kinds.map(option => {
+          const Icon = KIND_ICONS[option]
+          const on = option === service
+          return (
+            <button
+              key={option}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => onKind(option)}
+              className={cn(
+                'flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors',
+                on
+                  ? 'bg-cta text-cta-foreground shadow-sm'
+                  : 'text-foreground/70 hover:text-foreground'
+              )}
+            >
+              <Icon className="size-4" />
+              {KIND_LABELS[option]}
+            </button>
+          )
+        })}
+      </div>
+    ) : null
+  const form = (
+    <div className="flex flex-col gap-3">
+      {picker}
+      <BookForm draft={draft} />
+    </div>
+  )
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] md:px-6 md:pt-4">
@@ -166,7 +246,15 @@ function SpotPage({
 
           <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="soft">{SPOT_TYPE_LABELS[spot.type]}</Pill>
+              {offered.map(option => {
+                const Icon = SERVICE_ICONS[option]
+                return (
+                  <Pill key={option} tone="soft">
+                    <Icon />
+                    {SERVICE_SHORT_LABELS[option]}
+                  </Pill>
+                )
+              })}
               {spot.bookingMode === 'instant' ? (
                 <Pill>
                   <Zap />
@@ -194,40 +282,109 @@ function SpotPage({
           </header>
 
           <section className="bg-card grid grid-cols-3 divide-x rounded-[1.75rem] border py-4">
-            <Fact
-              value={formatMoney(spot.hourlyPrice, spot.currency)}
-              label="per hour"
-            />
-            <Fact
-              value={
-                spot.dailyPrice
-                  ? formatMoney(spot.dailyPrice, spot.currency)
-                  : String(spot.spaces)
-              }
-              label={
-                spot.dailyPrice
-                  ? 'per day'
-                  : spot.spaces === 1
-                    ? 'space'
-                    : 'spaces'
-              }
-            />
-            <Fact
-              value={
-                isAlwaysOpen(spot.hours)
-                  ? '24/7'
-                  : `${spot.hours.filter(Boolean).length}/7`
-              }
-              label={isAlwaysOpen(spot.hours) ? 'open' : 'days open'}
-            />
+            {service === 'pitstop' ? (
+              <>
+                {spot.luggage && offers(spot, 'luggage') ? (
+                  <Fact
+                    value={formatMoney(spot.luggage.price, spot.currency)}
+                    label="per bag a day"
+                  />
+                ) : (
+                  <Fact
+                    value={`${spot.freshen?.minutes ?? 30} min`}
+                    label="to yourself"
+                  />
+                )}
+                {spot.freshen && offers(spot, 'freshen') ? (
+                  <Fact
+                    value={formatMoney(spot.freshen.price, spot.currency)}
+                    label="per shower"
+                  />
+                ) : (
+                  <Fact
+                    value={String(spot.luggage?.capacity ?? 0)}
+                    label="bags max"
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                <Fact
+                  value={formatMoney(spot.hourlyPrice, spot.currency)}
+                  label="per hour"
+                />
+                <Fact
+                  value={
+                    spot.dailyPrice
+                      ? formatMoney(spot.dailyPrice, spot.currency)
+                      : String(spot.spaces)
+                  }
+                  label={
+                    spot.dailyPrice
+                      ? 'per day'
+                      : spot.spaces === 1
+                        ? 'space'
+                        : 'spaces'
+                  }
+                />
+              </>
+            )}
+            {isAlwaysOpen(spot.hours) ? (
+              <Fact value="24/7" label="open" />
+            ) : service === 'pitstop' ? (
+              <Fact value={earliest(spot.hours)} label="opens" />
+            ) : (
+              <Fact
+                value={`${spot.hours.filter(Boolean).length}/7`}
+                label="days open"
+              />
+            )}
           </section>
 
           {isMobile ? form : null}
 
+          {service === 'pitstop' ? <PitStopSteps data={data} /> : null}
+
+          {service === 'pitstop' && spot.freshen && offers(spot, 'freshen') ? (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-lg font-semibold tracking-tight">
+                In the Washroom
+              </h2>
+              <ul className="flex flex-wrap gap-2">
+                {spot.freshen.amenities.map(amenity => {
+                  const Icon = FRESHEN_AMENITY_ICONS[amenity]
+                  return (
+                    <li
+                      key={amenity}
+                      className="bg-card flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium"
+                    >
+                      <Icon className="text-primary-ink size-4" />
+                      {FRESHEN_AMENITY_LABELS[amenity]}
+                    </li>
+                  )
+                })}
+              </ul>
+              {spot.freshen.womenOnly ? (
+                <p className="text-muted-foreground text-sm">
+                  Women only. One guest at a time, with the washroom to
+                  yourself.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">Fits</h2>
+            <h2 className="text-lg font-semibold tracking-tight">
+              {service === 'parking' ? 'Fits' : 'The Place'}
+            </h2>
             <ul className="flex flex-wrap gap-2">
-              {spot.vehicles.map(option => {
+              {service === 'pitstop' && offers(spot, 'luggage') ? (
+                <li className="bg-card flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium">
+                  <Check className="text-success size-4" />
+                  Any size bag, same price
+                </li>
+              ) : null}
+              {(service === 'parking' ? spot.vehicles : []).map(option => {
                 const Icon = VEHICLE_ICONS[option]
                 return (
                   <li
@@ -251,7 +408,7 @@ function SpotPage({
             </ul>
           </section>
 
-          {spot.evCharger ? (
+          {service === 'parking' && spot.evCharger ? (
             <section className="bg-card flex items-center gap-4 rounded-[1.75rem] border p-4">
               <span className="bg-accent text-primary-ink flex size-12 shrink-0 items-center justify-center rounded-2xl">
                 <PlugZap className="size-6" />
@@ -276,7 +433,7 @@ function SpotPage({
           {spot.description ? (
             <section className="flex flex-col gap-2">
               <h2 className="text-lg font-semibold tracking-tight">
-                About This Spot
+                About This Place
               </h2>
               <p className="text-muted-foreground leading-relaxed whitespace-pre-line">
                 {spot.description}
@@ -313,7 +470,12 @@ function SpotPage({
                 center={{ lat: spot.lat, lng: spot.lng }}
                 zoom={15}
                 pins={[
-                  { id: spot.id, lat: spot.lat, lng: spot.lng, label: 'P' }
+                  {
+                    id: spot.id,
+                    lat: spot.lat,
+                    lng: spot.lng,
+                    label: service === 'parking' ? 'P' : 'Here'
+                  }
                 ]}
                 selectedId={spot.id}
                 interactive={false}
@@ -321,7 +483,7 @@ function SpotPage({
             </div>
             <p className="text-muted-foreground flex items-start gap-2 text-sm">
               <ShieldCheck className="text-primary-ink mt-0.5 size-4 shrink-0" />
-              The pin is a short walk from the spot. The exact address and how
+              The pin is a short walk from the place. The exact address and how
               to get in unlock as soon as your booking is confirmed.
             </p>
           </section>
@@ -376,7 +538,7 @@ function SpotPage({
               </ul>
             ) : (
               <p className="text-muted-foreground text-sm">
-                No reviews yet. Drivers can review a spot after they park there.
+                No reviews yet. Guests can review a place after they use it.
               </p>
             )}
           </section>
@@ -459,6 +621,13 @@ function Photos({ data }: { data: SpotData }) {
         src={null}
         seed={spot.id}
         type={spot.type}
+        service={
+          data.service === 'pitstop'
+            ? offers(spot, 'freshen')
+              ? 'freshen'
+              : 'luggage'
+            : undefined
+        }
         alt={spot.title}
         priority
         sizes="(min-width: 768px) 680px, 100vw"
@@ -476,7 +645,9 @@ function Photos({ data }: { data: SpotData }) {
           alt={`${spot.title}, photo ${index + 1}`}
           priority={index === 0}
           sizes={
-            index === 0 ? '(min-width: 768px) 560px, 100vw' : '(min-width: 768px) 280px, 100vw'
+            index === 0
+              ? '(min-width: 768px) 560px, 100vw'
+              : '(min-width: 768px) 280px, 100vw'
           }
           className={
             index === 0
@@ -515,7 +686,7 @@ function OwnerPanel({ spotId }: { spotId: string }) {
           This is your listing
         </p>
         <p className="text-muted-foreground mt-1 text-sm">
-          This is the page drivers see. You can&apos;t book your own spot, so
+          This is the page guests see. You can&apos;t book your own place, so
           the booking form is hidden here.
         </p>
       </div>
@@ -534,5 +705,73 @@ function OwnerActions({ spotId }: { spotId: string }) {
         <Link href="/host/calendar">Calendar</Link>
       </Button>
     </div>
+  )
+}
+
+/** "6 am": the earliest a place opens on any day, for early arrivals. */
+function earliest(hours: SpotData['spot']['hours']) {
+  const from = Math.min(
+    ...hours.filter(day => day !== null).map(day => day.from)
+  )
+  if (!Number.isFinite(from)) return 'Closed'
+  const hour = Math.floor(from / 60)
+  const minute = from % 60
+  const twelve = hour % 12 || 12
+  return `${twelve}${minute ? `:${String(minute).padStart(2, '0')}` : ''} ${hour < 12 ? 'am' : 'pm'}`
+}
+
+/**
+ * How a Pit Stop goes, start to finish, so a first-time guest knows what
+ * happens at the door. Written around what this place offers.
+ */
+function PitStopSteps({ data }: { data: SpotData }) {
+  const { spot } = data
+  const bags = offers(spot, 'luggage')
+  const washroom = offers(spot, 'freshen')
+  const steps = [
+    {
+      title: 'Book and pay here',
+      text: `You get the exact address and ${data.host.firstName}’s number as soon as it’s confirmed. Nothing to pay at the door.`
+    },
+    bags
+      ? {
+          title: 'Show your pass and hand over your bags',
+          text: `${data.host.firstName} checks your pass and keeps your bags until you're back. Lock them, and keep valuables with you.`
+        }
+      : null,
+    washroom
+      ? {
+          title: 'Freshen up',
+          text: `The washroom is yours for ${spot.freshen?.minutes ?? 30} minutes${spot.freshen?.amenities.includes('hot_water') ? ', with hot water' : ''}${spot.freshen?.amenities.includes('towel') ? ' and a fresh towel' : ''}.`
+        }
+      : null,
+    bags
+      ? {
+          title: 'Pick up your bags',
+          text: 'Come back by your leaving time and show the same pass.'
+        }
+      : null
+  ].filter(step => step !== null)
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold tracking-tight">
+        How Your Pit Stop Works
+      </h2>
+      <ol className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-5">
+        {steps.map((step, index) => (
+          <li key={step.title} className="flex gap-3">
+            <span className="bg-cta text-cta-foreground flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+              {index + 1}
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold">{step.title}</span>
+              <span className="text-muted-foreground text-sm leading-relaxed">
+                {step.text}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

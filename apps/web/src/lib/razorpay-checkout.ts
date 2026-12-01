@@ -17,7 +17,10 @@ export type RazorpayReply = {
   razorpay_signature: string
 }
 
-type RazorpayInstance = { open: () => void; on: (event: string, fn: () => void) => void }
+type RazorpayInstance = {
+  open: () => void
+  on: (event: string, fn: () => void) => void
+}
 declare global {
   interface Window {
     Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance
@@ -36,7 +39,11 @@ function loadScript() {
     script.onload = () => resolve()
     script.onerror = () => {
       loading = null
-      reject(new Error('The payment window did not load. Check your connection and try again.'))
+      reject(
+        new Error(
+          'The payment window did not load. Check your connection and try again.'
+        )
+      )
     }
     document.body.appendChild(script)
   })

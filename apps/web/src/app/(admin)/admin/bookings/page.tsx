@@ -15,7 +15,7 @@ import {
   getAdminBookingsAction
 } from '~/app/(admin)/actions/platform'
 import { PageHeading } from '~/components/page-heading'
-import { Plate } from '~/components/parking/plate'
+import { BookingTag } from '~/components/parking/plate'
 import { BookingStatusBadge } from '~/components/parking/status-badge'
 import { Button } from '~/components/ui/button'
 import { Input } from '~/components/ui/input'
@@ -110,7 +110,13 @@ export default function AdminBookingsPage() {
                         booking.timeZone
                       )}
                     </p>
-                    <Plate plate={booking.plate} className="mt-1 text-[10px]" />
+                    <BookingTag
+                      service={booking.service}
+                      plate={booking.plate}
+                      bags={booking.bags}
+                      freshen={Boolean(booking.freshenStart)}
+                      className="mt-1 text-[10px]"
+                    />
                   </td>
                   <td className="text-muted-foreground p-3">
                     <p>{booking.driverEmail ?? 'Removed'}</p>

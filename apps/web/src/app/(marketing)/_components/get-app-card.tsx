@@ -131,8 +131,8 @@ export function GetAppCard() {
         </div>
         <div className="flex min-w-0 flex-col gap-2.5">
           <p className="text-muted-foreground text-[13px] leading-snug">
-            Point your phone&apos;s camera at the code, then add it to your
-            Home Screen.
+            Point your phone&apos;s camera at the code, then add it to your Home
+            Screen.
           </p>
           <button
             type="button"

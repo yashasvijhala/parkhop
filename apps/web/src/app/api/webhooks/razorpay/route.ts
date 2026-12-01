@@ -34,8 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ received: true, ignored: true })
   }
   const orderId =
-    event.payload?.payment?.entity?.order_id ??
-    event.payload?.order?.entity?.id
+    event.payload?.payment?.entity?.order_id ?? event.payload?.order?.entity?.id
   if (!orderId) return NextResponse.json({ received: true, ignored: true })
   try {
     await settleRazorpayOrder(orderId)

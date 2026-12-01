@@ -23,7 +23,8 @@ export const VEHICLE_LABELS: Record<VehicleType, string> = {
   large: 'Large Vehicle'
 }
 
-export const SPOT_TYPES = [
+/** The kinds of parking space a host can offer. */
+export const PARKING_SPOT_TYPES = [
   'driveway',
   'garage',
   'covered',
@@ -31,6 +32,12 @@ export const SPOT_TYPES = [
   'society',
   'basement'
 ] as const
+
+/**
+ * What a listing is. A place with parking is one of the parking kinds; a
+ * place offering only luggage storage or freshen-up is a home or a shop.
+ */
+export const SPOT_TYPES = [...PARKING_SPOT_TYPES, 'home', 'shop'] as const
 export type SpotType = (typeof SPOT_TYPES)[number]
 
 export const SPOT_TYPE_LABELS: Record<SpotType, string> = {
@@ -39,7 +46,9 @@ export const SPOT_TYPE_LABELS: Record<SpotType, string> = {
   covered: 'Covered Parking',
   open: 'Open Space',
   society: 'Apartment Parking',
-  basement: 'Basement Parking'
+  basement: 'Basement Parking',
+  home: 'Home',
+  shop: 'Shop or Office'
 }
 
 export const AMENITIES = [
@@ -328,6 +337,15 @@ export function isOpenFor(
     cursor += left * 60_000
   }
   return true
+}
+
+/**
+ * True when every day the place opens, it opens by `minute` past midnight:
+ * `opensBy(hours, 360)` means a guest off a 6 am bus finds someone home.
+ */
+export function opensBy(hours: WeeklyHours, minute: number) {
+  const days = hours.filter(day => day !== null)
+  return days.length > 0 && days.every(day => day.from <= minute)
 }
 
 // ─── Prices and fees ────────────────────────────────────────────

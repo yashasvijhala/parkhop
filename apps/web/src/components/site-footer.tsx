@@ -27,7 +27,10 @@ export const SiteFooter = ({ name }: { name: string }) => {
           &copy; {new Date().getUTCFullYear()}{' '}
           {siteConfig.contact.businessName || name}. All rights reserved.
           {siteConfig.contact.businessName ? (
-            <> {name} is a brand of {siteConfig.contact.businessName}.</>
+            <>
+              {' '}
+              {name} is a brand of {siteConfig.contact.businessName}.
+            </>
           ) : null}
         </p>
         <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">

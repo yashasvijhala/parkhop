@@ -10,6 +10,13 @@ import {
   formatMoney,
   VEHICLE_TYPES
 } from '@parkhop/core/parking'
+import {
+  BOOKING_KINDS,
+  type BookingKind,
+  FRESHEN_WHEN,
+  KIND_LABELS,
+  type PitStopAsk
+} from '@parkhop/core/services'
 import { keepPreviousData } from '@tanstack/react-query'
 import {
   ArrowRight,
@@ -19,6 +26,7 @@ import {
   Navigation,
   PlugZap,
   RotateCw,
+  Sunrise,
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
@@ -45,6 +53,7 @@ import {
   RoundButton,
   SectionTitle
 } from '~/components/parking/kit'
+import { KIND_ICONS } from '~/components/parking/service-icons'
 import { SpotRow } from '~/components/parking/spot-cards'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
@@ -56,7 +65,7 @@ import { nextStart, stayFrom } from '~/lib/stay-time'
 import { toastErrorMessage } from '~/lib/toast-message'
 import { AppMenu } from '../../_components/app-menu'
 import { PlaceSearch } from './place-search'
-import { StayFields } from './stay-fields'
+import { PitStopFields, StayFields } from './stay-fields'
 
 // MapLibre needs the browser.
 const SpotsMap = dynamic(
@@ -78,9 +87,67 @@ function framePadding(wide: boolean) {
     : { top: 110, bottom: 210, left: 50, right: 50 }
 }
 
-/** Where the spot page should open: the same stay you searched for. */
-export function spotHref(id: string, start: Date, minutes: number) {
-  return `/spots/${id}?at=${encodeURIComponent(start.toISOString())}&mins=${minutes}`
+/** Where the spot page should open: the same stay and ask you searched with. */
+export function spotHref(
+  id: string,
+  start: Date,
+  minutes: number,
+  kind: BookingKind = 'parking',
+  ask?: PitStopAsk
+) {
+  const extra =
+    kind === 'pitstop' && ask
+      ? `&service=pitstop&bags=${ask.bags}&fresh=${ask.freshen}&when=${ask.when}`
+      : ''
+  return `/spots/${id}?at=${encodeURIComponent(start.toISOString())}&mins=${minutes}${extra}`
+}
+
+/** Per kind: what the screen calls a result, its headline, and the host pitch. */
+const COPY: Record<
+  BookingKind,
+  {
+    one: string
+    many: string
+    headline: string
+    subline: string | null
+    near: string
+    pitch: string
+    pitchLine: string
+    photo: string
+  }
+> = {
+  parking: {
+    one: 'spot',
+    many: 'spots',
+    headline: 'Park at a local’s home, near where you’re going',
+    subline: null,
+    near: 'Find Parking Near Me',
+    pitch: 'Own a driveway near here?',
+    pitchLine: 'Earn from the hours it sits empty. Listing is free.',
+    photo: '/spot-types/driveway-2.jpg'
+  },
+  pitstop: {
+    one: 'place',
+    many: 'places',
+    headline: 'Early train, late check-in? Drop your bags and freshen up.',
+    subline:
+      'A local’s home near the station, open early, for a fraction of a hotel room.',
+    near: 'Find a Pit Stop Near Me',
+    pitch: 'Have a spare washroom or a room that locks?',
+    pitchLine:
+      'Keep travellers’ bags and let them shower. Earn for every bag and every visit.',
+    photo: '/service-types/luggage-2.jpg'
+  }
+}
+
+/** A Pit Stop ask from the address bar, always with something to book. */
+function pitStopFrom(query: {
+  bags: number
+  fresh: boolean
+  when: PitStopAsk['when']
+}): PitStopAsk {
+  const bags = Math.min(Math.max(query.bags, 0), 10)
+  return { bags, freshen: bags < 1 ? true : query.fresh, when: query.when }
 }
 
 /**
@@ -110,8 +177,17 @@ export function FindView({
     sort: parseAsStringLiteral(SORTS).withDefault('nearest'),
     instant: parseAsBoolean.withDefault(false),
     ev: parseAsBoolean.withDefault(false),
-    map: parseAsBoolean.withDefault(false)
+    map: parseAsBoolean.withDefault(false),
+    service: parseAsStringLiteral(BOOKING_KINDS).withDefault('parking'),
+    bags: parseAsInteger.withDefault(1),
+    fresh: parseAsBoolean.withDefault(true),
+    when: parseAsStringLiteral(FRESHEN_WHEN).withDefault('arrival'),
+    early: parseAsBoolean.withDefault(false)
   })
+  const service = query.service
+  const pitStop = service === 'pitstop'
+  const copy = COPY[service]
+  const ask = pitStopFrom(query)
   const isMobile = useIsMobile()
   const [home] = useState(guessHome)
   const [now] = useState(nextStart)
@@ -132,7 +208,10 @@ export function FindView({
           lat: query.lat!,
           lng: query.lng!,
           radiusKm: query.r,
-          vehicle: query.vehicle ?? undefined,
+          vehicle:
+            service === 'parking' ? (query.vehicle ?? undefined) : undefined,
+          service,
+          ...ask,
           start,
           end
         }
@@ -143,12 +222,13 @@ export function FindView({
   const featured = useSafeActionQuery(
     'featured-spots',
     featuredSpotsAction,
-    { start, end, ...(me ?? {}) },
+    { start, end, service, ...ask, ...(me ?? {}) },
     { enabled: !hasPlace, placeholderData: keepPreviousData }
   )
   const spots = (search.data?.spots ?? [])
     .filter(spot => !query.instant || spot.bookingMode === 'instant')
-    .filter(spot => !query.ev || spot.evCharger)
+    .filter(spot => pitStop || !query.ev || spot.evCharger)
+    .filter(spot => !pitStop || !query.early || spot.earlyOpen)
     .sort((a, b) =>
       query.sort === 'cheapest'
         ? a.price - b.price
@@ -193,9 +273,9 @@ export function FindView({
     })
   }, [selectedId])
 
-  const featuredSpots = (featured.data?.spots ?? []).filter(
-    spot => !query.ev || spot.evCharger
-  )
+  const featuredSpots = (featured.data?.spots ?? [])
+    .filter(spot => pitStop || !query.ev || spot.evCharger)
+    .filter(spot => !pitStop || !query.early || spot.earlyOpen)
   const pins = (hasPlace ? spots : featuredSpots).map(spot => ({
     id: spot.id,
     lat: spot.lat,
@@ -211,7 +291,7 @@ export function FindView({
         : home))
   const mapOpen = isMobile && query.map
   const mapSpots = hasPlace ? spots : featuredSpots
-  const href = (id: string) => spotHref(id, start, query.mins)
+  const href = (id: string) => spotHref(id, start, query.mins, service, ask)
 
   const searchBox = (
     <PlaceSearch
@@ -237,6 +317,8 @@ export function FindView({
   const stayFields = (
     <StayFields
       segmented
+      kind={service}
+      pitStop={ask}
       stay={{ start, minutes: query.mins, vehicle: query.vehicle }}
       onChange={next =>
         void setQuery({
@@ -248,11 +330,56 @@ export function FindView({
     />
   )
 
+  const pitStopFields = pitStop ? (
+    <PitStopFields
+      ask={ask}
+      onChange={next =>
+        void setQuery({ bags: next.bags, fresh: next.freshen, when: next.when })
+      }
+    />
+  ) : null
+
+  // Park, or a Pit Stop for bags and a freshen-up: what the search is for.
+  const serviceTabs = (
+    <div
+      role="tablist"
+      aria-label="What do you need?"
+      className="bg-muted/70 grid grid-cols-2 gap-1 rounded-full p-1"
+    >
+      {BOOKING_KINDS.map(option => {
+        const Icon = KIND_ICONS[option]
+        const on = option === service
+        return (
+          <button
+            key={option}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => {
+              setSelectedId(null)
+              void setQuery({ service: option, ev: false, early: false })
+            }}
+            className={cn(
+              'flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors',
+              on
+                ? 'bg-cta text-cta-foreground shadow-sm'
+                : 'text-foreground/70 hover:text-foreground'
+            )}
+          >
+            <Icon className="size-4" />
+            {KIND_LABELS[option]}
+          </button>
+        )
+      })}
+    </div>
+  )
+
   // One card for where, when and what, so the search reads as one control.
   const searchCard = (
     <div className="bg-card rounded-2xl border shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_-12px_rgb(15_23_42/0.12)]">
       {searchBox}
       <div className="border-t">{stayFields}</div>
+      {pitStopFields ? <div className="border-t">{pitStopFields}</div> : null}
     </div>
   )
 
@@ -276,15 +403,27 @@ export function FindView({
           <Zap className="size-3.5" />
           Instant Book
         </button>
-        <button
-          type="button"
-          aria-pressed={query.ev}
-          onClick={() => void setQuery({ ev: !query.ev })}
-          className={chip(query.ev)}
-        >
-          <PlugZap className="size-3.5" />
-          EV Charging
-        </button>
+        {pitStop ? (
+          <button
+            type="button"
+            aria-pressed={query.early}
+            onClick={() => void setQuery({ early: !query.early })}
+            className={chip(query.early)}
+          >
+            <Sunrise className="size-3.5" />
+            Open by 6 am
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={query.ev}
+            onClick={() => void setQuery({ ev: !query.ev })}
+            className={chip(query.ev)}
+          >
+            <PlugZap className="size-3.5" />
+            EV Charging
+          </button>
+        )}
       </div>
       <label className="text-muted-foreground hover:text-foreground relative flex h-8 shrink-0 items-center gap-1 text-[13px] font-medium">
         {SORT_LABELS[query.sort]}
@@ -310,10 +449,12 @@ export function FindView({
   )
 
   const summary = search.isLoading
-    ? 'Looking for spots…'
+    ? `Looking for ${copy.many}…`
     : spots.length
-      ? `${spots.length} ${spots.length === 1 ? 'spot' : 'spots'} within ${query.r} km`
-      : `No free spots within ${query.r} km`
+      ? `${spots.length} ${spots.length === 1 ? copy.one : copy.many} within ${query.r} km`
+      : `No free ${copy.many} within ${query.r} km`
+
+  const filtered = query.instant || query.ev || query.early
 
   const widen =
     !search.isLoading && !spots.length && query.r < MAX_SEARCH_RADIUS_KM ? (
@@ -356,27 +497,47 @@ export function FindView({
         <div className="flex flex-col gap-5 pt-2">
           <div className="flex flex-col gap-1.5">
             <p className="text-lg font-semibold">
-              No free spots{' '}
+              No free {copy.many}{' '}
               {query.place && query.place !== 'Near you'
                 ? `near ${query.place}`
                 : 'near you'}{' '}
               yet
             </p>
             <p className="text-muted-foreground text-sm">
-              {query.instant || query.ev
+              {filtered
                 ? 'Turn off a filter, or look a little wider.'
-                : 'Try another time, or look a little wider.'}
+                : pitStop && ask.bags > 0 && ask.freshen
+                  ? 'Few places offer both yet. Try just bags or just a freshen-up, or look a little wider.'
+                  : 'Try another time, or look a little wider.'}
             </p>
-            {widen || query.instant || query.ev ? (
+            {widen || filtered || (pitStop && ask.bags > 0 && ask.freshen) ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {widen}
-                {query.instant || query.ev ? (
+                {filtered ? (
                   <Button
                     variant="outline"
-                    onClick={() => void setQuery({ instant: false, ev: false })}
+                    onClick={() =>
+                      void setQuery({ instant: false, ev: false, early: false })
+                    }
                   >
                     Clear Filters
                   </Button>
+                ) : null}
+                {pitStop && ask.bags > 0 && ask.freshen ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => void setQuery({ fresh: false })}
+                    >
+                      Just Bags
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => void setQuery({ bags: 0, fresh: true })}
+                    >
+                      Just Freshen Up
+                    </Button>
+                  </>
                 ) : null}
               </div>
             ) : null}
@@ -387,7 +548,7 @@ export function FindView({
             className="group bg-cta/15 ring-cta/40 hover:bg-cta/25 flex items-stretch gap-4 overflow-hidden rounded-2xl p-2 ring-1 transition-colors"
           >
             <Image
-              src="/spot-types/driveway-2.jpg"
+              src={copy.photo}
               alt=""
               width={240}
               height={160}
@@ -395,12 +556,12 @@ export function FindView({
               className="w-28 shrink-0 rounded-xl object-cover sm:w-32"
             />
             <span className="flex min-w-0 flex-col justify-center gap-1 py-2 pr-2">
-              <span className="font-semibold">Own a driveway near here?</span>
+              <span className="font-semibold">{copy.pitch}</span>
               <span className="text-muted-foreground text-sm">
-                Earn from the hours it sits empty. Listing is free.
+                {copy.pitchLine}
               </span>
               <span className="text-foreground mt-1 inline-flex items-center gap-1 text-sm font-semibold">
-                List your space
+                {pitStop ? 'List your place' : 'List your space'}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
               </span>
             </span>
@@ -411,9 +572,17 @@ export function FindView({
   ) : (
     <section className="flex flex-col gap-3">
       <SectionTitle
-        title={me ? 'Free near you' : 'Free right now'}
+        title={
+          pitStop
+            ? me
+              ? 'Pit Stops near you'
+              : 'Taking guests now'
+            : me
+              ? 'Free near you'
+              : 'Free right now'
+        }
         action={
-          featuredSpots.length ? (
+          featuredSpots.length && !pitStop ? (
             <span className="text-muted-foreground text-sm">
               for {durationLabel(query.mins)} from{' '}
               {start.toLocaleTimeString('en-GB', {
@@ -455,7 +624,7 @@ export function FindView({
         </div>
       ) : (
         <p className="bg-accent/50 border-primary/20 text-muted-foreground rounded-3xl border border-dashed px-6 py-10 text-center">
-          Search a place to see spots there.
+          Search a place to see {copy.many} there.
         </p>
       )}
     </section>
@@ -478,15 +647,24 @@ export function FindView({
         />
         {hasPlace ? (
           <>
+            {serviceTabs}
             {searchCard}
             {sortRow}
           </>
         ) : (
           <>
-            <h1 className="text-[1.65rem] leading-tight font-semibold tracking-tight md:text-3xl">
-              Parking made easy, near where you&apos;re going
-            </h1>
+            <div className="flex flex-col gap-2">
+              <h1 className="text-[1.65rem] leading-tight font-semibold tracking-tight text-balance md:text-3xl">
+                {copy.headline}
+              </h1>
+              {copy.subline ? (
+                <p className="text-muted-foreground text-[15px] leading-relaxed">
+                  {copy.subline}
+                </p>
+              ) : null}
+            </div>
             <div className="flex flex-col gap-3">
+              {serviceTabs}
               {searchCard}
               <Button
                 size="lg"
@@ -495,7 +673,7 @@ export function FindView({
                 onClick={locate}
               >
                 {locating ? <LoaderCircle className="animate-spin" /> : null}
-                Find Parking Near Me
+                {copy.near}
               </Button>
             </div>
           </>

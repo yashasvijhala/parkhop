@@ -82,9 +82,9 @@ export default function TermsPage() {
       <LegalSection title="4. Payments">
         <p>
           Payments are processed by Razorpay in India and by Stripe elsewhere,
-          under their own terms. Fees are
-          shown before a driver pays and before a host publishes. A change to
-          our fees applies only to bookings made after it.
+          under their own terms. Fees are shown before a driver pays and before
+          a host publishes. A change to our fees applies only to bookings made
+          after it.
         </p>
       </LegalSection>
 

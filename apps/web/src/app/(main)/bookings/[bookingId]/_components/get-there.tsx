@@ -30,11 +30,13 @@ type Step = ArrivalStep & { url: string; bayNumbers: number[] }
 export function GetThere({
   spot,
   guide,
-  bay
+  bay,
+  pinLabel = 'P'
 }: {
   spot: { id: string; lat: number; lng: number; spaces: number }
   guide: Step[]
   bay: number | null
+  pinLabel?: string
 }) {
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null)
   const [locating, setLocating] = useState(false)
@@ -91,7 +93,7 @@ export function GetThere({
         <SpotsMap
           center={me ?? target}
           zoom={16}
-          pins={[{ id: spot.id, ...target, label: 'P' }]}
+          pins={[{ id: spot.id, ...target, label: pinLabel }]}
           selectedId={spot.id}
           me={me}
           line={me ? [me, target] : null}

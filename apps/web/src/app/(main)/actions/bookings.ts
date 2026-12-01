@@ -17,6 +17,14 @@ import {
   stayPrice,
   VEHICLE_LABELS
 } from '@parkhop/core/parking'
+import {
+  isOpenForPitStop,
+  offersKind,
+  type PitStopAsk,
+  pitStopPrice,
+  pitStopProblem,
+  planPitStop
+} from '@parkhop/core/services'
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '~/db'
 import {
@@ -30,6 +38,7 @@ import {
 import { env } from '~/env'
 import {
   cancelBooking,
+  fitPitStop,
   heldBays,
   settleCheckout,
   settleRazorpayOrder
@@ -37,8 +46,12 @@ import {
 import { AppError, AppErrorCode } from '~/lib/errors'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
+import {
+  createOrder,
+  razorpayKeyId,
+  verifyPaymentSignature
+} from '~/lib/razorpay'
 import { authActionClient, withWideEvent } from '~/lib/safe-action'
-import { createOrder, razorpayKeyId, verifyPaymentSignature } from '~/lib/razorpay'
 import { siteConfig } from '~/lib/siteConfig'
 import { providerFor, stripe } from '~/lib/stripe'
 import { stringValidation } from '~/lib/validations'
@@ -64,7 +77,19 @@ export const createBookingAction = authActionClient
     withWideEvent(
       'createBookingAction',
       async ({
-        parsedInput: { spotId, vehicle, plate, note, evCharge, start, end },
+        parsedInput: {
+          spotId,
+          service,
+          bags,
+          freshen,
+          when,
+          vehicle,
+          plate,
+          note,
+          evCharge,
+          start,
+          end: asked
+        },
         ctx: { user }
       }) => {
         const [settings, row] = await Promise.all([
@@ -86,6 +111,25 @@ export const createBookingAction = authActionClient
             'This spot is not taking bookings. Search again for another nearby.'
           )
         }
+        const pitStop = service === 'pitstop'
+        if (!offersKind(spot, service)) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            pitStop
+              ? "This place doesn't take Pit Stops. Search again for one nearby."
+              : "This place doesn't offer parking. Search again for a spot nearby."
+          )
+        }
+        const ask: PitStopAsk = { bags, freshen, when }
+        const problem = pitStop ? pitStopProblem(spot, ask) : null
+        if (problem) {
+          throw new AppError(AppErrorCode.BAD_REQUEST, problem)
+        }
+        // A Pit Stop without bags is just the visit, as long as the host set.
+        const plan = pitStop
+          ? planPitStop(ask, start, asked, spot.freshen?.minutes)
+          : null
+        const end = plan?.end ?? asked
         if (spot.hostId === user.id) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
@@ -115,7 +159,7 @@ export const createBookingAction = authActionClient
           )
         }
         const minutes = billedMinutes(start, end)
-        if (minutes < MIN_STAY_MINUTES) {
+        if (service === 'parking' && minutes < MIN_STAY_MINUTES) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             `Book at least ${MIN_STAY_MINUTES} minutes.`
@@ -127,21 +171,28 @@ export const createBookingAction = authActionClient
             `Book up to ${settings.maxBookingDays} days at a time.`
           )
         }
-        if (!spot.vehicles.includes(vehicle)) {
+        if (
+          service === 'parking' &&
+          vehicle &&
+          !spot.vehicles.includes(vehicle)
+        ) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             `This spot does not fit a ${VEHICLE_LABELS[vehicle].toLowerCase()}.`
           )
         }
-        if (
-          !isOpenFor(spot.hours, spot.timeZone, start, end, spot.blockedDates)
-        ) {
+        const open = plan
+          ? isOpenForPitStop(plan, spot.hours, spot.timeZone, spot.blockedDates)
+          : isOpenFor(spot.hours, spot.timeZone, start, end, spot.blockedDates)
+        if (!open) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
-            "The spot isn't open for all of that time. Check its hours and closed days, and try again."
+            pitStop
+              ? "The host isn't home at those times. Check the place's hours and try again."
+              : "The spot isn't open for all of that time. Check its hours and closed days, and try again."
           )
         }
-        if (evCharge && !spot.evCharger) {
+        if (service === 'parking' && evCharge && !spot.evCharger) {
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             'This spot has no EV charger. Book it without charging.'
@@ -150,14 +201,16 @@ export const createBookingAction = authActionClient
         // Charging is part of the stay: the host's price for it joins the
         // parking price, and fees apply to both.
         const evFee =
-          evCharge && spot.evCharger ? evChargeFee(spot.evCharger, minutes) : 0
-        const fees = quote(
-          stayPrice(
-            { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
-            minutes
-          ) + evFee,
-          settings
-        )
+          service === 'parking' && evCharge && spot.evCharger
+            ? evChargeFee(spot.evCharger, minutes)
+            : 0
+        const price = plan
+          ? pitStopPrice(spot, ask, plan).total
+          : stayPrice(
+              { hourly: spot.hourlyPrice, daily: spot.dailyPrice },
+              minutes
+            )
+        const fees = quote(price + evFee, settings)
         const expiresAt = new Date(
           Date.now() + CHECKOUT_EXPIRY_MINUTES * 60 * 1000
         )
@@ -168,14 +221,23 @@ export const createBookingAction = authActionClient
           await tx.execute(
             sql`select pg_advisory_xact_lock(hashtext(${spot.id}))`
           )
-          const held = await heldBays(tx, spot.id, start, end)
-          const bay =
-            held.length < spot.spaces ? freeBay(spot.spaces, held) : null
-          if (bay === null) {
-            throw new AppError(
-              AppErrorCode.CONFLICT,
-              'Someone just booked this spot for that time. Choose another time or spot.'
+          let bay: number | null = null
+          if (service === 'parking') {
+            const held = await heldBays(tx, spot.id, start, end)
+            bay = held.length < spot.spaces ? freeBay(spot.spaces, held) : null
+            if (bay === null) {
+              throw new AppError(
+                AppErrorCode.CONFLICT,
+                'Someone just booked this spot for that time. Choose another time or spot.'
+              )
+            }
+          } else {
+            const fit = (await fitPitStop([spot], ask, start, asked, tx)).get(
+              spot.id
             )
+            if (fit?.problem) {
+              throw new AppError(AppErrorCode.CONFLICT, fit.problem)
+            }
           }
           const [created] = await tx
             .insert(bookingsTable)
@@ -184,11 +246,15 @@ export const createBookingAction = authActionClient
               driverId: user.id,
               hostId: spot.hostId,
               bookingMode: spot.bookingMode,
+              service,
+              bags: pitStop ? bags : null,
+              freshenStart: plan?.visit?.start ?? null,
+              freshenEnd: plan?.visit?.end ?? null,
               startAt: start,
               endAt: end,
-              vehicle,
+              vehicle: service === 'parking' ? vehicle : null,
               bay,
-              plate,
+              plate: service === 'parking' ? plate : null,
               note,
               evCharge: Boolean(evCharge && spot.evCharger),
               evChargeFee: evFee,
@@ -230,7 +296,7 @@ export const createBookingAction = authActionClient
                 amount: fees.total,
                 currency: spot.currency,
                 name: siteConfig.name,
-                description: `${evFee ? 'Parking and EV charging' : 'Parking'}: ${spot.title}`,
+                description: `${evFee ? 'Parking and EV charging' : pitStop ? 'Pit Stop' : 'Parking'}: ${spot.title}`,
                 prefill: { name: user.name, email: user.email }
               }
             }
@@ -251,7 +317,7 @@ export const createBookingAction = authActionClient
                     product_data: {
                       name: evFee
                         ? `Parking and EV charging: ${spot.title}`
-                        : `Parking: ${spot.title}`,
+                        : `${pitStop ? 'Pit Stop' : 'Parking'}: ${spot.title}`,
                       description: stayLabel(start, end, spot.timeZone)
                     }
                   }

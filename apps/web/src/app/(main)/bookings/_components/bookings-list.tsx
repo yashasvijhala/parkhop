@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { getMyBookingsAction } from '~/app/(main)/actions/bookings'
 import { PageHeader } from '~/components/parking/kit'
-import { Plate } from '~/components/parking/plate'
+import { BookingTag } from '~/components/parking/plate'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { BookingStatusBadge } from '~/components/parking/status-badge'
 import { Button } from '~/components/ui/button'
@@ -98,8 +98,11 @@ export function BookingsList() {
                       booking.timeZone
                     )}
                   </p>
-                  <Plate
+                  <BookingTag
+                    service={booking.service}
                     plate={booking.plate}
+                    bags={booking.bags}
+                    freshen={Boolean(booking.freshenStart)}
                     className="mt-1 self-start text-xs"
                   />
                 </div>
@@ -117,7 +120,7 @@ export function BookingsList() {
             up here.
           </p>
           <Button asChild size="lg" className="mt-3">
-            <Link href="/find">Find Parking</Link>
+            <Link href="/find">Find a Pit Stop</Link>
           </Button>
         </div>
       )}

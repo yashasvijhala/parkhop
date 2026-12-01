@@ -13,7 +13,7 @@ import { useState } from 'react'
 import { getHostCalendarAction } from '~/app/(main)/actions/host'
 import { setBlockedDatesAction } from '~/app/(main)/actions/spots'
 import { Chip, PageHeader } from '~/components/parking/kit'
-import { Plate } from '~/components/parking/plate'
+import { BookingTag } from '~/components/parking/plate'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
 import { cn } from '~/lib/cn'
@@ -342,7 +342,8 @@ export function HostCalendar() {
             })}
           </div>
           <p className="text-muted-foreground text-xs">
-            Tap the days you want to change. On a computer, hold Shift to pick a range.
+            Tap the days you want to change. On a computer, hold Shift to pick a
+            range.
           </p>
         </section>
 
@@ -385,7 +386,13 @@ export function HostCalendar() {
                           ? ' (waiting for you)'
                           : ''}
                       </span>
-                      <Plate plate={booking.plate} className="w-fit text-xs" />
+                      <BookingTag
+                        service={booking.service}
+                        plate={booking.plate}
+                        bags={booking.bags}
+                        freshen={Boolean(booking.freshenStart)}
+                        className="w-fit text-xs"
+                      />
                     </li>
                   ))}
                 </ul>

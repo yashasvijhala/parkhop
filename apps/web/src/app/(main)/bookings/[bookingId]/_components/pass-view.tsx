@@ -9,6 +9,7 @@ import {
   timeLabel,
   VEHICLE_LABELS
 } from '@parkhop/core/parking'
+import { pitStopSummary } from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   CircleCheck,
@@ -128,7 +129,13 @@ export function PassView({ bookingId }: { bookingId: string }) {
     <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-10 md:pt-6">
       <PageHeader
         back={data.role === 'driver' ? '/bookings' : '/host'}
-        title={data.role === 'driver' ? 'Parking Pass' : 'Booking'}
+        title={
+          data.role !== 'driver'
+            ? 'Booking'
+            : booking.service === 'pitstop'
+              ? 'Pit Stop Pass'
+              : 'Parking Pass'
+        }
       />
 
       {/* The pass: a ticket with the spot's sign on top. */}
@@ -143,7 +150,18 @@ export function PassView({ bookingId }: { bookingId: string }) {
             (booking.endAt.getTime() - booking.startAt.getTime()) / 60_000
           )
         )}
-        vehicle={VEHICLE_LABELS[booking.vehicle].split(' ')[0]!}
+        service={booking.service}
+        bags={booking.bags}
+        freshenAt={
+          booking.freshenStart
+            ? timeLabel(booking.freshenStart, spot.timeZone)
+            : null
+        }
+        vehicle={
+          booking.vehicle
+            ? VEHICLE_LABELS[booking.vehicle].split(' ')[0]!
+            : undefined
+        }
         vehicleType={booking.vehicle}
         plate={booking.plate}
         reference={booking.id.slice(-6).toUpperCase()}
@@ -160,7 +178,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
         ) : null}
         {booking.status === 'awaiting_payment' ? (
           <Notice icon={Clock}>
-            Payment is not finished. The spot is held for a few minutes.
+            Payment is not finished. It is held for you for a few minutes.
           </Notice>
         ) : null}
 
@@ -194,7 +212,14 @@ export function PassView({ bookingId }: { bookingId: string }) {
           {data.role === 'driver' ? (
             <>
               <Row
-                label="Parking"
+                label={
+                  booking.service === 'pitstop'
+                    ? pitStopSummary(
+                        booking.bags ?? 0,
+                        Boolean(booking.freshenStart)
+                      )
+                    : 'Parking'
+                }
                 value={money(booking.subtotal - booking.evChargeFee)}
               />
               {booking.evCharge ? (
@@ -225,7 +250,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
                   }
                 />
               ) : null}
-              <Row label="Driver paid" value={money(booking.total)} />
+              <Row label="Guest paid" value={money(booking.total)} />
               <Row
                 label="Your earnings"
                 value={money(booking.hostPayout)}
@@ -237,7 +262,27 @@ export function PassView({ bookingId }: { bookingId: string }) {
       </PassTicket>
 
       {data.role === 'driver' && confirmed && spot.address && !ended ? (
-        <GetThere spot={spot} guide={data.guide} bay={booking.bay} />
+        <GetThere
+          spot={spot}
+          guide={data.guide}
+          bay={booking.bay}
+          pinLabel={booking.service === 'parking' ? 'P' : 'Here'}
+        />
+      ) : null}
+
+      {confirmed && !ended && booking.service === 'pitstop' ? (
+        <PitStopPlan
+          host={data.role !== 'driver'}
+          timeZone={spot.timeZone}
+          start={booking.startAt}
+          end={booking.endAt}
+          bags={booking.bags ?? 0}
+          visit={
+            booking.freshenStart && booking.freshenEnd
+              ? { start: booking.freshenStart, end: booking.freshenEnd }
+              : null
+          }
+        />
       ) : null}
 
       {data.reviewable ? (
@@ -385,6 +430,81 @@ function ReviewForm({
       >
         Send Review
       </Button>
+    </section>
+  )
+}
+
+/**
+ * The guest's day at a Pit Stop, in order, with a few rules that keep it
+ * smooth. Hosts see the same plan with their side of it.
+ */
+function PitStopPlan({
+  host,
+  timeZone,
+  start,
+  end,
+  bags,
+  visit
+}: {
+  host: boolean
+  timeZone: string
+  start: Date
+  end: Date
+  bags: number
+  visit: { start: Date; end: Date } | null
+}) {
+  const at = (date: Date) => timeLabel(date, timeZone)
+  const bagWord = `${bags} ${bags === 1 ? 'bag' : 'bags'}`
+  const steps = [
+    bags
+      ? {
+          time: at(start),
+          title: host ? `Take in ${bagWord}` : `Drop off ${bagWord}`,
+          text: host
+            ? 'Check the pass and count the bags, then keep them in your locked room.'
+            : 'Show this pass at the door. Lock your bags and keep valuables with you.'
+        }
+      : null,
+    visit
+      ? {
+          time: `${at(visit.start)} to ${at(visit.end)}`,
+          title: host ? 'Washroom ready for the guest' : 'Freshen up',
+          text: host
+            ? 'Clean it before they arrive, with a fresh towel out, and give them the room to themselves.'
+            : `The washroom is yours.${bags ? '' : ' Show this pass at the door.'} Leave it as you found it.`
+        }
+      : null,
+    bags
+      ? {
+          time: at(end),
+          title: host ? 'Hand the bags back' : 'Pick up your bags',
+          text: host
+            ? 'Only to the guest who shows this pass.'
+            : 'Come back by this time with the same pass. Running late? Call the host.'
+        }
+      : null
+  ].filter(step => step !== null)
+  return (
+    <section className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-5">
+      <h2 className="font-semibold">{host ? 'Their Pit Stop' : 'Your day'}</h2>
+      <ol className="flex flex-col gap-4">
+        {steps.map((step, index) => (
+          <li key={step.title} className="flex gap-3">
+            <span className="bg-cta text-cta-foreground flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+              {index + 1}
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="text-muted-foreground text-xs font-medium tabular-nums">
+                {step.time}
+              </span>
+              <span className="font-semibold">{step.title}</span>
+              <span className="text-muted-foreground text-sm leading-relaxed">
+                {step.text}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   )
 }

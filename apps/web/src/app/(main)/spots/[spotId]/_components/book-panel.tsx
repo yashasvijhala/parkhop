@@ -10,6 +10,13 @@ import {
   type VehicleType
 } from '@parkhop/core/parking'
 import {
+  type BookingKind,
+  luggageDays,
+  offers,
+  type PitStopAsk,
+  pitStopSummary
+} from '@parkhop/core/services'
+import {
   ArrowRight,
   CircleAlert,
   CreditCard,
@@ -41,6 +48,7 @@ import { useSafeActionMutation } from '~/lib/safe-action-client'
 import { clockTime, dayName, stayFrom } from '~/lib/stay-time'
 import { toastActionError, toastErrorMessage } from '~/lib/toast-message'
 import {
+  PitStopFields,
   type StayChoice,
   StayFields
 } from '../../../find/_components/stay-fields'
@@ -69,15 +77,20 @@ export function useBookingDraft({
   start,
   minutes,
   searchedVehicle,
-  onStayChange
+  onStayChange,
+  onPitStopChange
 }: {
   data: SpotData
   start: Date
   minutes: number
   searchedVehicle: VehicleType | null
   onStayChange: (choice: StayChoice) => void
+  onPitStopChange: (ask: PitStopAsk) => void
 }) {
   const { spot } = data
+  const service: BookingKind = data.service
+  /** The Pit Stop as the server settled it for this place. */
+  const pitStop = data.pitStop
   const params = useSearchParams()
   const [saved] = useState(remembered)
   const fits = (choice: VehicleType | null) =>
@@ -86,7 +99,8 @@ export function useBookingDraft({
     fits(searchedVehicle) ??
       fits(saved.vehicle) ??
       fits('car') ??
-      spot.vehicles[0]!
+      spot.vehicles[0] ??
+      'car'
   )
   const [plate, setPlate] = useState(saved.plate)
   const [note, setNote] = useState('')
@@ -94,12 +108,20 @@ export function useBookingDraft({
   const charging = evCharge && Boolean(data.stay?.withEv)
   const chosenStart = params.get('at') ? start : null
   const maxMinutes = data.policy.maxBookingDays * 1440
+  const plateReady = normalisePlate(plate).length >= 2
+  // When you leave. A Pit Stop without bags ends when the visit does, which
+  // the server works out from the host's visit length.
+  const leave = stayFrom(start, minutes).end
   return {
     data,
+    service,
+    pitStop,
+    setPitStop: onPitStopChange,
     start,
     /** Null while the stay starts "now". */
     chosenStart,
-    end: stayFrom(start, minutes).end,
+    leave,
+    end: data.stay?.end ? new Date(data.stay.end) : leave,
     minutes,
     vehicle,
     setVehicle,
@@ -112,7 +134,9 @@ export function useBookingDraft({
     setEvCharge,
     /** The price to show and charge: with charging when it is on. */
     price: charging ? data.stay!.withEv! : data.stay,
-    plateReady: normalisePlate(plate).length >= 2,
+    plateReady,
+    /** Everything the booking needs from you is filled in. */
+    ready: service === 'pitstop' || plateReady,
     blocked: !data.stay?.available,
     setStay: (choice: Partial<StayChoice>) =>
       onStayChange({
@@ -147,19 +171,23 @@ export function BookForm({
   draft: BookingDraft
   className?: string
 }) {
-  const { data, start, minutes, vehicle, plate } = draft
+  const { data, start, minutes, vehicle, plate, service, pitStop } = draft
   const { spot, stay } = data
   const [noteOpen, setNoteOpen] = useState(false)
 
   return (
     <Panel className={cn('flex flex-col gap-2 p-3', className)}>
       <div className="flex items-center justify-between px-1 pt-1 pb-2">
-        <h2 className="text-lg font-semibold tracking-tight">Your Stay</h2>
+        <h2 className="text-lg font-semibold tracking-tight">
+          {service === 'pitstop' ? 'Your Pit Stop' : 'Your Stay'}
+        </h2>
         <span className="text-muted-foreground text-xs">
-          Times are local to the spot
+          Times are local to the place
         </span>
       </div>
       <StayFields
+        kind={service}
+        pitStop={pitStop}
         stay={{ start, minutes, vehicle }}
         showVehicle={false}
         onChange={choice =>
@@ -167,67 +195,102 @@ export function BookForm({
         }
       />
 
-      <fieldset className="mt-2 flex flex-col gap-2 px-1">
-        <legend className="mb-2 text-sm font-semibold">Vehicle</legend>
-        <div
-          className={cn(
-            'grid gap-2.5',
-            spot.vehicles.length === 1
-              ? 'grid-cols-1'
-              : spot.vehicles.length === 2 || spot.vehicles.length === 4
-                ? 'grid-cols-2'
-                : 'grid-cols-3'
-          )}
-        >
-          {spot.vehicles.map(option => (
-            <VehicleChoice
-              key={option}
-              vehicle={option}
-              on={vehicle === option}
-              onClick={() => draft.setVehicle(option)}
-            />
-          ))}
-        </div>
-      </fieldset>
-
-      <label className="mt-2 flex flex-col gap-2 px-1">
-        <span className="text-sm font-semibold">Number plate</span>
-        <input
-          value={plate}
-          onChange={event => draft.setPlate(event.target.value.toUpperCase())}
-          maxLength={MAX_PLATE_LENGTH + 4}
-          autoCapitalize="characters"
-          autoComplete="off"
-          placeholder="MH 02 AB 1234"
-          className="bg-card border-border focus-visible:border-primary focus-visible:ring-primary/15 placeholder:text-muted-foreground/50 h-14 rounded-xl border px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
-        />
-        <span className="text-muted-foreground text-xs">
-          The host sees it, so they know your vehicle belongs there.
-        </span>
-      </label>
-
-      {spot.evCharger ? (
-        <label className="bg-secondary/70 mt-2 flex cursor-pointer items-center gap-3 rounded-2xl p-3">
-          <span className="bg-card text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full border">
-            <PlugZap className="size-5" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-semibold">Charge my EV</span>
-            <span className="text-muted-foreground truncate text-xs">
-              {evChargerLabel(spot.evCharger)}
-              {stay?.withEv
-                ? stay.withEv.evFee
-                  ? `, +${formatMoney(stay.withEv.evFee, spot.currency)}`
-                  : ', free with parking'
-                : ''}
-            </span>
-          </span>
-          <Switch
-            checked={draft.evCharge}
-            onCheckedChange={draft.setEvCharge}
-            aria-label="Charge my EV"
+      {service === 'pitstop' ? (
+        <>
+          <PitStopFields
+            ask={pitStop}
+            onChange={draft.setPitStop}
+            visitMinutes={spot.freshen?.minutes}
+            hasBags={offers(spot, 'luggage')}
+            hasWashroom={offers(spot, 'freshen')}
+            className="bg-card rounded-xl border"
           />
-        </label>
+          <ul className="text-muted-foreground mt-1 flex flex-col gap-1 px-1 text-xs leading-relaxed">
+            {stay?.visit ? (
+              <li>
+                The washroom is yours from{' '}
+                {clockTime(new Date(stay.visit.start))} to{' '}
+                {clockTime(new Date(stay.visit.end))}.
+                {spot.freshen?.womenOnly ? ' Women only.' : ''}
+              </li>
+            ) : null}
+            {pitStop.bags > 0 ? (
+              <li>
+                Bags are priced per 24 hours, any size. Lock them, and keep
+                cash, passports, and medicines with you.
+              </li>
+            ) : null}
+          </ul>
+        </>
+      ) : null}
+
+      {service === 'parking' ? (
+        <>
+          <fieldset className="mt-2 flex flex-col gap-2 px-1">
+            <legend className="mb-2 text-sm font-semibold">Vehicle</legend>
+            <div
+              className={cn(
+                'grid gap-2.5',
+                spot.vehicles.length === 1
+                  ? 'grid-cols-1'
+                  : spot.vehicles.length === 2 || spot.vehicles.length === 4
+                    ? 'grid-cols-2'
+                    : 'grid-cols-3'
+              )}
+            >
+              {spot.vehicles.map(option => (
+                <VehicleChoice
+                  key={option}
+                  vehicle={option}
+                  on={vehicle === option}
+                  onClick={() => draft.setVehicle(option)}
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="mt-2 flex flex-col gap-2 px-1">
+            <span className="text-sm font-semibold">Number plate</span>
+            <input
+              value={plate}
+              onChange={event =>
+                draft.setPlate(event.target.value.toUpperCase())
+              }
+              maxLength={MAX_PLATE_LENGTH + 4}
+              autoCapitalize="characters"
+              autoComplete="off"
+              placeholder="MH 02 AB 1234"
+              className="bg-card border-border focus-visible:border-primary focus-visible:ring-primary/15 placeholder:text-muted-foreground/50 h-14 rounded-xl border px-3 text-center font-mono text-lg font-bold tracking-[0.15em] uppercase outline-none placeholder:font-normal focus-visible:ring-4"
+            />
+            <span className="text-muted-foreground text-xs">
+              The host sees it, so they know your vehicle belongs there.
+            </span>
+          </label>
+
+          {spot.evCharger ? (
+            <label className="bg-secondary/70 mt-2 flex cursor-pointer items-center gap-3 rounded-2xl p-3">
+              <span className="bg-card text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full border">
+                <PlugZap className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-sm font-semibold">Charge my EV</span>
+                <span className="text-muted-foreground truncate text-xs">
+                  {evChargerLabel(spot.evCharger)}
+                  {stay?.withEv
+                    ? stay.withEv.evFee
+                      ? `, +${formatMoney(stay.withEv.evFee, spot.currency)}`
+                      : ', free with parking'
+                    : ''}
+                </span>
+              </span>
+              <Switch
+                checked={draft.evCharge}
+                onCheckedChange={draft.setEvCharge}
+                aria-label="Charge my EV"
+              />
+            </label>
+          ) : null}
+        </>
       ) : null}
 
       <div className="px-1 pt-1 pb-1">
@@ -254,9 +317,11 @@ export function BookForm({
       {draft.blocked ? (
         <p className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-2xl p-3 text-sm font-medium">
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          {stay?.reason === 'closed'
-            ? "The spot isn't open for all of that time. Pick another time."
-            : 'Someone has booked it for that time. Pick another time or spot.'}
+          {stay?.problem
+            ? stay.problem
+            : stay?.reason === 'closed'
+              ? "The spot isn't open for all of that time. Pick another time."
+              : 'Someone has booked it for that time. Pick another time or spot.'}
         </p>
       ) : null}
     </Panel>
@@ -273,9 +338,15 @@ export function BookBar({
   onContinue: () => void
   className?: string
 }) {
-  const { data, minutes } = draft
+  const { data, minutes, service, pitStop } = draft
   const { spot } = data
   const stay = draft.price
+  const unitPrice =
+    service === 'pitstop'
+      ? pitStop.bags > 0
+        ? (spot.luggage?.price ?? 0)
+        : (spot.freshen?.price ?? 0)
+      : spot.hourlyPrice
   const session = useSession()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -284,14 +355,20 @@ export function BookBar({
     <div className={cn('flex items-center gap-4', className)}>
       <div className="flex min-w-0 flex-col leading-tight">
         <span className="text-2xl font-semibold tracking-tight tabular-nums">
-          {formatMoney(stay?.total ?? spot.hourlyPrice, spot.currency)}
+          {formatMoney(stay?.total ?? unitPrice, spot.currency)}
         </span>
         <span className="text-muted-foreground truncate text-xs">
-          {stay
-            ? draft.evCharge
-              ? `${durationLabel(minutes)} with EV charging`
-              : `for ${durationLabel(minutes)}, fees included`
-            : 'per hour'}
+          {!stay
+            ? service === 'pitstop'
+              ? pitStop.bags > 0
+                ? 'per bag a day'
+                : 'per visit'
+              : 'per hour'
+            : service === 'pitstop'
+              ? `${pitStopSummary(pitStop.bags, pitStop.freshen)}, fees included`
+              : draft.evCharge
+                ? `${durationLabel(minutes)} with EV charging`
+                : `for ${durationLabel(minutes)}, fees included`}
         </span>
       </div>
       {session.data ? (
@@ -327,7 +404,7 @@ export function BookHint({ draft }: { draft: BookingDraft }) {
   return (
     <p className="text-muted-foreground text-center text-xs leading-relaxed">
       {data.isHost
-        ? 'This is your spot. Drivers book it from here.'
+        ? 'This is your place. Guests book it from here.'
         : !data.paymentsReady
           ? 'Booking opens once payments are switched on.'
           : data.spot.bookingMode === 'request'
@@ -350,7 +427,10 @@ export function ConfirmSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { data, start, end, vehicle, plate, note } = draft
+  const { data, start, end, vehicle, plate, note, service, pitStop } = draft
+  const bags = pitStop.bags
+  const visit = data.stay?.visit
+  const days = luggageDays((end.getTime() - start.getTime()) / 60_000)
   const { spot } = data
   const stay = draft.price
   const evFee = draft.evCharge ? (data.stay?.withEv?.evFee ?? 0) : 0
@@ -362,7 +442,9 @@ export function ConfirmSheet({
   const book = useSafeActionMutation(createBookingAction, {
     onSuccess: async result => {
       try {
-        localStorage.setItem(LAST_VEHICLE, JSON.stringify({ plate, vehicle }))
+        if (service === 'parking') {
+          localStorage.setItem(LAST_VEHICLE, JSON.stringify({ plate, vehicle }))
+        }
       } catch {}
       if (!result) return
       if (result.checkoutUrl) {
@@ -380,7 +462,7 @@ export function ConfirmSheet({
         )
         if (!reply) {
           toastErrorMessage(
-            'Payment was not completed. Your spot is held for a few minutes if you want to try again.'
+            `Payment was not completed. Your ${service === 'pitstop' ? 'Pit Stop' : 'spot'} is held for a few minutes if you want to try again.`
           )
           return
         }
@@ -429,21 +511,46 @@ export function ConfirmSheet({
               detail={dayName(start)}
             />
             <Box label="Leave" value={clockTime(end)} detail={dayName(end)} />
-            <Box
-              label="Vehicle"
-              value={VEHICLE_LABELS[vehicle].split(' ')[0]!}
-              detail={durationLabel(draft.minutes)}
-            />
-            <div className="ring-border flex flex-col items-center justify-center gap-2 rounded-3xl p-4 ring-1 ring-inset">
-              <span className="text-muted-foreground text-xs">Plate</span>
-              {draft.plateReady ? (
-                <Plate plate={plate} />
-              ) : (
-                <span className="text-destructive text-sm font-semibold">
-                  Missing
-                </span>
-              )}
-            </div>
+            {service === 'pitstop' ? (
+              <>
+                <Box
+                  label="Bags"
+                  value={String(bags)}
+                  detail={
+                    bags
+                      ? `charged for ${days} ${days === 1 ? 'day' : 'days'}`
+                      : 'none'
+                  }
+                />
+                <Box
+                  label="Freshen up"
+                  value={visit ? clockTime(new Date(visit.start)) : 'No'}
+                  detail={
+                    visit
+                      ? `${spot.freshen?.minutes ?? 30} min to yourself`
+                      : 'just bags'
+                  }
+                />
+              </>
+            ) : (
+              <>
+                <Box
+                  label="Vehicle"
+                  value={VEHICLE_LABELS[vehicle].split(' ')[0]!}
+                  detail={durationLabel(draft.minutes)}
+                />
+                <div className="ring-border flex flex-col items-center justify-center gap-2 rounded-3xl p-4 ring-1 ring-inset">
+                  <span className="text-muted-foreground text-xs">Plate</span>
+                  {draft.plateReady ? (
+                    <Plate plate={plate} />
+                  ) : (
+                    <span className="text-destructive text-sm font-semibold">
+                      Missing
+                    </span>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-4">
@@ -469,14 +576,40 @@ export function ConfirmSheet({
 
           {stay ? (
             <dl className="flex flex-col gap-2 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-muted-foreground">
-                  Parking, {durationLabel(draft.minutes)}
-                </dt>
-                <dd className="font-medium tabular-nums">
-                  {money(stay.subtotal - evFee)}
-                </dd>
-              </div>
+              {service === 'pitstop' && data.stay?.parts ? (
+                <>
+                  {bags ? (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">
+                        {bags} {bags === 1 ? 'bag' : 'bags'}, {days}{' '}
+                        {days === 1 ? 'day' : 'days'}
+                      </dt>
+                      <dd className="font-medium tabular-nums">
+                        {money(data.stay.parts.bags)}
+                      </dd>
+                    </div>
+                  ) : null}
+                  {visit ? (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">
+                        Freshen up, {spot.freshen?.minutes ?? 30} min
+                      </dt>
+                      <dd className="font-medium tabular-nums">
+                        {money(data.stay.parts.freshen)}
+                      </dd>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">
+                    Parking, {durationLabel(draft.minutes)}
+                  </dt>
+                  <dd className="font-medium tabular-nums">
+                    {money(stay.subtotal - evFee)}
+                  </dd>
+                </div>
+              )}
               {draft.evCharge ? (
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">EV charging</dt>
@@ -507,17 +640,18 @@ export function ConfirmSheet({
               size="xl"
               className="ml-auto flex-1"
               disabled={
-                !draft.plateReady || draft.blocked || book.isPending || paying
+                !draft.ready || draft.blocked || book.isPending || paying
               }
               onClick={() =>
                 book.mutate({
                   spotId: spot.id,
-                  vehicle,
-                  plate,
+                  service,
+                  ...pitStop,
+                  ...(service === 'parking' ? { vehicle, plate } : {}),
                   note,
                   start,
-                  end,
-                  evCharge: draft.evCharge
+                  end: draft.leave,
+                  evCharge: service === 'parking' && draft.evCharge
                 })
               }
             >
@@ -529,7 +663,7 @@ export function ConfirmSheet({
                   : 'Confirm and Pay'}
             </Button>
           </div>
-          {!draft.plateReady ? (
+          {!draft.ready ? (
             <p className="text-destructive -mt-2 text-center text-xs">
               Close this and enter your number plate first.
             </p>

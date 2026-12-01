@@ -23,8 +23,8 @@ import {
   type EvPricing,
   formatMoney,
   fromMinutes,
+  PARKING_SPOT_TYPES,
   SPOT_TYPE_LABELS,
-  SPOT_TYPES,
   type SpotType,
   toMinutes,
   VEHICLE_LABELS,
@@ -33,6 +33,21 @@ import {
   WEEKDAY_LABELS,
   type WeeklyHours
 } from '@parkhop/core/parking'
+import {
+  FRESHEN_AMENITIES,
+  FRESHEN_AMENITY_LABELS,
+  FRESHEN_LENGTHS,
+  type FreshenAmenity,
+  type FreshenOffer,
+  type LuggageOffer,
+  MAX_FRESHEN_ROOMS,
+  MAX_LUGGAGE_CAPACITY,
+  offerTitle,
+  type Service,
+  SERVICE_BLURBS,
+  SERVICE_LABELS,
+  SERVICES
+} from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Building2,
@@ -48,12 +63,15 @@ import {
   PlugZap,
   Plus,
   SquareParking,
+  Store,
   Trash2,
   Umbrella,
+  Venus,
   Warehouse,
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -64,6 +82,10 @@ import {
   submitSpotAction
 } from '~/app/(main)/actions/spots'
 import { PageHeader } from '~/components/parking/kit'
+import {
+  FRESHEN_AMENITY_ICONS,
+  SERVICE_ICONS
+} from '~/components/parking/service-icons'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { VehicleArt, VehicleChoice } from '~/components/parking/vehicle-art'
 import { Button } from '~/components/ui/button'
@@ -95,12 +117,14 @@ const TYPE_ICONS = {
   covered: Umbrella,
   open: CarFront,
   society: Building2,
-  basement: SquareParking
+  basement: SquareParking,
+  home: House,
+  shop: Store
 } satisfies Record<SpotType, unknown>
 
 const STEPS = [
   'Location',
-  'The Space',
+  'What You Offer',
   'Hours and Price',
   'Photos',
   'Arrival Guide',
@@ -115,6 +139,9 @@ export type EditableSpot = {
   title: string
   description: string | null
   type: SpotType
+  services: Service[]
+  luggage: LuggageOffer | null
+  freshen: FreshenOffer | null
   vehicles: VehicleType[]
   amenities: Amenity[]
   spaces: number
@@ -204,7 +231,42 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   const [address, setAddress] = useState(spot?.address ?? '')
   const [area, setArea] = useState(spot?.area ?? '')
   const [access, setAccess] = useState(spot?.accessInstructions ?? '')
-  const [type, setType] = useState<SpotType>(spot?.type ?? 'driveway')
+  const [services, setServices] = useState<Service[]>(
+    spot?.services ?? ['parking']
+  )
+  const parking = services.includes('parking')
+  const luggage = services.includes('luggage')
+  const freshen = services.includes('freshen')
+  const [type, setType] = useState<SpotType>(
+    spot && (PARKING_SPOT_TYPES as readonly string[]).includes(spot.type)
+      ? spot.type
+      : 'driveway'
+  )
+  /** What the place is when it has no parking: a home, or a shop or office. */
+  const [placeKind, setPlaceKind] = useState<'home' | 'shop'>(
+    spot?.type === 'shop' ? 'shop' : 'home'
+  )
+  const [bagCapacity, setBagCapacity] = useState(spot?.luggage?.capacity ?? 5)
+  const [bagPrice, setBagPrice] = useState(
+    spot?.luggage
+      ? String(spot.luggage.price / 100)
+      : currency0 === 'INR'
+        ? '60'
+        : '5'
+  )
+  const [rooms, setRooms] = useState(spot?.freshen?.rooms ?? 1)
+  const [visitMinutes, setVisitMinutes] = useState(spot?.freshen?.minutes ?? 30)
+  const [visitPrice, setVisitPrice] = useState(
+    spot?.freshen
+      ? String(spot.freshen.price / 100)
+      : currency0 === 'INR'
+        ? '149'
+        : '12'
+  )
+  const [washroom, setWashroom] = useState<FreshenAmenity[]>(
+    spot?.freshen?.amenities ?? ['hot_water', 'shower', 'towel']
+  )
+  const [womenOnly, setWomenOnly] = useState(spot?.freshen?.womenOnly ?? false)
   const [vehicles, setVehicles] = useState<VehicleType[]>(
     spot?.vehicles ?? ['car']
   )
@@ -280,10 +342,28 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   })
 
   const toMinor = (value: string) => Math.round(Number(value) * 100)
+  const place = area.split(',')[0]?.trim() ?? ''
   const details = () => ({
-    title: title.trim() || `${SPOT_TYPE_LABELS[type]} in ${area.split(',')[0]}`,
+    title:
+      title.trim() ||
+      (parking && services.length === 1
+        ? `${SPOT_TYPE_LABELS[type]} in ${place}`
+        : offerTitle(services, place)),
     description,
-    type,
+    services,
+    type: parking ? type : placeKind,
+    luggage: luggage
+      ? { capacity: bagCapacity, price: toMinor(bagPrice) }
+      : null,
+    freshen: freshen
+      ? {
+          rooms,
+          minutes: visitMinutes,
+          price: toMinor(visitPrice),
+          amenities: washroom,
+          womenOnly
+        }
+      : null,
     vehicles,
     amenities,
     spaces,
@@ -325,17 +405,26 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
     !point || address.trim().length < 5 || area.trim().length < 2
       ? 'Drop the pin on your spot and check the address.'
       : null,
-    !vehicles.length
-      ? 'Choose at least one vehicle that fits.'
-      : ev && !(Number(evPower) > 0)
-        ? 'Enter the charger power in kW.'
-        : ev && evPricing !== 'included' && !(Number(evPrice) > 0)
-          ? 'Set a charging price, or make charging free with parking.'
-          : null,
-    !(Number(hourly) > 0) ||
-    (!allDay && !days.some(d => d.open && d.from < d.to))
-      ? 'Set an hourly price and open the spot on at least one day.'
-      : null
+    !services.length
+      ? 'Choose at least one thing you offer.'
+      : parking && !vehicles.length
+        ? 'Choose at least one vehicle that fits.'
+        : parking && ev && !(Number(evPower) > 0)
+          ? 'Enter the charger power in kW.'
+          : parking && ev && evPricing !== 'included' && !(Number(evPrice) > 0)
+            ? 'Set a charging price, or make charging free with parking.'
+            : freshen && !washroom.length
+              ? 'Tick what the washroom has.'
+              : null,
+    !allDay && !days.some(d => d.open && d.from < d.to)
+      ? 'Open the place on at least one day.'
+      : parking && !(Number(hourly) > 0)
+        ? 'Set an hourly price for parking.'
+        : luggage && !(Number(bagPrice) > 0)
+          ? 'Set a price per bag.'
+          : freshen && !(Number(visitPrice) > 0)
+            ? 'Set a price per visit.'
+            : null
   ]
   const problem = problems[Math.min(step, 2)] ?? null
 
@@ -443,8 +532,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
   // defaults on a new spot do not look like finished work.
   const done = [
     Boolean(point) && address.trim().length >= 5 && area.trim().length >= 2,
-    vehicles.length > 0,
-    Number(hourly) > 0,
+    services.length > 0 && (!parking || vehicles.length > 0),
+    (!parking || Number(hourly) > 0) &&
+      (!luggage || Number(bagPrice) > 0) &&
+      (!freshen || Number(visitPrice) > 0),
     photos.length > 0,
     arrival.length > 0,
     Boolean(spot && ['active', 'pending_review'].includes(spot.status))
@@ -583,254 +674,481 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
 
         {step === 1 ? (
           <section className="flex flex-col gap-6">
-            <Field label="What kind of space is it?">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {SPOT_TYPES.map(option => {
-                  const Icon = TYPE_ICONS[option]
-                  const on = type === option
+            <Field
+              label="What do you offer?"
+              hint="Pick one or more. You can change this any time."
+            >
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {SERVICES.map(option => {
+                  const Icon = SERVICE_ICONS[option]
+                  const on = services.includes(option)
                   return (
                     <button
                       key={option}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => setType(option)}
+                      onClick={() =>
+                        setServices(list =>
+                          on
+                            ? list.filter(item => item !== option)
+                            : SERVICES.filter(
+                                item => item === option || list.includes(item)
+                              )
+                        )
+                      }
                       className={cn(
-                        'group bg-card flex flex-col overflow-hidden rounded-[1.35rem] border p-1.5 text-left text-sm font-semibold transition-shadow',
+                        'relative flex items-center gap-3 rounded-2xl border p-3 text-left transition-colors sm:flex-col sm:items-start sm:p-4',
                         on
-                          ? 'ring-cta-hover ring-2'
-                          : 'hover:shadow-[0_14px_30px_-20px_rgb(14_19_32/0.5)]'
+                          ? 'border-cta-hover bg-cta/10 ring-cta/25 ring-4'
+                          : 'bg-card hover:border-foreground/25'
                       )}
                     >
-                      <span className="relative block overflow-hidden rounded-[1rem]">
-                        <SpotPhoto
-                          src={null}
-                          type={option}
+                      <span className="relative flex size-16 shrink-0 items-center justify-center sm:h-24 sm:w-full">
+                        <Image
+                          src={`/service-types/icon-${option}.png`}
                           alt=""
-                          sizes="200px"
-                          className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.04]"
+                          width={200}
+                          height={200}
+                          sizes="96px"
+                          className="size-16 object-contain sm:size-24"
                         />
-                        {on ? (
-                          <span className="bg-cta text-cta-foreground absolute top-2 right-2 flex size-6 items-center justify-center rounded-full shadow">
-                            <Check className="size-3.5" />
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="flex items-center gap-2 px-1.5 pt-2 pb-1">
-                        <Icon
+                        <span
                           className={cn(
-                            'size-4 shrink-0',
-                            on ? 'text-primary-ink' : 'text-muted-foreground'
+                            'absolute -bottom-1 -left-1 flex size-6 items-center justify-center rounded-full sm:hidden',
+                            on
+                              ? 'bg-cta text-cta-foreground'
+                              : 'bg-secondary text-foreground/70'
                           )}
-                        />
-                        <span className="truncate">
-                          {SPOT_TYPE_LABELS[option]}
+                        >
+                          <Icon className="size-3.5" />
                         </span>
                       </span>
+                      <span className="flex min-w-0 flex-col gap-0.5 pr-6 sm:pr-0">
+                        <span className="font-semibold">
+                          {SERVICE_LABELS[option]}
+                        </span>
+                        <span className="text-muted-foreground text-sm">
+                          {SERVICE_BLURBS[option]}
+                        </span>
+                      </span>
+                      {on ? (
+                        <span className="bg-cta text-cta-foreground absolute top-3 right-3 flex size-5 items-center justify-center rounded-full">
+                          <Check className="size-3" strokeWidth={3} />
+                        </span>
+                      ) : null}
                     </button>
                   )
                 })}
               </div>
             </Field>
-            <Field label="What fits?">
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-                {VEHICLE_TYPES.map(option => {
-                  const on = vehicles.includes(option)
-                  return (
-                    <VehicleChoice
-                      key={option}
-                      vehicle={option}
-                      on={on}
-                      onClick={() =>
-                        setVehicles(list =>
-                          on
-                            ? list.filter(v => v !== option)
-                            : [...list, option]
+
+            {parking ? (
+              <>
+                <SectionTitle Icon={SERVICE_ICONS.parking}>
+                  Parking
+                </SectionTitle>
+                <Field label="What kind of space is it?">
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {PARKING_SPOT_TYPES.map(option => {
+                      const Icon = TYPE_ICONS[option]
+                      const on = type === option
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => setType(option)}
+                          className={cn(
+                            'group bg-card flex flex-col overflow-hidden rounded-[1.35rem] border p-1.5 text-left text-sm font-semibold transition-shadow',
+                            on
+                              ? 'ring-cta-hover ring-2'
+                              : 'hover:shadow-[0_14px_30px_-20px_rgb(14_19_32/0.5)]'
+                          )}
+                        >
+                          <span className="relative block overflow-hidden rounded-[1rem]">
+                            <SpotPhoto
+                              src={null}
+                              type={option}
+                              alt=""
+                              sizes="200px"
+                              className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.04]"
+                            />
+                            {on ? (
+                              <span className="bg-cta text-cta-foreground absolute top-2 right-2 flex size-6 items-center justify-center rounded-full shadow">
+                                <Check className="size-3.5" />
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="flex items-center gap-2 px-1.5 pt-2 pb-1">
+                            <Icon
+                              className={cn(
+                                'size-4 shrink-0',
+                                on
+                                  ? 'text-primary-ink'
+                                  : 'text-muted-foreground'
+                              )}
+                            />
+                            <span className="truncate">
+                              {SPOT_TYPE_LABELS[option]}
+                            </span>
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </Field>
+                <Field label="What fits?">
+                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                    {VEHICLE_TYPES.map(option => {
+                      const on = vehicles.includes(option)
+                      return (
+                        <VehicleChoice
+                          key={option}
+                          vehicle={option}
+                          on={on}
+                          onClick={() =>
+                            setVehicles(list =>
+                              on
+                                ? list.filter(v => v !== option)
+                                : [...list, option]
+                            )
+                          }
+                        />
+                      )
+                    })}
+                  </div>
+                </Field>
+                <Field label="How many vehicles can park at once?">
+                  <div className="flex items-center gap-4">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-11"
+                      aria-label="Fewer"
+                      disabled={spaces <= 1}
+                      onClick={() => setSpaces(s => s - 1)}
+                    >
+                      <Minus />
+                    </Button>
+                    <span className="w-8 text-center text-2xl font-semibold tracking-tight tabular-nums">
+                      {spaces}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-11"
+                      aria-label="More"
+                      disabled={spaces >= MAX_SPACES_PER_SPOT}
+                      onClick={() => setSpaces(s => s + 1)}
+                    >
+                      <Plus />
+                    </Button>
+                  </div>
+                </Field>
+                <Field label="What does it have?">
+                  <div className="flex flex-wrap gap-2">
+                    {AMENITIES.filter(option => option !== 'ev_charging').map(
+                      option => {
+                        const on = amenities.includes(option)
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() =>
+                              setAmenities(list =>
+                                on
+                                  ? list.filter(a => a !== option)
+                                  : [...list, option]
+                              )
+                            }
+                            className={cn(
+                              'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
+                              on
+                                ? 'bg-cta text-cta-foreground'
+                                : 'bg-card hover:bg-secondary'
+                            )}
+                          >
+                            {AMENITY_LABELS[option]}
+                          </button>
                         )
                       }
-                    />
-                  )
-                })}
-              </div>
-            </Field>
-            <Field label="How many vehicles can park at once?">
-              <div className="flex items-center gap-4">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-11"
-                  aria-label="Fewer"
-                  disabled={spaces <= 1}
-                  onClick={() => setSpaces(s => s - 1)}
-                >
-                  <Minus />
-                </Button>
-                <span className="w-8 text-center text-2xl font-semibold tracking-tight tabular-nums">
-                  {spaces}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="size-11"
-                  aria-label="More"
-                  disabled={spaces >= MAX_SPACES_PER_SPOT}
-                  onClick={() => setSpaces(s => s + 1)}
-                >
-                  <Plus />
-                </Button>
-              </div>
-            </Field>
-            <Field label="What does it have?">
-              <div className="flex flex-wrap gap-2">
-                {AMENITIES.filter(option => option !== 'ev_charging').map(
-                  option => {
-                    const on = amenities.includes(option)
+                    )}
+                  </div>
+                </Field>
+                <section className="bg-card flex flex-col gap-4 rounded-2xl border p-4">
+                  <label className="flex cursor-pointer items-center justify-between gap-4">
+                    <span className="flex items-center gap-3">
+                      <span className="bg-accent text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
+                        <PlugZap className="size-5" />
+                      </span>
+                      <span>
+                        <span className="block font-semibold">EV charging</span>
+                        <span className="text-muted-foreground text-sm">
+                          Let drivers charge their car while they park.
+                        </span>
+                      </span>
+                    </span>
+                    <Switch checked={ev} onCheckedChange={setEv} />
+                  </label>
+                  {ev ? (
+                    <div className="flex flex-col gap-4 border-t pt-4">
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm font-semibold">Plug</p>
+                        <div className="flex flex-wrap gap-2">
+                          {EV_CONNECTORS.map(option => (
+                            <button
+                              key={option}
+                              type="button"
+                              aria-pressed={evConnector === option}
+                              onClick={() => setEvConnector(option)}
+                              className={cn(
+                                'h-10 rounded-full border px-4 text-sm font-semibold transition-colors',
+                                evConnector === option
+                                  ? 'border-cta bg-cta text-cta-foreground'
+                                  : 'bg-card hover:bg-secondary'
+                              )}
+                            >
+                              {EV_CONNECTOR_LABELS[option]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <label className="flex flex-col gap-2">
+                        <span className="text-sm font-semibold">Power</span>
+                        <span className="input-field flex items-center gap-2">
+                          <input
+                            inputMode="decimal"
+                            value={evPower}
+                            onChange={event =>
+                              setEvPower(
+                                event.target.value.replace(/[^\d.]/g, '')
+                              )
+                            }
+                            aria-label="Charger power in kilowatts"
+                            className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
+                          />
+                          <span className="text-muted-foreground text-sm">
+                            kW
+                          </span>
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          On the charger&apos;s label. A home socket is about 3
+                          kW, a wall box 7 kW.
+                        </span>
+                      </label>
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm font-semibold">Price</p>
+                        <div className="grid grid-cols-3 gap-2">
+                          {EV_PRICINGS.map(option => (
+                            <button
+                              key={option}
+                              type="button"
+                              aria-pressed={evPricing === option}
+                              onClick={() => setEvPricing(option)}
+                              className={cn(
+                                'h-11 rounded-xl border px-2 text-sm font-semibold transition-colors',
+                                evPricing === option
+                                  ? 'border-cta-hover bg-cta/20 text-foreground'
+                                  : 'bg-card hover:bg-secondary'
+                              )}
+                            >
+                              {EV_PRICING_LABELS[option]}
+                            </button>
+                          ))}
+                        </div>
+                        {evPricing === 'included' ? (
+                          <p className="text-muted-foreground text-sm">
+                            Charging comes with the parking price. Free charging
+                            helps your spot stand out.
+                          </p>
+                        ) : (
+                          <label className="input-field flex items-center gap-2">
+                            <span className="text-muted-foreground text-sm">
+                              {currency}
+                            </span>
+                            <input
+                              inputMode="decimal"
+                              value={evPrice}
+                              onChange={event =>
+                                setEvPrice(
+                                  event.target.value.replace(/[^\d.]/g, '')
+                                )
+                              }
+                              placeholder="0"
+                              aria-label="Charging price"
+                              className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
+                            />
+                            <span className="text-muted-foreground text-sm">
+                              {evPricing === 'per_hour'
+                                ? 'per hour'
+                                : 'per stay'}
+                            </span>
+                          </label>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
+                </section>
+              </>
+            ) : (
+              <Field label="What kind of place is it?">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(['home', 'shop'] as const).map(option => {
+                    const Icon = TYPE_ICONS[option]
+                    const on = placeKind === option
                     return (
                       <button
                         key={option}
                         type="button"
                         aria-pressed={on}
-                        onClick={() =>
-                          setAmenities(list =>
-                            on
-                              ? list.filter(a => a !== option)
-                              : [...list, option]
-                          )
-                        }
+                        onClick={() => setPlaceKind(option)}
                         className={cn(
-                          'h-10 rounded-full px-4 text-sm font-semibold transition-colors',
+                          'flex h-14 items-center gap-3 rounded-2xl border px-4 text-left font-semibold transition-colors',
                           on
-                            ? 'bg-cta text-cta-foreground'
+                            ? 'border-cta-hover bg-cta/10'
+                            : 'bg-card hover:border-foreground/25'
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            'size-5',
+                            on ? 'text-primary-ink' : 'text-muted-foreground'
+                          )}
+                        />
+                        {SPOT_TYPE_LABELS[option]}
+                      </button>
+                    )
+                  })}
+                </div>
+              </Field>
+            )}
+
+            {luggage ? (
+              <section className="flex flex-col gap-4">
+                <SectionTitle Icon={SERVICE_ICONS.luggage}>
+                  Luggage Storage
+                </SectionTitle>
+                <Field
+                  label="How many bags can you keep at once?"
+                  hint="Count suitcases and backpacks alike. Keep them in a room or cupboard you can lock."
+                >
+                  <Stepper
+                    value={bagCapacity}
+                    min={1}
+                    max={MAX_LUGGAGE_CAPACITY}
+                    onChange={setBagCapacity}
+                    unit={bagCapacity === 1 ? 'bag' : 'bags'}
+                  />
+                </Field>
+              </section>
+            ) : null}
+
+            {freshen ? (
+              <section className="flex flex-col gap-4">
+                <SectionTitle Icon={SERVICE_ICONS.freshen}>
+                  Freshen Up
+                </SectionTitle>
+                <Field
+                  label="How long is a visit?"
+                  hint="Long enough to shower and change. Most hosts pick 30 or 45 minutes."
+                >
+                  <div className="grid grid-cols-4 gap-2">
+                    {FRESHEN_LENGTHS.map(option => (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={visitMinutes === option}
+                        onClick={() => setVisitMinutes(option)}
+                        className={cn(
+                          'h-11 rounded-xl border text-sm font-semibold transition-colors',
+                          visitMinutes === option
+                            ? 'border-cta bg-cta text-cta-foreground'
                             : 'bg-card hover:bg-secondary'
                         )}
                       >
-                        {AMENITY_LABELS[option]}
+                        {option} min
                       </button>
-                    )
-                  }
-                )}
-              </div>
-            </Field>
-            <section className="bg-card flex flex-col gap-4 rounded-2xl border p-4">
-              <label className="flex cursor-pointer items-center justify-between gap-4">
-                <span className="flex items-center gap-3">
-                  <span className="bg-accent text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
-                    <PlugZap className="size-5" />
-                  </span>
-                  <span>
-                    <span className="block font-semibold">EV charging</span>
-                    <span className="text-muted-foreground text-sm">
-                      Let drivers charge their car while they park.
-                    </span>
-                  </span>
-                </span>
-                <Switch checked={ev} onCheckedChange={setEv} />
-              </label>
-              {ev ? (
-                <div className="flex flex-col gap-4 border-t pt-4">
-                  <div className="flex flex-col gap-2">
-                    <p className="text-sm font-semibold">Plug</p>
-                    <div className="flex flex-wrap gap-2">
-                      {EV_CONNECTORS.map(option => (
+                    ))}
+                  </div>
+                </Field>
+                <Field label="What does the washroom have?">
+                  <div className="flex flex-wrap gap-2">
+                    {FRESHEN_AMENITIES.map(option => {
+                      const on = washroom.includes(option)
+                      const Icon = FRESHEN_AMENITY_ICONS[option]
+                      return (
                         <button
                           key={option}
                           type="button"
-                          aria-pressed={evConnector === option}
-                          onClick={() => setEvConnector(option)}
+                          aria-pressed={on}
+                          onClick={() =>
+                            setWashroom(list =>
+                              on
+                                ? list.filter(item => item !== option)
+                                : [...list, option]
+                            )
+                          }
                           className={cn(
-                            'h-10 rounded-full border px-4 text-sm font-semibold transition-colors',
-                            evConnector === option
+                            'flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors',
+                            on
                               ? 'border-cta bg-cta text-cta-foreground'
                               : 'bg-card hover:bg-secondary'
                           )}
                         >
-                          {EV_CONNECTOR_LABELS[option]}
+                          <Icon className="size-4" />
+                          {FRESHEN_AMENITY_LABELS[option]}
                         </button>
-                      ))}
-                    </div>
+                      )
+                    })}
                   </div>
-                  <label className="flex flex-col gap-2">
-                    <span className="text-sm font-semibold">Power</span>
-                    <span className="input-field flex items-center gap-2">
-                      <input
-                        inputMode="decimal"
-                        value={evPower}
-                        onChange={event =>
-                          setEvPower(event.target.value.replace(/[^\d.]/g, ''))
-                        }
-                        aria-label="Charger power in kilowatts"
-                        className="min-w-0 flex-1 bg-transparent font-semibold outline-none"
-                      />
-                      <span className="text-muted-foreground text-sm">kW</span>
+                </Field>
+                <Field
+                  label="How many guests can freshen up at the same time?"
+                  hint="One for each washroom you open to guests."
+                >
+                  <Stepper
+                    value={rooms}
+                    min={1}
+                    max={MAX_FRESHEN_ROOMS}
+                    onChange={setRooms}
+                    unit={rooms === 1 ? 'washroom' : 'washrooms'}
+                  />
+                </Field>
+                <label className="bg-card flex cursor-pointer items-center justify-between gap-4 rounded-2xl border p-4">
+                  <span className="flex items-center gap-3">
+                    <span className="bg-accent text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-full">
+                      <Venus className="size-5" />
                     </span>
-                    <span className="text-muted-foreground text-xs">
-                      On the charger&apos;s label. A home socket is about 3 kW,
-                      a wall box 7 kW.
+                    <span>
+                      <span className="block font-semibold">Women only</span>
+                      <span className="text-muted-foreground text-sm">
+                        Only women can book a visit.
+                      </span>
                     </span>
-                  </label>
-                  <div className="flex flex-col gap-2">
-                    <p className="text-sm font-semibold">Price</p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {EV_PRICINGS.map(option => (
-                        <button
-                          key={option}
-                          type="button"
-                          aria-pressed={evPricing === option}
-                          onClick={() => setEvPricing(option)}
-                          className={cn(
-                            'h-11 rounded-xl border px-2 text-sm font-semibold transition-colors',
-                            evPricing === option
-                              ? 'border-cta-hover bg-cta/20 text-foreground'
-                              : 'bg-card hover:bg-secondary'
-                          )}
-                        >
-                          {EV_PRICING_LABELS[option]}
-                        </button>
-                      ))}
-                    </div>
-                    {evPricing === 'included' ? (
-                      <p className="text-muted-foreground text-sm">
-                        Charging comes with the parking price. Free charging
-                        helps your spot stand out.
-                      </p>
-                    ) : (
-                      <label className="input-field flex items-center gap-2">
-                        <span className="text-muted-foreground text-sm">
-                          {currency}
-                        </span>
-                        <input
-                          inputMode="decimal"
-                          value={evPrice}
-                          onChange={event =>
-                            setEvPrice(
-                              event.target.value.replace(/[^\d.]/g, '')
-                            )
-                          }
-                          placeholder="0"
-                          aria-label="Charging price"
-                          className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
-                        />
-                        <span className="text-muted-foreground text-sm">
-                          {evPricing === 'per_hour' ? 'per hour' : 'per stay'}
-                        </span>
-                      </label>
-                    )}
-                  </div>
-                </div>
-              ) : null}
-            </section>
+                  </span>
+                  <Switch checked={womenOnly} onCheckedChange={setWomenOnly} />
+                </label>
+              </section>
+            ) : null}
+
             <Field
               label="Name"
-              hint="Short and specific, so drivers know it at a glance."
+              hint="Short and specific, so guests know it at a glance."
             >
               <input
                 value={title}
                 onChange={event => setTitle(event.target.value)}
                 maxLength={80}
-                placeholder={`${SPOT_TYPE_LABELS[type]} near ${area.split(',')[0] || 'the station'}`}
+                placeholder={
+                  parking && services.length === 1
+                    ? `${SPOT_TYPE_LABELS[type]} near ${place || 'the station'}`
+                    : offerTitle(services, place || 'the station')
+                }
                 className="input-field"
               />
             </Field>
-            <Field label="Anything else drivers should know?">
+            <Field label="Anything else guests should know?">
               <textarea
                 value={description}
                 onChange={event => setDescription(event.target.value)}
@@ -912,55 +1230,72 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 </ul>
               )}
             </Field>
-            <Field label="Price">
-              <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2">
-                <select
-                  aria-label="Currency"
-                  value={currency}
-                  onChange={event =>
-                    setCurrency(event.target.value as Currency)
-                  }
-                  className="input-field"
-                >
-                  {CURRENCIES.map(code => (
-                    <option key={code}>{code}</option>
-                  ))}
-                </select>
-                <label className="input-field flex min-w-0 items-center gap-2">
-                  <input
-                    inputMode="decimal"
-                    value={hourly}
-                    onChange={event =>
-                      setHourly(event.target.value.replace(/[^\d.]/g, ''))
-                    }
-                    aria-label="Price per hour"
-                    className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
-                  />
-                  <span className="text-muted-foreground shrink-0 text-sm">
-                    per hour
+            <Field label="Prices">
+              <div className="flex flex-col gap-2">
+                <label className="flex items-center justify-between gap-3">
+                  <span className="text-muted-foreground text-sm">
+                    Currency
                   </span>
-                </label>
-                <span />
-                <label className="input-field flex min-w-0 items-center gap-2">
-                  <input
-                    inputMode="decimal"
-                    value={daily}
+                  <select
+                    aria-label="Currency"
+                    value={currency}
                     onChange={event =>
-                      setDaily(event.target.value.replace(/[^\d.]/g, ''))
+                      setCurrency(event.target.value as Currency)
                     }
-                    aria-label="Price per day"
-                    placeholder={String(Number(hourly || 0) * 24)}
-                    className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
-                  />
-                  <span className="text-muted-foreground shrink-0 text-sm">
-                    per day
-                  </span>
+                    className="input-field w-28"
+                  >
+                    {CURRENCIES.map(code => (
+                      <option key={code}>{code}</option>
+                    ))}
+                  </select>
                 </label>
+                {parking ? (
+                  <>
+                    <PriceInput
+                      Icon={SERVICE_ICONS.parking}
+                      label="Parking"
+                      value={hourly}
+                      onChange={setHourly}
+                      unit="per hour"
+                    />
+                    <PriceInput
+                      label="Parking"
+                      value={daily}
+                      onChange={setDaily}
+                      unit="per day"
+                      placeholder={String(Number(hourly || 0) * 24)}
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      A day price caps long stays, which brings in more
+                      bookings. Leave it empty to charge by the hour.
+                    </p>
+                  </>
+                ) : null}
+                {luggage ? (
+                  <>
+                    <PriceInput
+                      Icon={SERVICE_ICONS.luggage}
+                      label="Luggage storage"
+                      value={bagPrice}
+                      onChange={setBagPrice}
+                      unit="per bag, per day"
+                    />
+                    <p className="text-muted-foreground text-xs">
+                      Guests pay this for each bag, for every 24 hours from
+                      drop-off: the same for two hours or the whole day.
+                    </p>
+                  </>
+                ) : null}
+                {freshen ? (
+                  <PriceInput
+                    Icon={SERVICE_ICONS.freshen}
+                    label="Freshen up"
+                    value={visitPrice}
+                    onChange={setVisitPrice}
+                    unit={`per ${visitMinutes}-min visit`}
+                  />
+                ) : null}
               </div>
-              <p className="text-muted-foreground text-xs">
-                A day price caps long stays, which brings in more bookings.
-                Leave it empty to charge by the hour.
-              </p>
             </Field>
             <Field label="How do bookings work?">
               <div className="grid gap-2 sm:grid-cols-2">
@@ -987,8 +1322,8 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                     </span>
                     <span className="text-muted-foreground text-sm">
                       {option === 'instant'
-                        ? 'Drivers book free times straight away. Gets the most bookings.'
-                        : 'You accept each driver within 12 hours. Good for gated buildings.'}
+                        ? 'Guests book free times straight away. Gets the most bookings.'
+                        : 'You accept each guest within 12 hours. Good for gated buildings.'}
                     </span>
                   </button>
                 ))}
@@ -1111,25 +1446,40 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                 {details().title}
               </p>
               <p className="text-muted-foreground">{area}</p>
-              <p className="mt-2 text-sm">
-                {SPOT_TYPE_LABELS[type]}, fits{' '}
-                {vehicles.map(v => VEHICLE_LABELS[v].toLowerCase()).join(', ')},{' '}
-                {spaces} {spaces === 1 ? 'space' : 'spaces'}
-              </p>
+              {parking ? (
+                <p className="mt-2 text-sm">
+                  {SPOT_TYPE_LABELS[type]}, fits{' '}
+                  {vehicles
+                    .map(v => VEHICLE_LABELS[v].toLowerCase())
+                    .join(', ')}
+                  , {spaces} {spaces === 1 ? 'space' : 'spaces'},{' '}
+                  {formatMoney(toMinor(hourly), currency)} an hour
+                  {daily
+                    ? `, ${formatMoney(toMinor(daily), currency)} a day`
+                    : ''}
+                </p>
+              ) : null}
+              {luggage ? (
+                <p className="text-sm">
+                  Luggage storage for {bagCapacity}{' '}
+                  {bagCapacity === 1 ? 'bag' : 'bags'},{' '}
+                  {formatMoney(toMinor(bagPrice), currency)} per bag a day
+                </p>
+              ) : null}
+              {freshen ? (
+                <p className="text-sm">
+                  Freshen up, {visitMinutes} min for{' '}
+                  {formatMoney(toMinor(visitPrice), currency)}
+                  {womenOnly ? ', women only' : ''}
+                </p>
+              ) : null}
               <p className="text-sm">
-                {formatMoney(toMinor(hourly), currency)} an hour
-                {daily
-                  ? `, ${formatMoney(toMinor(daily), currency)} a day`
-                  : ''}
-                ,{' '}
                 {allDay
-                  ? 'open 24/7'
-                  : `open ${days.filter(d => d.open).length} days a week`}
+                  ? 'Open 24/7'
+                  : `Open ${days.filter(d => d.open).length} days a week`}
               </p>
               <p className="text-sm">
-                {mode === 'instant'
-                  ? 'Instant Book'
-                  : 'You approve each driver'}
+                {mode === 'instant' ? 'Instant Book' : 'You approve each guest'}
                 , {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
               </p>
             </div>
@@ -1242,13 +1592,19 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
         preview={{
           id: spotId ?? '',
           photo: photos[0]?.url ?? null,
-          type,
+          type: parking ? type : placeKind,
           title,
           area,
-          price: Math.round(Number(hourly) * 100) || 0,
+          price: parking
+            ? toMinor(hourly)
+            : luggage
+              ? toMinor(bagPrice)
+              : toMinor(visitPrice),
+          unit: parking ? 'hour' : luggage ? 'bag a day' : 'visit',
           currency,
           instant: mode === 'instant',
-          vehicles,
+          vehicles: parking ? vehicles : [],
+          services,
           spaces
         }}
       />
@@ -1280,9 +1636,11 @@ function EditorAside({
     title: string
     area: string
     price: number
+    unit: string
     currency: Currency
     instant: boolean
     vehicles: VehicleType[]
+    services: Service[]
     spaces: number
   }
 }) {
@@ -1291,7 +1649,7 @@ function EditorAside({
       <div className="sticky top-20 flex flex-col gap-5 pb-8">
         <div className="flex flex-col gap-2">
           <p className="text-muted-foreground text-sm font-semibold">
-            How drivers see it
+            How guests see it
           </p>
           <div className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-2 pb-4 shadow-[0_24px_50px_-30px_rgb(14_19_32/0.4)]">
             <div className="relative overflow-hidden rounded-[1.35rem]">
@@ -1303,8 +1661,17 @@ function EditorAside({
                 sizes="360px"
                 className="aspect-[4/3] w-full"
               />
-              <span className="bg-card/95 text-foreground absolute bottom-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
-                {preview.spaces} {preview.spaces === 1 ? 'space' : 'spaces'}
+              <span className="bg-card/95 text-foreground absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm">
+                {preview.services.map(service => {
+                  const Icon = SERVICE_ICONS[service]
+                  return (
+                    <Icon
+                      key={service}
+                      className="size-3.5"
+                      aria-label={SERVICE_LABELS[service]}
+                    />
+                  )
+                })}
               </span>
               {preview.instant ? (
                 <span className="bg-cta text-cta-foreground absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full">
@@ -1331,7 +1698,7 @@ function EditorAside({
                     : '—'}
                   <span className="text-muted-foreground text-sm font-normal">
                     {' '}
-                    / hour
+                    / {preview.unit}
                   </span>
                 </p>
                 <span className="flex items-center gap-1">
@@ -1394,6 +1761,102 @@ function EditorAside({
         </ol>
       </div>
     </aside>
+  )
+}
+
+/** A heading that opens one service's part of the form. */
+function SectionTitle({
+  Icon,
+  children
+}: {
+  Icon: React.ComponentType<{ className?: string }>
+  children: React.ReactNode
+}) {
+  return (
+    <h2 className="flex items-center gap-2 border-t pt-6 text-lg font-semibold tracking-tight">
+      <Icon className="text-primary-ink size-5" />
+      {children}
+    </h2>
+  )
+}
+
+/** A price box with what it is for and its unit. */
+function PriceInput({
+  Icon,
+  label,
+  value,
+  unit,
+  placeholder = '0',
+  onChange
+}: {
+  Icon?: React.ComponentType<{ className?: string }>
+  label: string
+  value: string
+  unit: string
+  placeholder?: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <label className="input-field flex min-w-0 items-center gap-2">
+      {Icon ? (
+        <Icon className="text-muted-foreground size-4 shrink-0" />
+      ) : (
+        <span className="w-4 shrink-0" />
+      )}
+      <input
+        inputMode="decimal"
+        value={value}
+        onChange={event => onChange(event.target.value.replace(/[^\d.]/g, ''))}
+        aria-label={`${label} price ${unit}`}
+        placeholder={placeholder}
+        className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none"
+      />
+      <span className="text-muted-foreground shrink-0 text-sm">{unit}</span>
+    </label>
+  )
+}
+
+/** A count with minus and plus buttons. */
+function Stepper({
+  value,
+  min,
+  max,
+  unit,
+  onChange
+}: {
+  value: number
+  min: number
+  max: number
+  unit: string
+  onChange: (value: number) => void
+}) {
+  return (
+    <div className="flex items-center gap-4">
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-11"
+        aria-label="Fewer"
+        disabled={value <= min}
+        onClick={() => onChange(value - 1)}
+      >
+        <Minus />
+      </Button>
+      <span className="min-w-8 text-center text-2xl font-semibold tracking-tight tabular-nums">
+        {value}
+      </span>
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-11"
+        aria-label="More"
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+      >
+        <Plus />
+      </Button>
+      <span className="text-muted-foreground text-sm">{unit}</span>
+    </div>
   )
 }
 

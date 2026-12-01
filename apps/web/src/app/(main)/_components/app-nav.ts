@@ -13,7 +13,7 @@ export type NavItem = { href: string; label: string; Icon: LucideIcon }
 
 /** Parking: finding a spot and your passes. */
 export const PARKING_NAV: NavItem[] = [
-  { href: '/find', label: 'Find Parking', Icon: Search },
+  { href: '/find', label: 'Explore', Icon: Search },
   { href: '/bookings', label: 'Bookings', Icon: Ticket }
 ]
 

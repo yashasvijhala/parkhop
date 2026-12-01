@@ -8,6 +8,7 @@ import {
   VEHICLE_LABELS,
   type SpotStatus
 } from '@parkhop/core/parking'
+import { headlinePrice, SERVICE_LABELS } from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, SquareParking, X } from 'lucide-react'
 import Link from 'next/link'
@@ -129,9 +130,14 @@ export default function AdminSpotsPage() {
                 <SpotStatusBadge status={spot.status} />
               </div>
               <p className="text-sm">
-                {SPOT_TYPE_LABELS[spot.type]},{' '}
-                {spot.vehicles.map(v => VEHICLE_LABELS[v]).join(', ')},{' '}
-                {formatMoney(spot.hourlyPrice, spot.currency)} an hour
+                {spot.services
+                  .map(service => SERVICE_LABELS[service])
+                  .join(', ')}
+                {spot.vehicles.length
+                  ? `, ${SPOT_TYPE_LABELS[spot.type]} for ${spot.vehicles.map(v => VEHICLE_LABELS[v]).join(', ')}`
+                  : ''}
+                , {formatMoney(headlinePrice(spot).amount, spot.currency)}{' '}
+                {headlinePrice(spot).unit}
               </p>
               <p className="text-muted-foreground text-sm">
                 Host: {spot.hostName} ({spot.hostEmail})

@@ -12,6 +12,12 @@ import type {
   VehicleType,
   WeeklyHours
 } from '@parkhop/core/parking'
+import type {
+  BookingKind,
+  FreshenOffer,
+  LuggageOffer,
+  Service
+} from '@parkhop/core/services'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -322,6 +328,15 @@ export const spotsTable = pgTable(
     hours: jsonb('hours').$type<WeeklyHours>().notNull(),
     /** The charger drivers can use while parked, or null for none. */
     evCharger: jsonb('ev_charger').$type<EvCharger | null>(),
+    /** What the place offers: parking, luggage storage, freshen-up, or a mix. */
+    services: jsonb('services')
+      .$type<Service[]>()
+      .notNull()
+      .default(['parking']),
+    /** Bags the place takes and their price, when it offers luggage storage. */
+    luggage: jsonb('luggage').$type<LuggageOffer | null>(),
+    /** The washroom on offer, when it offers freshen-up. */
+    freshen: jsonb('freshen').$type<FreshenOffer | null>(),
     /** Days the host closed, as "2026-12-24" in the spot's time zone. */
     blockedDates: jsonb('blocked_dates')
       .$type<string[]>()
@@ -388,13 +403,24 @@ export const bookingsTable = pgTable(
     bookingMode: bookingModeEnum('booking_mode').notNull(),
     startAt: commonFieldDefs.date('start_at').notNull(),
     endAt: commonFieldDefs.date('end_at').notNull(),
-    vehicle: vehicleTypeEnum('vehicle').notNull(),
+    /** What was booked: a parking spot, or a Pit Stop (bags, a freshen-up, or both). */
+    service: varchar('service')
+      .$type<BookingKind>()
+      .notNull()
+      .default('parking'),
+    /** Bags left at a Pit Stop; 0 when the guest only freshens up. */
+    bags: integer('bags'),
+    /** The guest's freshen-up visit at a Pit Stop; null without one. */
+    freshenStart: commonFieldDefs.date('freshen_start'),
+    freshenEnd: commonFieldDefs.date('freshen_end'),
+    /** The vehicle parked; null for a Pit Stop. */
+    vehicle: vehicleTypeEnum('vehicle'),
     /** Which of the spot's spaces is yours, from 1. */
     bay: integer('bay'),
     /** The driver asked to charge their EV; its fee is in the subtotal. */
     evCharge: boolean('ev_charge').notNull().default(false),
     evChargeFee: integer('ev_charge_fee').notNull().default(0),
-    plate: varchar('plate').notNull(),
+    plate: varchar('plate'),
     note: text('note'),
     currency: currencyEnum('currency').notNull(),
     subtotal: integer('subtotal').notNull(),

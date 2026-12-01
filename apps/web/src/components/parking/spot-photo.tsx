@@ -1,10 +1,12 @@
 import type { SpotType } from '@parkhop/core/parking'
+import type { Service } from '@parkhop/core/services'
 import {
   Building2,
   CarFront,
   House,
   type LucideIcon,
   SquareParking,
+  Store,
   Umbrella,
   Warehouse
 } from 'lucide-react'
@@ -17,7 +19,9 @@ const TYPE_ICONS: Record<SpotType, LucideIcon> = {
   covered: Umbrella,
   open: CarFront,
   society: Building2,
-  basement: SquareParking
+  basement: SquareParking,
+  home: House,
+  shop: Store
 }
 
 /**
@@ -31,16 +35,43 @@ const TYPE_PHOTOS: Record<SpotType, number> = {
   covered: 3,
   open: 3,
   society: 3,
-  basement: 3
+  basement: 3,
+  // Homes and shops offering only bags or freshen-up show an icon until
+  // stock pictures for them are added.
+  home: 0,
+  shop: 0
 }
 
-/** The stock picture for a spot with no photo, picked steadily by its id. */
-export function stockPhoto(type: SpotType, seed = '') {
-  const count = TYPE_PHOTOS[type]
+/**
+ * Stock pictures for luggage storage and freshen-up in
+ * `public/service-types/`: `luggage.jpg`, `luggage-2.jpg` and so on.
+ */
+const SERVICE_PHOTOS: Record<Exclude<Service, 'parking'>, number> = {
+  luggage: 3,
+  freshen: 3
+}
+
+/** One of `count` pictures, the same every time for the same seed. */
+function pick(seed: string, count: number) {
   let hash = 0
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-  const pick = count > 1 ? hash % count : 0
-  return `/spot-types/${type}${pick ? `-${pick + 1}` : ''}.jpg`
+  return count > 1 ? hash % count : 0
+}
+
+/**
+ * The stock picture for a place with no photo, picked steadily by its id:
+ * the service's picture when one is shown, otherwise its kind of space. A
+ * home or shop without parking shows a luggage picture.
+ */
+export function stockPhoto(type: SpotType, seed = '', service?: Service) {
+  const count = TYPE_PHOTOS[type]
+  if ((service && service !== 'parking') || !count) {
+    const kind = service && service !== 'parking' ? service : 'luggage'
+    const index = pick(seed, SERVICE_PHOTOS[kind])
+    return `/service-types/${kind}${index ? `-${index + 1}` : ''}.jpg`
+  }
+  const index = pick(seed, count)
+  return `/spot-types/${type}${index ? `-${index + 1}` : ''}.jpg`
 }
 
 /**
@@ -55,10 +86,13 @@ export function SpotPhoto({
   className,
   sizes = '(min-width: 1024px) 40vw, 100vw',
   priority,
-  seed
+  seed,
+  service
 }: {
   src: string | null
   type: SpotType
+  /** The service shown, so a washroom listing doesn't show a driveway. */
+  service?: Service
   /** The spot's id, so spots of the same kind show different pictures. */
   seed?: string
   alt: string
@@ -67,7 +101,7 @@ export function SpotPhoto({
   sizes?: string
   priority?: boolean
 }) {
-  const shown = src ?? stockPhoto(type, seed)
+  const shown = src ?? stockPhoto(type, seed, service)
   if (shown) {
     return (
       <Image

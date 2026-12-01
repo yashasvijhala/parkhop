@@ -69,8 +69,8 @@ export default async function RefundPolicyPage() {
       <LegalSection title="4. Problems at the Spot">
         <p>
           If you cannot use the space you booked, for example because it is
-          blocked or does not match the listing, tell us before you leave or
-          as soon as you can, with a photo if possible. Write to{' '}
+          blocked or does not match the listing, tell us before you leave or as
+          soon as you can, with a photo if possible. Write to{' '}
           <ContactEmailLink />. If the space was not available as booked, we
           refund the booking in full.
         </p>
@@ -87,8 +87,8 @@ export default async function RefundPolicyPage() {
             reaches you within 5 to 7 working days, depending on your bank.
           </li>
           <li>
-            If a payment goes through after a booking has already expired, it
-            is refunded in full automatically.
+            If a payment goes through after a booking has already expired, it is
+            refunded in full automatically.
           </li>
         </LegalList>
       </LegalSection>

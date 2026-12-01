@@ -23,9 +23,20 @@ import {
   EV_CONNECTORS,
   EV_PRICINGS,
   normalisePlate,
+  PARKING_SPOT_TYPES,
   SPOT_TYPES,
   VEHICLE_TYPES
 } from '@parkhop/core/parking'
+import {
+  BOOKING_KINDS,
+  FRESHEN_AMENITIES,
+  FRESHEN_LENGTHS,
+  FRESHEN_WHEN,
+  MAX_BAGS_PER_BOOKING,
+  MAX_FRESHEN_ROOMS,
+  MAX_LUGGAGE_CAPACITY,
+  SERVICES
+} from '@parkhop/core/services'
 import { z } from 'zod'
 import { imageUrlValidation, stringValidation } from '~/lib/validations'
 
@@ -71,8 +82,39 @@ export const evChargerSchema = z
     path: ['price']
   })
 
+/** Bags a place takes and the price per bag for each 24 hours. */
+export const luggageOfferSchema = z.object({
+  capacity: z.number().int().min(1).max(MAX_LUGGAGE_CAPACITY),
+  price: price.min(1, 'Set a price per bag.')
+})
+
+/** The washroom a place offers for one visit at a time. */
+export const freshenOfferSchema = z.object({
+  rooms: z.number().int().min(1).max(MAX_FRESHEN_ROOMS),
+  minutes: z
+    .number()
+    .int()
+    .refine(
+      minutes => (FRESHEN_LENGTHS as readonly number[]).includes(minutes),
+      'Choose how long a visit lasts.'
+    ),
+  price: price.min(1, 'Set a price per visit.'),
+  amenities: z
+    .array(z.enum(FRESHEN_AMENITIES))
+    .max(FRESHEN_AMENITIES.length)
+    .transform(list => [...new Set(list)]),
+  womenOnly: z.boolean().default(false)
+})
+
 export const spotDetailsSchema = z
   .object({
+    services: z
+      .array(z.enum(SERVICES))
+      .min(1, 'Choose at least one thing you offer.')
+      .max(SERVICES.length)
+      .transform(list => SERVICES.filter(service => list.includes(service))),
+    luggage: luggageOfferSchema.nullable().default(null),
+    freshen: freshenOfferSchema.nullable().default(null),
     title: z
       .string()
       .trim()
@@ -86,7 +128,6 @@ export const spotDetailsSchema = z
     type: z.enum(SPOT_TYPES),
     vehicles: z
       .array(z.enum(VEHICLE_TYPES))
-      .min(1, 'Choose at least one vehicle that fits.')
       .max(VEHICLE_TYPES.length)
       .transform(list => [...new Set(list)]),
     amenities: z
@@ -97,7 +138,7 @@ export const spotDetailsSchema = z
     evCharger: evChargerSchema.nullable().default(null),
     bookingMode: z.enum(BOOKING_MODES),
     currency: z.enum(CURRENCIES),
-    hourlyPrice: price.min(1, 'Set an hourly price.'),
+    hourlyPrice: price,
     dailyPrice: price.nullable(),
     lat: latitude,
     lng: longitude,
@@ -132,10 +173,48 @@ export const spotDetailsSchema = z
         'Open the spot on at least one day.'
       )
   })
-  .refine(
-    spot => spot.dailyPrice === null || spot.dailyPrice >= spot.hourlyPrice,
-    { message: 'A day must cost at least an hour.', path: ['dailyPrice'] }
-  )
+  .superRefine((spot, ctx) => {
+    const issue = (message: string, path: string) =>
+      ctx.addIssue({ code: 'custom', message, path: [path] })
+    if (spot.services.includes('parking')) {
+      if (!(PARKING_SPOT_TYPES as readonly string[]).includes(spot.type)) {
+        issue('Choose what kind of parking it is.', 'type')
+      }
+      if (!spot.vehicles.length) {
+        issue('Choose at least one vehicle that fits.', 'vehicles')
+      }
+      if (spot.hourlyPrice < 1) issue('Set an hourly price.', 'hourlyPrice')
+      if (spot.dailyPrice !== null && spot.dailyPrice < spot.hourlyPrice) {
+        issue('A day must cost at least an hour.', 'dailyPrice')
+      }
+    }
+    if (spot.services.includes('luggage') && !spot.luggage) {
+      issue('Set how many bags you take and the price.', 'luggage')
+    }
+    if (spot.services.includes('freshen') && !spot.freshen) {
+      issue('Set up the washroom and its price.', 'freshen')
+    }
+  })
+  // Keep only what the place offers, so a turned-off service leaves nothing
+  // behind that search or booking could pick up.
+  .transform(spot => {
+    const parking = spot.services.includes('parking')
+    return {
+      ...spot,
+      type: parking
+        ? spot.type
+        : spot.type === 'shop'
+          ? ('shop' as const)
+          : ('home' as const),
+      vehicles: parking ? spot.vehicles : [],
+      spaces: parking ? spot.spaces : 1,
+      evCharger: parking ? spot.evCharger : null,
+      hourlyPrice: parking ? spot.hourlyPrice : 0,
+      dailyPrice: parking ? spot.dailyPrice : null,
+      luggage: spot.services.includes('luggage') ? spot.luggage : null,
+      freshen: spot.services.includes('freshen') ? spot.freshen : null
+    }
+  })
 
 export const saveSpotSchema = z.object({
   /** Leave out to create a new spot. */
@@ -182,26 +261,49 @@ const stay = {
   end: z.coerce.date()
 }
 
+/**
+ * What a search or booking is for: parking, or a Pit Stop with how many bags,
+ * whether to freshen up, and when. The Pit Stop fields are ignored for parking.
+ */
+const serviceChoice = {
+  service: z.enum(BOOKING_KINDS).default('parking'),
+  bags: z.number().int().min(0).max(MAX_BAGS_PER_BOOKING).default(1),
+  freshen: z.boolean().default(true),
+  when: z.enum(FRESHEN_WHEN).default('arrival')
+}
+
+/** A Pit Stop needs at least a bag or a freshen-up. */
+const somethingToBook = (value: {
+  service: string
+  bags: number
+  freshen: boolean
+}) => value.service !== 'pitstop' || value.bags > 0 || value.freshen
+const somethingToBookMessage = 'Add a bag or a freshen-up to book a Pit Stop.'
+
 export const searchSpotsSchema = z
   .object({
     lat: latitude,
     lng: longitude,
     radiusKm: z.number().min(0.2).max(MAX_SEARCH_RADIUS_KM),
     vehicle: z.enum(VEHICLE_TYPES).optional(),
+    ...serviceChoice,
     ...stay
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')
+  .refine(somethingToBook, somethingToBookMessage)
 
 export const featuredSpotsSchema = z
   .object({
     lat: latitude.optional(),
     lng: longitude.optional(),
+    ...serviceChoice,
     ...stay
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')
 
 export const getSpotSchema = z.object({
   spotId: stringValidation,
+  ...serviceChoice,
   start: z.coerce.date().optional(),
   end: z.coerce.date().optional()
 })
@@ -209,16 +311,15 @@ export const getSpotSchema = z.object({
 export const createBookingSchema = z
   .object({
     spotId: stringValidation,
-    vehicle: z.enum(VEHICLE_TYPES),
+    ...serviceChoice,
+    /** Parking only. */
+    vehicle: z.enum(VEHICLE_TYPES).optional(),
+    /** Parking only. */
     plate: z
       .string()
       .transform(normalisePlate)
-      .pipe(
-        z
-          .string()
-          .min(2, 'Enter the number plate.')
-          .max(MAX_PLATE_LENGTH, 'That number plate is too long.')
-      ),
+      .pipe(z.string().max(MAX_PLATE_LENGTH, 'That number plate is too long.'))
+      .optional(),
     note: z
       .string()
       .trim()
@@ -229,6 +330,24 @@ export const createBookingSchema = z
     ...stay
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')
+  .refine(somethingToBook, somethingToBookMessage)
+  .superRefine((value, ctx) => {
+    if (value.service !== 'parking') return
+    if (!value.vehicle) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Choose your vehicle.',
+        path: ['vehicle']
+      })
+    }
+    if (!value.plate || value.plate.length < 2) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter the number plate.',
+        path: ['plate']
+      })
+    }
+  })
 
 /** What Razorpay's window hands back after the driver pays. */
 export const confirmRazorpaySchema = z.object({
@@ -311,7 +430,10 @@ export const payoutDetailsSchema = z
       .string()
       .trim()
       .toLowerCase()
-      .regex(/^[\w.-]{2,256}@[a-z][a-z0-9.-]{1,64}$/, 'Enter a UPI ID like name@okicici.')
+      .regex(
+        /^[\w.-]{2,256}@[a-z][a-z0-9.-]{1,64}$/,
+        'Enter a UPI ID like name@okicici.'
+      )
       .optional(),
     accountNumber: z
       .string()

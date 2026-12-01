@@ -2,6 +2,14 @@ import 'server-only'
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
 import { formatMoney, stayLabel } from '@parkhop/core/parking'
+import {
+  isOpenForPitStop,
+  type PitStopAsk,
+  type PitStopPlan,
+  pitStopProblem,
+  pitStopSummary,
+  planPitStop
+} from '@parkhop/core/services'
 import { and, eq, gt, inArray, lt, or, sql } from 'drizzle-orm'
 import type Stripe from 'stripe'
 import { start } from 'workflow/api'
@@ -10,13 +18,13 @@ import { bookingsTable, spotsTable, usersTable } from '~/db/schema'
 import { env } from '~/env'
 import { sendNoticeEmail } from './email-service'
 import { recordError } from './otel'
-import { siteConfig } from './siteConfig'
 import {
   capturePayment,
   orderPayments,
   type RazorpayPayment,
   refundPayment
 } from './razorpay'
+import { siteConfig } from './siteConfig'
 import { stripe } from './stripe'
 
 export type Booking = typeof bookingsTable.$inferSelect
@@ -51,6 +59,7 @@ export async function heldBays(
     .where(
       and(
         eq(bookingsTable.spotId, spotId),
+        eq(bookingsTable.service, 'parking'),
         holdsSpace(),
         lt(bookingsTable.startAt, end),
         gt(bookingsTable.endAt, start)
@@ -59,22 +68,21 @@ export async function heldBays(
   return rows.map(row => row.bay)
 }
 
-/** For many spots at once: how many spaces each has taken during the stay. */
+/** For many spots at once: how many parking spaces each has taken during the stay. */
 export async function takenSpacesBySpot(
   spotIds: string[],
   start: Date,
-  end: Date
+  end: Date,
+  client: Tx | typeof db = db
 ) {
   if (!spotIds.length) return new Map<string, number>()
-  const rows = await db
-    .select({
-      spotId: bookingsTable.spotId,
-      value: sql<number>`count(*)::int`
-    })
+  const rows = await client
+    .select({ spotId: bookingsTable.spotId, value: sql<number>`count(*)::int` })
     .from(bookingsTable)
     .where(
       and(
         inArray(bookingsTable.spotId, spotIds),
+        eq(bookingsTable.service, 'parking'),
         holdsSpace(),
         lt(bookingsTable.startAt, end),
         gt(bookingsTable.endAt, start)
@@ -82,6 +90,132 @@ export async function takenSpacesBySpot(
     )
     .groupBy(bookingsTable.spotId)
   return new Map(rows.map(row => [row.spotId, row.value]))
+}
+
+/** The listing fields a Pit Stop is checked against. */
+export type PitStopPlace = Pick<
+  typeof spotsTable.$inferSelect,
+  | 'id'
+  | 'services'
+  | 'spaces'
+  | 'hourlyPrice'
+  | 'dailyPrice'
+  | 'luggage'
+  | 'freshen'
+  | 'hours'
+  | 'timeZone'
+  | 'blockedDates'
+>
+
+/** Whether one place can take a Pit Stop, and how it would go. */
+export type PitStopFit = {
+  plan: PitStopPlan
+  /** Bag spaces still free over the stay. */
+  bagsFree: number
+  /** The washroom is free for the visit. */
+  washroomFree: boolean
+  open: boolean
+  /** Why it can't take it, in the guest's words; null if it can. */
+  problem: string | null
+}
+
+/**
+ * Checks many places at once for a Pit Stop: what they offer, their hours,
+ * how many bags they already hold over the stay, and whether a washroom is
+ * free for the guest's visit, which runs to each host's own visit length.
+ * Pass `client` inside a booking's transaction.
+ */
+export async function fitPitStop(
+  places: PitStopPlace[],
+  ask: PitStopAsk,
+  start: Date,
+  leave: Date,
+  client: Tx | typeof db = db
+) {
+  const fits = new Map<string, PitStopFit>()
+  if (!places.length) return fits
+  const ids = places.map(place => place.id)
+  const plans = new Map(
+    places.map(place => [
+      place.id,
+      planPitStop(ask, start, leave, place.freshen?.minutes)
+    ])
+  )
+  const all = [...plans.values()]
+  const from = new Date(Math.min(...all.map(plan => plan.start.getTime())))
+  const to = new Date(Math.max(...all.map(plan => plan.end.getTime())))
+  const [bags, visits] = await Promise.all([
+    ask.bags > 0
+      ? client
+          .select({
+            spotId: bookingsTable.spotId,
+            value: sql<number>`coalesce(sum(${bookingsTable.bags}), 0)::int`
+          })
+          .from(bookingsTable)
+          .where(
+            and(
+              inArray(bookingsTable.spotId, ids),
+              eq(bookingsTable.service, 'pitstop'),
+              gt(bookingsTable.bags, 0),
+              holdsSpace(),
+              lt(bookingsTable.startAt, leave),
+              gt(bookingsTable.endAt, start)
+            )
+          )
+          .groupBy(bookingsTable.spotId)
+      : Promise.resolve([]),
+    ask.freshen
+      ? client
+          .select({
+            spotId: bookingsTable.spotId,
+            start: bookingsTable.freshenStart,
+            end: bookingsTable.freshenEnd
+          })
+          .from(bookingsTable)
+          .where(
+            and(
+              inArray(bookingsTable.spotId, ids),
+              eq(bookingsTable.service, 'pitstop'),
+              holdsSpace(),
+              lt(bookingsTable.freshenStart, to),
+              gt(bookingsTable.freshenEnd, from)
+            )
+          )
+      : Promise.resolve([])
+  ])
+  const held = new Map(bags.map(row => [row.spotId, row.value]))
+  for (const place of places) {
+    const plan = plans.get(place.id)!
+    const bagsFree = (place.luggage?.capacity ?? 0) - (held.get(place.id) ?? 0)
+    const busy = plan.visit
+      ? visits.filter(
+          visit =>
+            visit.spotId === place.id &&
+            visit.start! < plan.visit!.end &&
+            visit.end! > plan.visit!.start
+        ).length
+      : 0
+    const washroomFree = !plan.visit || busy < (place.freshen?.rooms ?? 0)
+    const open = isOpenForPitStop(
+      plan,
+      place.hours,
+      place.timeZone,
+      place.blockedDates
+    )
+    const problem =
+      pitStopProblem(place, ask) ??
+      (!open
+        ? "The host isn't home at those times."
+        : ask.bags > bagsFree
+          ? bagsFree > 0
+            ? `Only ${bagsFree} more ${bagsFree === 1 ? 'bag fits' : 'bags fit'} then.`
+            : 'No room for more bags then.'
+          : !washroomFree
+            ? 'The washroom is booked then. Try another time.'
+            : null)
+    fits.set(place.id, { plan, bagsFree, washroomFree, open, problem })
+  }
+  return fits
 }
 
 // ─── Emails ─────────────────────────────────────────────────────
@@ -123,6 +257,11 @@ async function notify(booking: Booking, notice: Notice) {
           ])
         : null
     const place = `${spot.title} in ${spot.area}`
+    // What was booked, as the emails say it.
+    const pitStop = booking.service === 'pitstop'
+    const what = pitStop
+      ? pitStopSummary(booking.bags ?? 0, Boolean(booking.freshenStart))
+      : null
     const paid = formatMoney(booking.hostPayout, booking.currency)
     // Name the bay only when there is more than one to choose from.
     const bay =
@@ -133,10 +272,12 @@ async function notify(booking: Booking, notice: Notice) {
     if (notice === 'confirmed' || notice === 'accepted') {
       await send(
         email(booking.driverId),
-        'Your spot is booked',
+        pitStop ? 'Your Pit Stop is booked' : 'Your spot is booked',
         [
-          `${place}, ${when}.${bay}`,
-          'Open your pass for the exact address, directions, and the way in to your space.'
+          what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.${bay}`,
+          pitStop
+            ? "Open your pass for the exact address and the host's number. Show the pass at the door."
+            : 'Open your pass for the exact address, directions, and the way in to your space.'
         ],
         { label: 'Open My Pass', url: pass }
       )
@@ -144,9 +285,9 @@ async function notify(booking: Booking, notice: Notice) {
     if (notice === 'confirmed') {
       await send(
         email(booking.hostId),
-        'New booking at your spot',
+        'New booking at your place',
         [
-          `${place}, ${when}.`,
+          what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.`,
           bay ? `The driver is parking in bay ${booking.bay}.` : '',
           `You earn ${paid}.`
         ].filter(Boolean),
@@ -156,10 +297,12 @@ async function notify(booking: Booking, notice: Notice) {
     if (notice === 'requested') {
       await send(
         email(booking.hostId),
-        'Someone asked to park at your spot',
+        pitStop
+          ? 'Someone asked for a Pit Stop at your place'
+          : 'Someone asked to park at your spot',
         [
-          `${place}, ${when}.`,
-          `Accept within ${REQUEST_EXPIRY_HOURS} hours to earn ${paid}. Otherwise the request expires and the driver is not charged.`
+          what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.`,
+          `Accept within ${REQUEST_EXPIRY_HOURS} hours to earn ${paid}. Otherwise the request expires and the guest is not charged.`
         ],
         { label: 'Answer Request', url: host }
       )
@@ -167,12 +310,17 @@ async function notify(booking: Booking, notice: Notice) {
     if (notice === 'declined') {
       await send(
         email(booking.driverId),
-        "Your parking request wasn't accepted",
+        pitStop
+          ? "Your Pit Stop request wasn't accepted"
+          : "Your parking request wasn't accepted",
         [
           `${place}, ${when}.`,
-          'You were not charged. Any amount held is returned to you automatically. Search again for another spot nearby.'
+          `You were not charged. Any amount held is returned to you automatically. Search again for another ${pitStop ? 'place' : 'spot'} nearby.`
         ],
-        { label: 'Find Another Spot', url: `${env.BETTER_AUTH_URL}/find` }
+        {
+          label: pitStop ? 'Find Another Place' : 'Find Another Spot',
+          url: `${env.BETTER_AUTH_URL}/find${pitStop ? '?service=pitstop' : ''}`
+        }
       )
     }
     if (notice === 'cancelled') {
