@@ -64,7 +64,7 @@ export function HeroSearch() {
   }
 
   return (
-    <div className="bg-card flex flex-col gap-2.5 rounded-2xl border p-2.5 shadow-[0_14px_34px_-18px_rgb(0_0_0/0.14)] sm:p-3">
+    <div className="bg-card flex flex-col gap-2.5 rounded-3xl border p-2.5 shadow-[0_18px_40px_-20px_rgb(0_0_0/0.35)] sm:p-3">
       <div
         role="tablist"
         aria-label="What do you need?"
