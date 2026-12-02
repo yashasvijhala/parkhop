@@ -257,7 +257,9 @@ function AppListing({
         />
         <div className="text-sm leading-tight">
           <p className="font-semibold">{siteConfig.name}</p>
-          <p className="text-white/50">Parking at homes, by the hour</p>
+          <p className="text-white/50">
+            Parking, bag storage, and showers nearby
+          </p>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">

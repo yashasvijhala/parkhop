@@ -121,7 +121,7 @@ const COPY: Record<
   parking: {
     one: 'spot',
     many: 'spots',
-    headline: 'Park at a local’s home, near where you’re going',
+    headline: 'Park near where you’re going, by the hour',
     subline: null,
     near: 'Find Parking Near Me',
     pitch: 'Own a driveway near here?',
@@ -133,9 +133,9 @@ const COPY: Record<
     many: 'places',
     headline: 'Early train, late check-in? Drop your bags and freshen up.',
     subline:
-      'A local’s home near the station, open early, for a fraction of a hotel room.',
+      'A home, shop, café, or hotel near the station, for a fraction of a hotel room.',
     near: 'Find a Pit Stop Near Me',
-    pitch: 'Have a spare washroom or a room that locks?',
+    pitch: 'Run a shop, café, or hotel, or have a spare room?',
     pitchLine:
       'Keep travellers’ bags and let them shower. Earn for every bag and every visit.',
     photo: '/service-types/luggage-2.jpg'

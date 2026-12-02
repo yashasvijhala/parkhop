@@ -24,6 +24,7 @@ import {
   EV_PRICINGS,
   normalisePlate,
   PARKING_SPOT_TYPES,
+  PLACE_TYPES,
   SPOT_TYPES,
   VEHICLE_TYPES
 } from '@parkhop/core/parking'
@@ -209,8 +210,8 @@ export const spotDetailsSchema = z
       ...spot,
       type: parking
         ? spot.type
-        : spot.type === 'shop'
-          ? ('shop' as const)
+        : (PLACE_TYPES as readonly string[]).includes(spot.type)
+          ? spot.type
           : ('home' as const),
       vehicles: parking ? spot.vehicles : [],
       spaces: parking ? spot.spaces : 1,

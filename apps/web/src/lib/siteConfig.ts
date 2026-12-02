@@ -8,9 +8,9 @@
  */
 export const siteConfig = {
   name: 'Parkardo',
-  tagline: "Your pit stop at a local's home.",
+  tagline: "Your pit stop, wherever you're headed.",
   description:
-    "Park at a local's home, or drop your bags and freshen up nearby. Book in a minute and pay in the app.",
+    'Park, store your bags, or freshen up at homes, shops, cafés, and hotels nearby. Book in a minute and pay in the app.',
   logo: '/pitstop/logo.png',
   logoDark: '/pitstop/logo.png',
   contact: {

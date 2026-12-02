@@ -26,11 +26,11 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: 'What is a Pit Stop?',
-    a: 'A few hours at a local’s home when you have nowhere to be: leave your bags, take a hot shower and change, or both in one booking. It’s for the gap between an early train and a noon check-in, or a morning checkout and a night bus.'
+    a: 'A few hours at a home, shop, café, or hotel nearby when you have nowhere to be: leave your bags, take a hot shower and change, or both in one booking. It’s for the gap between an early train and a noon check-in, or a morning checkout and a night bus.'
   },
   {
-    q: 'Is it safe to leave my bags at someone’s home?',
-    a: 'The host checks your pass when you drop off and only hands the bags back to someone with the same pass. Lock or zip-tie your bags, and keep cash, jewellery, passports, and medicines with you. If anything goes wrong, write to us and we’ll step in.'
+    q: 'Is it safe to leave my bags with a host?',
+    a: 'Every Pit Stop host shows ID before listing. The host, whether a family, a shop, a café, or a hotel, checks your pass when you drop off and only hands the bags back to someone with the same pass; a locker opens with the steps on your pass. Lock or zip-tie your bags, and keep cash, jewellery, passports, and medicines with you. If anything goes wrong, write to us and we’ll step in.'
   },
   {
     q: 'Can I just shower, without leaving bags?',
@@ -46,7 +46,7 @@ const FAQ = [
   },
   {
     q: 'What can I list?',
-    a: 'A parking space (a driveway, garage, open plot, or your slot in an apartment building), a room or cupboard that locks for travellers’ bags, a clean washroom guests can freshen up in, or any mix. Bags and a washroom together make the best Pit Stop.'
+    a: 'Homes, shops, cafés, hotels, and storage lockers can all list. Offer a parking space, a place that locks for travellers’ bags, a clean washroom guests can freshen up in, or any mix. Bags and a washroom together make the best Pit Stop.'
   },
   {
     q: 'How do hosts get paid?',
@@ -81,7 +81,7 @@ const NEEDS = [
   },
   {
     title: 'Leave your bags',
-    body: 'Any size, one price a day. Locked away at a local home.',
+    body: 'Any size, one price a day, at a shop, café, hotel, or home nearby.',
     href: '/find?service=pitstop&fresh=false',
     image: '/images/luggage-home.jpg',
     alt: 'Suitcases with orange tags on a wooden rack inside a home'
@@ -241,8 +241,8 @@ export default function HomePage() {
               Park, leave your bags, freshen up.
             </h1>
             <p className="max-w-md text-[15px] leading-relaxed text-white/85 sm:text-lg">
-              At local homes near stations, bus stands, and wherever you&apos;re
-              headed.
+              At homes, shops, cafés, and hotels near stations, bus stands, and
+              wherever you&apos;re headed.
             </p>
           </div>
         </div>
@@ -315,8 +315,9 @@ export default function HomePage() {
           <div className="flex max-w-2xl flex-col gap-3">
             <Heading>Made for the hours in between.</Heading>
             <p className="text-muted-foreground text-base leading-relaxed sm:text-lg">
-              A Pit Stop is a local&apos;s home for the time you have nowhere to
-              be. Bring friends: each person gets a turn in the washroom.
+              A Pit Stop is a home, shop, café, or hotel nearby for the time you
+              have nowhere to be. Bring friends: each person gets a turn in the
+              washroom.
             </p>
           </div>
           <ul className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -488,10 +489,11 @@ export default function HomePage() {
         />
         <div className="flex flex-col gap-7">
           <div className="flex flex-col gap-3">
-            <Heading>Your home can earn while you&apos;re out.</Heading>
+            <Heading>Your space can earn while you&apos;re busy.</Heading>
             <p className="text-muted-foreground text-base leading-relaxed sm:text-lg">
-              An empty driveway, a cupboard that locks, a clean washroom: each
-              one helps a traveller nearby, on your terms.
+              Homes, shops, cafés, and hotels: an empty driveway, a shelf behind
+              the counter, or a clean washroom helps a traveller nearby, on your
+              terms.
             </p>
           </div>
           <dl className="flex flex-col divide-y border-y">
@@ -566,7 +568,7 @@ export default function HomePage() {
               Need a pit stop today?
             </h2>
             <p className="text-base opacity-90 sm:text-lg">
-              Parking, bag storage, and washrooms at homes near you.
+              Parking, bag storage, and washrooms near you.
             </p>
           </div>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">

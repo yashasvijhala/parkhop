@@ -33,7 +33,7 @@ export async function generateMetadata({
   if (!info) return {}
   return {
     title: `Pit Stop in ${info.name}: Luggage Storage and Freshen Up`,
-    description: `Luggage storage and a place to freshen up near ${info.name} station. Book a local's home on ${siteConfig.name}.`
+    description: `Luggage storage and a place to freshen up near ${info.name} station. Book a nearby home, shop, café, or hotel on ${siteConfig.name}.`
   }
 }
 
@@ -58,9 +58,9 @@ export default async function CityPitStopPage({
           Luggage storage and a place to freshen up near {info.name} station
         </h1>
         <p className="text-muted-foreground text-lg leading-relaxed">
-          Early train or late check-in in {info.name}? Drop your bags at a
-          local&apos;s home, take a hot shower, or both in one booking. Pay in
-          the app and get the exact address on your pass.
+          Early train or late check-in in {info.name}? Drop your bags at a home,
+          shop, café, or hotel nearby, take a hot shower, or both in one
+          booking. Pay in the app and get the exact address on your pass.
         </p>
       </div>
 

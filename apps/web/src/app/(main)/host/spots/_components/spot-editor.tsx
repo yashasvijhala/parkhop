@@ -24,6 +24,8 @@ import {
   formatMoney,
   fromMinutes,
   PARKING_SPOT_TYPES,
+  PLACE_TYPES,
+  type PlaceType,
   SPOT_TYPE_LABELS,
   type SpotType,
   toMinutes,
@@ -50,14 +52,17 @@ import {
 } from '@parkhop/core/services'
 import { useQueryClient } from '@tanstack/react-query'
 import {
+  BedDouble,
   Building2,
   Camera,
   CarFront,
   Check,
   Clock,
+  Coffee,
   House,
   ImagePlus,
   LoaderCircle,
+  LockKeyhole,
   Minus,
   Navigation,
   PlugZap,
@@ -124,7 +129,10 @@ const TYPE_ICONS = {
   society: Building2,
   basement: SquareParking,
   home: House,
-  shop: Store
+  shop: Store,
+  cafe: Coffee,
+  hotel: BedDouble,
+  locker: LockKeyhole
 } satisfies Record<SpotType, unknown>
 
 const STEPS = [
@@ -253,8 +261,10 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
       : 'driveway'
   )
   /** What the place is when it has no parking: a home, or a shop or office. */
-  const [placeKind, setPlaceKind] = useState<'home' | 'shop'>(
-    spot?.type === 'shop' ? 'shop' : 'home'
+  const [placeKind, setPlaceKind] = useState<PlaceType>(
+    (PLACE_TYPES as readonly string[]).includes(spot?.type ?? '')
+      ? (spot!.type as PlaceType)
+      : 'home'
   )
   const [bagCapacity, setBagCapacity] = useState(spot?.luggage?.capacity ?? 5)
   const [bagPrice, setBagPrice] = useState(
@@ -1003,8 +1013,8 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
               </>
             ) : (
               <Field label="What kind of place is it?">
-                <div className="grid grid-cols-2 gap-2.5">
-                  {(['home', 'shop'] as const).map(option => {
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {PLACE_TYPES.map(option => {
                     const Icon = TYPE_ICONS[option]
                     const on = placeKind === option
                     return (
@@ -1014,7 +1024,7 @@ export function SpotEditor({ spot }: { spot?: EditableSpot }) {
                         aria-pressed={on}
                         onClick={() => setPlaceKind(option)}
                         className={cn(
-                          'flex h-14 items-center gap-3 rounded-2xl border px-4 text-left font-semibold transition-colors',
+                          'flex min-h-14 items-center gap-3 rounded-2xl border px-4 py-2 text-left text-sm leading-tight font-semibold transition-colors',
                           on
                             ? 'border-cta-hover bg-cta/10'
                             : 'bg-card hover:border-foreground/25'

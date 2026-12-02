@@ -1,14 +1,17 @@
 import type { SpotType } from '@parkhop/core/parking'
 import type { Service } from '@parkhop/core/services'
 import {
+  BedDouble,
   Building2,
   CarFront,
+  Coffee,
   House,
-  type LucideIcon,
+  LockKeyhole,
   SquareParking,
   Store,
   Umbrella,
-  Warehouse
+  Warehouse,
+  type LucideIcon
 } from 'lucide-react'
 import Image from 'next/image'
 import { cn } from '~/lib/cn'
@@ -21,7 +24,10 @@ const TYPE_ICONS: Record<SpotType, LucideIcon> = {
   society: Building2,
   basement: SquareParking,
   home: House,
-  shop: Store
+  shop: Store,
+  cafe: Coffee,
+  hotel: BedDouble,
+  locker: LockKeyhole
 }
 
 /**
@@ -42,7 +48,10 @@ const TYPE_PHOTOS: Record<SpotType, readonly string[]> = {
   // Homes and shops offering only bags or freshen-up show a Pit Stop
   // picture until stock pictures for them are added.
   home: [],
-  shop: []
+  shop: [],
+  cafe: [],
+  hotel: [],
+  locker: []
 }
 
 /**

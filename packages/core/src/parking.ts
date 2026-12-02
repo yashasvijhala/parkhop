@@ -34,10 +34,18 @@ export const PARKING_SPOT_TYPES = [
 ] as const
 
 /**
- * What a listing is. A place with parking is one of the parking kinds; a
- * place offering only luggage storage or freshen-up is a home or a shop.
+ * The kinds of place that keep bags or offer a washroom without parking:
+ * homes, and businesses with staff and opening hours, as Stasher and
+ * Bounce use. A locker is self-service: guests follow the access steps.
  */
-export const SPOT_TYPES = [...PARKING_SPOT_TYPES, 'home', 'shop'] as const
+export const PLACE_TYPES = ['home', 'shop', 'cafe', 'hotel', 'locker'] as const
+export type PlaceType = (typeof PLACE_TYPES)[number]
+
+/**
+ * What a listing is. A place with parking is one of the parking kinds; a
+ * place offering only luggage storage or freshen-up is one of the place kinds.
+ */
+export const SPOT_TYPES = [...PARKING_SPOT_TYPES, ...PLACE_TYPES] as const
 export type SpotType = (typeof SPOT_TYPES)[number]
 
 export const SPOT_TYPE_LABELS: Record<SpotType, string> = {
@@ -48,7 +56,10 @@ export const SPOT_TYPE_LABELS: Record<SpotType, string> = {
   society: 'Apartment Parking',
   basement: 'Basement Parking',
   home: 'Home',
-  shop: 'Shop or Office'
+  shop: 'Shop or Office',
+  cafe: 'Café or Restaurant',
+  hotel: 'Hotel or Hostel',
+  locker: 'Storage Locker'
 }
 
 export const AMENITIES = [

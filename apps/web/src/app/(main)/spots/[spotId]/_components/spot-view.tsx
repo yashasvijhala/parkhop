@@ -745,6 +745,8 @@ function PitStopSteps({ data }: { data: SpotData }) {
   const { spot } = data
   const bags = offers(spot, 'luggage')
   const washroom = offers(spot, 'freshen')
+  // A locker has no one at the door: guests let themselves in.
+  const locker = spot.type === 'locker'
   const steps = [
     {
       title: 'Book and pay here',
@@ -752,8 +754,12 @@ function PitStopSteps({ data }: { data: SpotData }) {
     },
     bags
       ? {
-          title: 'Show your pass and hand over your bags',
-          text: `${data.host.firstName} checks your pass and keeps your bags until you're back. Lock them, and keep valuables with you.`
+          title: locker
+            ? 'Open your locker'
+            : 'Show your pass and hand over your bags',
+          text: locker
+            ? 'Follow the access steps on your pass to open your locker. Keep valuables with you.'
+            : `${data.host.firstName} checks your pass and keeps your bags until you're back. Lock them, and keep valuables with you.`
         }
       : null,
     washroom
@@ -765,7 +771,9 @@ function PitStopSteps({ data }: { data: SpotData }) {
     bags
       ? {
           title: 'Pick up your bags',
-          text: 'Come back by your leaving time and show the same pass.'
+          text: locker
+            ? 'Open the locker the same way before your leaving time.'
+            : 'Come back by your leaving time and show the same pass.'
         }
       : null
   ].filter(step => step !== null)

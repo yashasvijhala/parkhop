@@ -12,13 +12,13 @@ export async function generateMetadata({
     return {
       title: 'Luggage Storage and Freshen Up Near You',
       description:
-        "Drop your bags and freshen up at a local's home near stations, bus stands, and busy neighbourhoods."
+        'Drop your bags and freshen up at homes, shops, cafés, and hotels near stations, bus stands, and busy neighbourhoods.'
     }
   }
   return {
     title: 'Parking Near You',
     description:
-      "Free driveways, garages, and bays at locals' homes near you, priced for your stay."
+      'Free driveways, garages, and bays near you, priced for your stay.'
   }
 }
 

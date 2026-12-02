@@ -134,7 +134,8 @@ export const KIND_LABELS: Record<BookingKind, string> = {
 /** One line on each, for tabs, headings, and the home page. */
 export const KIND_BLURBS: Record<BookingKind, string> = {
   parking: "Park your car or bike in a local's driveway.",
-  pitstop: "Drop your bags and freshen up at a local's home."
+  pitstop:
+    'Drop your bags and freshen up at a home, shop, café, or hotel nearby.'
 }
 
 /** When a guest with bags wants to freshen up. */
