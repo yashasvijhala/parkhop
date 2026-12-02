@@ -1,4 +1,4 @@
-import type { SpotType } from '@parkhop/core/parking'
+import { PLACE_TYPES, type SpotType } from '@parkhop/core/parking'
 import type { Service } from '@parkhop/core/services'
 import {
   BedDouble,
@@ -47,7 +47,7 @@ const TYPE_PHOTOS: Record<SpotType, readonly string[]> = {
   basement: ['basement.jpg', 'basement-2-o.jpg', 'basement-3-o.jpg'],
   // Homes and shops offering only bags or freshen-up show a Pit Stop
   // picture until stock pictures for them are added.
-  home: [],
+  home: ['home.jpg'],
   shop: [],
   cafe: [],
   hotel: [],
@@ -71,18 +71,21 @@ function pick(seed: string, count: number) {
 }
 
 /**
- * The stock picture for a place with no photo, picked steadily by its id:
- * the service's picture when one is shown, otherwise its kind of space. A
- * home or shop without parking shows a luggage picture.
+ * The stock picture for a place with no photo, picked steadily by its id.
+ * Parking shows its kind of space. A home, shop, café, hotel, or locker shows
+ * its own kind when there is a picture of it, except for a freshen-up, which
+ * shows a washroom. Anything else falls back to a Pit Stop picture.
  */
 export function stockPhoto(type: SpotType, seed = '', service?: Service) {
   const photos = TYPE_PHOTOS[type]
-  if ((service && service !== 'parking') || !photos.length) {
-    const kind = service && service !== 'parking' ? service : 'luggage'
-    const index = pick(seed, SERVICE_PHOTOS[kind])
-    return `/service-types/${kind}${index ? `-${index + 1}` : ''}.jpg`
-  }
-  return `/spot-photos/${photos[pick(seed, photos.length)]}`
+  const place = (PLACE_TYPES as readonly string[]).includes(type)
+  const ownKind =
+    photos.length > 0 &&
+    (!service || service === 'parking' || (place && service === 'luggage'))
+  if (ownKind) return `/spot-photos/${photos[pick(seed, photos.length)]}`
+  const kind = service && service !== 'parking' ? service : 'luggage'
+  const index = pick(seed, SERVICE_PHOTOS[kind])
+  return `/service-types/${kind}${index ? `-${index + 1}` : ''}.jpg`
 }
 
 /**

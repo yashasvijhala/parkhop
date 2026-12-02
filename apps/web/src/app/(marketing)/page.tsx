@@ -9,7 +9,7 @@ import {
   X
 } from 'lucide-react'
 import type { Metadata } from 'next'
-import Image from 'next/image'
+import Image, { getImageProps } from 'next/image'
 import Link from 'next/link'
 import { Button } from '~/components/ui/button'
 import { siteConfig } from '~/lib/siteConfig'
@@ -213,36 +213,63 @@ function Heading({
 /** Section side padding, the same everywhere so edges line up. */
 const EDGE = 'container px-4 sm:px-6 lg:px-8'
 
+/**
+ * The hero photo, art-directed: a tall shot on phones with room for the
+ * headline at the bottom, and a wide shot on larger screens with room on
+ * the left. Each screen downloads only its own.
+ */
+const {
+  props: { srcSet: heroWideSrcSet }
+} = getImageProps({
+  src: '/images/hero-cafe-wide.jpg',
+  alt: '',
+  width: 1672,
+  height: 941,
+  sizes: '(min-width: 1280px) 1240px, 100vw'
+})
+const { props: heroTall } = getImageProps({
+  src: '/images/hero-cafe-mobile.jpg',
+  alt: '',
+  width: 1024,
+  height: 1536,
+  priority: true,
+  sizes: '100vw'
+})
+
 export default function HomePage() {
   return (
     <>
-      {/* Hero: a real moment of welcome, the headline on the photo, and the
-          search pulled up over its edge so it is the first thing to do. */}
+      {/* Hero: a real handover at a café counter, the headline on the calm
+          part of the photo, and the search pulled up over its bottom edge. */}
       <section className={`${EDGE} pt-2 sm:pt-4`}>
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-black">
-          <Image
-            src="/images/hero-pitstop.jpg"
-            alt="A traveller hands her suitcase to a smiling host at the door of her home"
-            width={1254}
-            height={1254}
-            priority
-            sizes="(min-width: 1280px) 1240px, 100vw"
-            className="aspect-[4/5] w-full object-cover object-[60%_35%] sm:aspect-[16/10] lg:aspect-[16/7] lg:object-[50%_42%]"
-          />
-          {/* Darkens only the bottom so the white headline stays readable. */}
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-[#efe6dc]">
+          <picture>
+            <source media="(min-width: 640px)" srcSet={heroWideSrcSet} />
+            <img
+              {...heroTall}
+              alt="A traveller hands her suitcase to a smiling café owner at the counter"
+              className="aspect-[2/3] w-full object-cover object-[50%_30%] sm:aspect-[16/10] sm:object-[70%_50%] lg:aspect-[16/7.5]"
+            />
+          </picture>
+          {/* A soft light fade behind the headline, in the photo's own tones. */}
           <div
             aria-hidden
-            className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/75 via-black/35 to-transparent lg:inset-y-0 lg:right-auto lg:left-0 lg:h-full lg:w-3/5 lg:bg-linear-to-r"
+            className="absolute inset-x-0 bottom-0 h-[42%] bg-linear-to-t from-[#f3ece4] via-[#f3ece4]/85 to-transparent sm:inset-y-0 sm:right-auto sm:left-0 sm:h-full sm:w-[55%] sm:bg-linear-to-r sm:from-[#f7f1ea]/90 sm:via-[#f7f1ea]/55"
           />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2.5 p-5 pb-12 text-white sm:p-8 sm:pb-16 lg:top-0 lg:right-auto lg:max-w-xl lg:justify-center lg:p-14">
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 pb-12 sm:inset-y-0 sm:right-auto sm:max-w-[48%] sm:justify-center sm:p-10 sm:pb-20 lg:max-w-[44%] lg:p-14 lg:pb-24">
             <h1
-              className={`${DISPLAY} text-[2rem] leading-[1.05] text-balance sm:text-5xl lg:text-[3.4rem]`}
+              className={`${DISPLAY} text-foreground text-[1.9rem] leading-[1.03] text-balance sm:text-5xl lg:text-[3.6rem]`}
             >
               Park, leave your bags, freshen up.
             </h1>
-            <p className="max-w-md text-[15px] leading-relaxed text-white/85 sm:text-lg">
-              At homes, shops, cafés, and hotels near stations, bus stands, and
-              wherever you&apos;re headed.
+            <p className="text-foreground/75 max-w-sm text-[15px] leading-snug sm:text-lg sm:leading-relaxed">
+              <span className="sm:hidden">
+                At homes, shops, cafés, and hotels near you.
+              </span>
+              <span className="max-sm:hidden">
+                At homes, shops, cafés, and hotels near stations, bus stands,
+                and wherever you&apos;re headed.
+              </span>
             </p>
           </div>
         </div>
