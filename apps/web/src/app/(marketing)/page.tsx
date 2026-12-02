@@ -221,35 +221,33 @@ export default function HomePage() {
         className={`${EDGE} grid grid-cols-1 pt-2 pb-10 sm:pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:pt-12 lg:pb-16`}
       >
         <div className="relative lg:col-start-2 lg:row-span-4 lg:row-start-1">
-          <div className="relative overflow-hidden rounded-[1.75rem] bg-[#efe6dc] lg:hidden">
-            <Image
-              src="/images/hero-cafe-mobile.jpg"
-              alt="A traveller hands her suitcase to a smiling café owner at the counter"
-              width={1024}
-              height={1536}
-              priority
-              sizes="(min-width: 1024px) 1px, 100vw"
-              className="aspect-[2/3] w-full object-cover object-[50%_30%] sm:aspect-[4/3] sm:object-[50%_35%]"
+          {/* Phones and tablets: a phone-shaped cut of the same video. The
+              poster frame shows at once; the video (0.57 MB) follows. */}
+          <div className="relative overflow-hidden rounded-[1.75rem] bg-[#3a2c22] lg:hidden">
+            <LazyVideo
+              src="/videos/hero-cafe-phone.mp4"
+              poster="/videos/hero-cafe-phone.jpg"
+              className="aspect-[2/3] w-full object-cover sm:aspect-[4/3] sm:object-[50%_35%]"
             />
-            {/* A soft light fade behind the headline, in the photo's own tones. */}
+            {/* Darkens only the bottom so the white headline stays readable. */}
             <div
               aria-hidden
-              className="absolute inset-x-0 bottom-0 h-[42%] bg-linear-to-t from-[#f3ece4] via-[#f3ece4]/85 to-transparent"
+              className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/80 via-black/45 to-transparent"
             />
-            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 pb-12 sm:p-8 sm:pb-14">
+            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 pb-12 text-white sm:p-8 sm:pb-14">
               <p
                 aria-hidden
                 className={`${DISPLAY} text-[1.9rem] leading-[1.06] text-balance sm:text-5xl`}
               >
                 Luggage storage and parking{' '}
-                <span className="text-primary-ink">near you</span>
+                <span className="text-[#ff8a55]">near you</span>
               </p>
-              <p className="text-foreground/75 text-[15px] leading-snug sm:text-lg">
+              <p className="text-[15px] leading-snug text-white/85 sm:text-lg">
                 At shops, cafés, hotels, and homes near you.
               </p>
             </div>
           </div>
-          {/* Desktop only, so phones never download it. */}
+          {/* Large screens only, so phones never download it. */}
           <LazyVideo
             src="/videos/hero-cafe.mp4"
             poster="/videos/hero-cafe.jpg"
