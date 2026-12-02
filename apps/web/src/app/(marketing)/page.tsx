@@ -210,6 +210,8 @@ function Heading({
 
 /** Section side padding, the same everywhere so edges line up. */
 const EDGE = 'container px-4 sm:px-6 lg:px-8'
+/** Heading on the left, content in a right column that starts at the same x on every section. */
+const SPLIT = `${EDGE} grid grid-cols-1 gap-6 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-start lg:gap-16 lg:pb-24`
 
 export default function HomePage() {
   return (
@@ -218,9 +220,9 @@ export default function HomePage() {
           pulled up over its edge. Large screens, as Stasher does it: the
           headline and search on the left, a silent video on the right. */}
       <section
-        className={`${EDGE} grid grid-cols-1 pt-2 pb-10 sm:pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:pt-12 lg:pb-16`}
+        className={`${EDGE} grid grid-cols-1 pt-2 pb-10 sm:pt-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:grid-rows-[1fr_auto_auto_auto_1fr] lg:gap-x-12 lg:pt-10 lg:pb-16 xl:gap-x-16`}
       >
-        <div className="relative lg:col-start-2 lg:row-span-4 lg:row-start-1">
+        <div className="relative lg:col-start-2 lg:row-span-5 lg:row-start-1">
           {/* Phones and tablets: a phone-shaped cut of the same video. The
               poster frame shows at once; the video (0.57 MB) follows. */}
           <div className="relative overflow-hidden rounded-[1.75rem] bg-[#3a2c22] lg:hidden">
@@ -251,7 +253,7 @@ export default function HomePage() {
           <LazyVideo
             src="/videos/hero-cafe.mp4"
             poster="/videos/hero-cafe.jpg"
-            className="hidden aspect-[4/5] w-full rounded-[1.75rem] bg-[#efe6dc] object-cover lg:block"
+            className="hidden aspect-[5/6] w-full rounded-[1.75rem] bg-[#efe6dc] object-cover lg:block"
           />
         </div>
         <div className="sr-only lg:not-sr-only lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-4 lg:pb-7">
@@ -269,11 +271,24 @@ export default function HomePage() {
         <div className="relative z-10 mx-2 -mt-8 sm:mx-6 sm:-mt-10 lg:col-start-1 lg:row-start-3 lg:mx-0 lg:mt-0">
           <HeroSearch />
         </div>
+        {/* Popular cities, as Stasher lists popular searches under its box. */}
+        <div className="mt-5 flex flex-wrap items-center gap-2 px-1 lg:col-start-1 lg:row-start-4 lg:mt-6 lg:px-0">
+          <span className="text-muted-foreground mr-1 text-sm">Popular:</span>
+          {CITIES.slice(0, 5).map(city => (
+            <Link
+              key={city.slug}
+              href={`/pit-stop/${city.slug}`}
+              className="hover:border-foreground/30 hover:bg-secondary/60 flex h-9 items-center rounded-full border px-3.5 text-sm font-medium transition-colors"
+            >
+              {city.name}
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* Services and promises side by side, like Urban Company's top. */}
       <section
-        className={`${EDGE} grid grid-cols-1 gap-4 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-start lg:gap-14 lg:pb-20`}
+        className={`${EDGE} grid grid-cols-1 gap-4 pb-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-stretch lg:gap-12 lg:pb-20 xl:gap-16`}
       >
         <div className="flex flex-col gap-4 rounded-3xl border p-4 sm:p-6">
           <h2 className="text-base font-semibold sm:text-lg">
@@ -304,16 +319,16 @@ export default function HomePage() {
             ))}
           </ul>
         </div>
-        <div className="bg-secondary/60 flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+        <div className="bg-secondary/60 flex flex-col gap-4 rounded-3xl p-5 sm:p-6 lg:gap-6 lg:p-8">
           <h2 className="flex items-center gap-2.5 text-base font-semibold sm:text-lg">
             <BadgeCheck className="text-primary-ink size-6" />
             Our promises
           </h2>
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 lg:flex-1 lg:justify-between lg:gap-4">
             {PROMISES.map(promise => (
               <li
                 key={promise}
-                className="flex items-start gap-2.5 text-sm leading-snug"
+                className="flex items-start gap-2.5 text-sm leading-snug lg:text-[15px]"
               >
                 <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
                 {promise}
@@ -404,20 +419,25 @@ export default function HomePage() {
         </ol>
       </section>
 
-      <section className={`${EDGE} flex flex-col gap-8 pb-16 lg:pb-24`}>
-        <Heading>Better than a cloakroom or an early check-in.</Heading>
+      <section className={SPLIT}>
+        <div className="flex flex-col gap-3">
+          <Heading>Better than a cloakroom or an early check-in.</Heading>
+          <p className="text-muted-foreground text-base leading-relaxed">
+            What you get with a Pit Stop, next to what travellers usually do.
+          </p>
+        </div>
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <table className="w-full min-w-[34rem] border-separate border-spacing-0 text-left text-sm">
+          <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-0 text-left text-sm">
             <thead>
-              <tr>
-                <th className="w-[28%] py-3 pr-3 font-medium" />
-                <th className="bg-cta text-cta-foreground rounded-t-2xl px-4 py-3 font-semibold">
-                  {siteConfig.name} Pit Stop
+              <tr className="align-bottom">
+                <th className="w-[26%] pr-3 pb-3" />
+                <th className="bg-cta/[0.08] text-primary-ink rounded-t-2xl px-4 pt-4 pb-3 font-semibold">
+                  Pit Stop
                 </th>
-                <th className="text-muted-foreground px-4 py-3 font-medium">
+                <th className="text-muted-foreground px-4 pb-3 font-medium">
                   Station cloakroom
                 </th>
-                <th className="text-muted-foreground px-4 py-3 font-medium">
+                <th className="text-muted-foreground px-4 pb-3 font-medium">
                   Hotel early check-in
                 </th>
               </tr>
@@ -432,7 +452,7 @@ export default function HomePage() {
                     {row.label}
                   </th>
                   <td
-                    className={`bg-cta/[0.07] border-t px-4 py-4 align-top font-medium ${index === COMPARE.length - 1 ? 'rounded-b-2xl' : ''}`}
+                    className={`bg-cta/[0.08] border-cta/15 border-t px-4 py-4 align-top font-medium ${index === COMPARE.length - 1 ? 'rounded-b-2xl' : ''}`}
                   >
                     <span className="flex items-start gap-2">
                       <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
@@ -532,9 +552,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={`${EDGE} flex flex-col gap-5 pb-16 lg:pb-24`}>
-        <Heading>Pit Stops by city</Heading>
-        <ul className="flex flex-wrap gap-2.5">
+      <section className={SPLIT}>
+        <div className="flex flex-col gap-3">
+          <Heading>Pit Stops by city</Heading>
+          <p className="text-muted-foreground text-base leading-relaxed">
+            Bags, parking, and showers where you&apos;re headed.
+          </p>
+        </div>
+        <ul className="flex flex-wrap gap-2.5 lg:pt-2">
           {CITIES.map(city => (
             <li key={city.slug}>
               <Link
@@ -548,9 +573,7 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <section
-        className={`${EDGE} grid grid-cols-1 gap-6 pb-16 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:pb-24`}
-      >
+      <section className={SPLIT}>
         <div className="flex flex-col gap-3">
           <Heading>Questions</Heading>
           <p className="text-muted-foreground">
@@ -564,9 +587,12 @@ export default function HomePage() {
             .
           </p>
         </div>
-        <div className="divide-y border-y">
+        <div className="divide-y border-b">
           {FAQ.map(({ q, a }) => (
-            <details key={q} className="group py-4 sm:py-5">
+            <details
+              key={q}
+              className="group py-4 first:pt-1 sm:py-5 sm:first:pt-2"
+            >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold sm:text-lg">
                 {q}
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full border text-base transition-transform group-open:rotate-45">
