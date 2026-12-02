@@ -22,7 +22,7 @@ import { siteConfig } from '~/lib/siteConfig'
 export const SiteFooter = ({ name }: { name: string }) => {
   return (
     <footer className="border-t">
-      <div className="text-muted-foreground container flex flex-col items-center justify-between gap-4 px-5 py-6 text-sm sm:flex-row sm:px-6 lg:px-8">
+      <div className="text-muted-foreground container flex flex-col items-start justify-between gap-4 px-5 py-6 text-sm sm:flex-row sm:items-center sm:px-6 lg:px-8">
         <p>
           &copy; {new Date().getUTCFullYear()}{' '}
           {siteConfig.contact.businessName || name}. All rights reserved.
@@ -33,7 +33,7 @@ export const SiteFooter = ({ name }: { name: string }) => {
             </>
           ) : null}
         </p>
-        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <nav className="flex flex-wrap gap-x-4 gap-y-2">
           <Link href="/terms" className="hover:text-foreground">
             Terms
           </Link>

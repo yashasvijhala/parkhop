@@ -25,6 +25,9 @@ export default function robots(): MetadataRoute.Robots {
           '/admin',
           '/app',
           '/accept-invitation',
+          '/account',
+          '/bookings',
+          '/host',
           '/profile',
           '/support'
         ]

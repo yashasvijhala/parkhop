@@ -86,9 +86,12 @@ export function PageHeader({
   title,
   back,
   action,
-  className
+  className,
+  titleAs: Title = 'h1'
 }: {
   title: React.ReactNode
+  /** Use `div` when the title is a logo and the screen has its own h1. */
+  titleAs?: 'h1' | 'div'
   /** Where Back goes when there is no history. Makes the title centred. */
   back?: string
   action?: React.ReactNode
@@ -103,7 +106,9 @@ export function PageHeader({
         )}
       >
         <BackButton fallback={back} />
-        <h1 className="truncate text-center text-lg font-semibold">{title}</h1>
+        <Title className="truncate text-center text-lg font-semibold">
+          {title}
+        </Title>
         <div className="flex justify-end">{action}</div>
       </header>
     )
@@ -112,9 +117,9 @@ export function PageHeader({
     <header
       className={cn('flex items-center justify-between gap-3 py-2', className)}
     >
-      <h1 className="text-2xl leading-tight font-semibold tracking-tight">
+      <Title className="text-2xl leading-tight font-semibold tracking-tight">
         {title}
-      </h1>
+      </Title>
       {action}
     </header>
   )

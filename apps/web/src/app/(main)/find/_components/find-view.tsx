@@ -658,6 +658,7 @@ export function FindView({
       <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:mx-0 md:h-full md:w-full md:max-w-none md:overflow-x-hidden md:overflow-y-auto md:px-6 md:pt-8 md:pb-8">
         <PageHeader
           title={hasPlace ? 'Explore' : <Logo size={32} priority />}
+          titleAs={hasPlace ? 'h1' : 'div'}
           className="md:hidden"
           action={
             <AppMenu

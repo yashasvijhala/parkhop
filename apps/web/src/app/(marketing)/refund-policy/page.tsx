@@ -11,6 +11,7 @@ import {
 } from '../legal'
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/refund-policy' },
   title: 'Refund and Cancellation Policy',
   description: `When ${siteConfig.name} bookings can be cancelled, and how refunds work.`
 }

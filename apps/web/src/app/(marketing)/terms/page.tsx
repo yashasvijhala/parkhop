@@ -4,6 +4,7 @@ import { siteConfig } from '~/lib/siteConfig'
 import { ContactEmailLink, LegalList, LegalPage, LegalSection } from '../legal'
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/terms' },
   title: 'Terms of Service',
   description: `The terms that apply when you use ${siteConfig.name}.`
 }

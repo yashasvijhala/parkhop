@@ -9,6 +9,7 @@ import {
 } from '../legal'
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/privacy' },
   title: 'Privacy Policy',
   description: `How ${siteConfig.name} collects, uses, and protects your data.`
 }

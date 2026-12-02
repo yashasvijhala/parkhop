@@ -11,12 +11,14 @@ export async function generateMetadata({
   if (service === 'pitstop') {
     return {
       title: 'Luggage Storage and Freshen Up Near You',
+      alternates: { canonical: '/find?service=pitstop' },
       description:
         'Drop your bags and freshen up at homes, shops, cafés, and hotels near stations, bus stands, and busy neighbourhoods.'
     }
   }
   return {
     title: 'Parking Near You',
+    alternates: { canonical: '/find' },
     description:
       'Free driveways, garages, and bays near you, priced for your stay.'
   }

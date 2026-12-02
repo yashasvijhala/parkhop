@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_IN',
     siteName: siteConfig.name,
     description: siteConfig.description
   },

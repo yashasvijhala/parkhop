@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Button } from '~/components/ui/button'
+import { env } from '~/env'
 import { siteConfig } from '~/lib/siteConfig'
 
 const CITIES = {
@@ -31,9 +32,12 @@ export async function generateMetadata({
   const { city } = await params
   const info = CITIES[city as CitySlug]
   if (!info) return {}
+  const title = `Pit Stop in ${info.name}: Luggage Storage and Freshen Up`
+  const description = `Luggage storage and a place to freshen up near ${info.name} station. Book a nearby home, shop, café, or hotel on ${siteConfig.name}.`
   return {
-    title: `Pit Stop in ${info.name}: Luggage Storage and Freshen Up`,
-    description: `Luggage storage and a place to freshen up near ${info.name} station. Book a nearby home, shop, café, or hotel on ${siteConfig.name}.`
+    title,
+    description,
+    alternates: { canonical: `/pit-stop/${city}` }
   }
 }
 
@@ -45,6 +49,36 @@ export default async function CityPitStopPage({
   const { city } = await params
   const info = CITIES[city as CitySlug]
   if (!info) notFound()
+
+  const parkHref = `/find?place=${encodeURIComponent(info.name)}&lat=${info.lat}&lng=${info.lng}`
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      name: `Pit Stop in ${info.name}`,
+      serviceType: 'Luggage storage and freshen-up',
+      provider: { '@type': 'Organization', name: siteConfig.name },
+      areaServed: { '@type': 'City', name: info.name }
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: siteConfig.name,
+          item: env.BETTER_AUTH_URL
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: `Pit Stop in ${info.name}`,
+          item: `${env.BETTER_AUTH_URL}/pit-stop/${city}`
+        }
+      ]
+    }
+  ]
 
   const searchHref = `/find?service=pitstop&place=${encodeURIComponent(info.name)}&lat=${info.lat}&lng=${info.lng}&mins=${DEFAULT_PIT_STOP_MINUTES}`
 
@@ -83,14 +117,46 @@ export default async function CityPitStopPage({
         </div>
       </div>
 
-      <div>
-        <Button asChild size="xl" className="gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button asChild size="xl" className="gap-3 rounded-full">
           <Link href={searchHref}>
             Find a Pit Stop in {info.name}
             <ArrowRight className="size-4" />
           </Link>
         </Button>
+        <Button asChild size="xl" variant="outline" className="rounded-full">
+          <Link href={parkHref}>Find Parking in {info.name}</Link>
+        </Button>
       </div>
+
+      <nav
+        aria-label="Other cities"
+        className="flex flex-col gap-3 border-t pt-6"
+      >
+        <h2 className="font-semibold">Pit Stops in other cities</h2>
+        <ul className="flex flex-wrap gap-2">
+          {(Object.keys(CITIES) as CitySlug[])
+            .filter(slug => slug !== city)
+            .map(slug => (
+              <li key={slug}>
+                <Link
+                  href={`/pit-stop/${slug}`}
+                  className="hover:border-foreground/30 flex h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors"
+                >
+                  {CITIES[slug].name}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </nav>
+
+      <script
+        type="application/ld+json"
+        // JSON from our own constants; `<` is escaped so it can't close the tag.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c')
+        }}
+      />
     </section>
   )
 }

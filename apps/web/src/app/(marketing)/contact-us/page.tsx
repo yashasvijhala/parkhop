@@ -4,6 +4,7 @@ import { siteConfig } from '~/lib/siteConfig'
 import { ContactForm } from './contact-form'
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/contact-us' },
   title: 'Contact Us',
   description: `Send the ${siteConfig.name} team a message.`
 }

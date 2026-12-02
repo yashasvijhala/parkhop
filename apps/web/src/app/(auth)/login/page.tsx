@@ -13,6 +13,7 @@
  * @module app/(auth)/login/page
  */
 
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Logo } from '~/components/logo'
@@ -31,6 +32,12 @@ import { sanitizeCallbackUrl } from '~/lib/callback-url'
 import { emailEnabled } from '~/lib/nodemailer'
 import { EmailLoginForm } from './email-login-form'
 import { SocialLoginButtons } from './social-login-buttons'
+
+/** Kept out of search results; robots.txt still lets crawlers read this. */
+export const metadata: Metadata = {
+  title: 'Log In',
+  robots: { index: false, follow: true }
+}
 
 /**
  * Login Page Component

@@ -1,15 +1,18 @@
 import { EV_CONNECTOR_LABELS, EV_CONNECTORS } from '@parkhop/core/parking'
-import { BadgeCheck, Check, X } from 'lucide-react'
+import { BadgeCheck, Check, ChevronRight, X } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '~/components/ui/button'
+import { env } from '~/env'
 import { siteConfig } from '~/lib/siteConfig'
+import { FaqOpener } from './_components/faq-opener'
 import { HeroSearch } from './_components/hero-search'
 import { LazyVideo } from './_components/lazy-video'
 import { EarningsEstimate } from './earnings-estimate'
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/' },
   title: {
     absolute: `${siteConfig.name} | ${siteConfig.tagline}`
   },
@@ -18,38 +21,47 @@ export const metadata: Metadata = {
 
 const FAQ = [
   {
+    id: 'faq-what',
     q: 'What is a Pit Stop?',
     a: 'A few hours at a home, shop, café, or hotel nearby when you have nowhere to be: leave your bags, take a hot shower and change, or both in one booking. It’s for the gap between an early train and a noon check-in, or a morning checkout and a night bus.'
   },
   {
+    id: 'faq-safe',
     q: 'Is it safe to leave my bags with a host?',
     a: 'Every Pit Stop host shows ID before listing. The host, whether a family, a shop, a café, or a hotel, checks your pass when you drop off and only hands the bags back to someone with the same pass; a locker opens with the steps on your pass. Lock or zip-tie your bags, and keep cash, jewellery, passports, and medicines with you. If anything goes wrong, write to us and we’ll step in.'
   },
   {
+    id: 'faq-shower',
     q: 'Can I just shower, without leaving bags?',
     a: 'Yes. Set bags to zero and book a freshen-up on its own. You get the washroom to yourself for the time the host sets, usually 30 or 45 minutes. Each place lists what it has, such as a geyser, towel, and soap, and some are for women only.'
   },
   {
+    id: 'faq-cost',
     q: 'What does it cost?',
     a: 'Hosts set their own prices: parking by the hour or day, bags per bag for each 24 hours whatever the size, and a freshen-up per visit. You see the full total, service fee included, before you pay.'
   },
   {
+    id: 'faq-cancel',
     q: 'Can I cancel?',
     a: 'Yes. Cancel before the free cancellation window closes for a full refund. If the host cancels, you get all of it back. A request the host has not accepted costs nothing to cancel.'
   },
   {
+    id: 'faq-list',
     q: 'What can I list?',
     a: 'Homes, shops, cafés, hotels, and storage lockers can all list. Offer a parking space, a place that locks for travellers’ bags, a clean washroom guests can freshen up in, or any mix. Bags and a washroom together make the best Pit Stop.'
   },
   {
+    id: 'faq-payouts',
     q: 'How do hosts get paid?',
     a: `${siteConfig.name} keeps a small commission on each booking and pays the rest to your UPI ID or bank account after the booking ends.`
   },
   {
+    id: 'faq-ev',
     q: 'How does EV charging work?',
     a: 'Hosts with a home charger list its plug and power, and say whether charging is free with parking or costs a little extra per hour or per stay. Turn on "Charge my EV" when you book and it is added to your total.'
   },
   {
+    id: 'faq-where',
     q: 'Where does it work?',
     a: 'Anywhere hosts list a place. We started in India, near stations, bus stands, and busy neighbourhoods, and the map grows with every new host.'
   }
@@ -57,10 +69,16 @@ const FAQ = [
 
 /** True promises, in a checklist card beside the services, as Urban Company does. */
 const PROMISES = [
-  'Every Pit Stop host shows ID before listing',
-  'Pay in the app, nothing at the door',
-  'Free cancellation before your booking starts',
-  'Exact address and host’s number after you book'
+  { text: 'Every Pit Stop host shows ID before listing', href: '#faq-safe' },
+  { text: 'Pay in the app, nothing at the door', href: '#faq-cost' },
+  {
+    text: 'Free cancellation before your booking starts',
+    href: '#faq-cancel'
+  },
+  {
+    text: 'Exact address and host’s number after you book',
+    href: '#how-it-works'
+  }
 ]
 
 /** What people come for: each tile opens search set up for it. */
@@ -111,7 +129,7 @@ const SPOTLIGHT = [
   {
     title: 'Run a shop, café, or hotel?',
     body: 'Keep travellers’ bags and earn every day.',
-    action: 'List Your Place',
+    action: 'List Your Space',
     href: '/host',
     video: 'host-cafe'
   }
@@ -213,9 +231,53 @@ const EDGE = 'container px-4 sm:px-6 lg:px-8'
 /** Heading on the left, content in a right column that starts at the same x on every section. */
 const SPLIT = `${EDGE} grid grid-cols-1 gap-6 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-start lg:gap-16 lg:pb-24`
 
+/** Organization, site, and FAQ facts for search engines, from what the page already says. */
+function StructuredData() {
+  const url = env.BETTER_AUTH_URL
+  const data = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: siteConfig.name,
+      url,
+      logo: `${url}/icon1.png`,
+      email: siteConfig.contact.email,
+      telephone: siteConfig.contact.phone || undefined,
+      parentOrganization: siteConfig.contact.businessName
+        ? { '@type': 'Organization', name: siteConfig.contact.businessName }
+        : undefined
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: siteConfig.name,
+      url
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map(({ q, a }) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a }
+      }))
+    }
+  ]
+  return (
+    <script
+      type="application/ld+json"
+      // JSON from our own constants; `<` is escaped so it can't close the tag.
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, '\\u003c')
+      }}
+    />
+  )
+}
+
 export default function HomePage() {
   return (
     <>
+      <StructuredData />
       {/* Hero. Phones: the photo with the headline on it and the search
           pulled up over its edge. Large screens, as Stasher does it: the
           headline and search on the left, a silent video on the right. */}
@@ -229,7 +291,7 @@ export default function HomePage() {
             <LazyVideo
               src="/videos/hero-cafe-phone.mp4"
               poster="/videos/hero-cafe-phone.jpg"
-              className="aspect-[2/3] w-full object-cover sm:aspect-[4/3] sm:object-[50%_35%]"
+              className="h-[max(19rem,min(150vw,calc(100svh-21rem)))] w-full object-cover object-[50%_30%] sm:aspect-[4/3] sm:h-auto sm:object-[50%_35%]"
             />
             {/* Darkens only the bottom so the white headline stays readable. */}
             <div
@@ -245,7 +307,7 @@ export default function HomePage() {
                 <span className="text-[#ff8a55]">near you</span>
               </p>
               <p className="text-[15px] leading-snug text-white/85 sm:text-lg">
-                At shops, cafés, hotels, and homes near you.
+                At shops, cafés, hotels, and homes.
               </p>
             </div>
           </div>
@@ -299,9 +361,9 @@ export default function HomePage() {
               <li key={service.label}>
                 <Link
                   href={service.href}
-                  className="group flex flex-col items-center gap-2 text-center"
+                  className="group flex flex-col items-center gap-2 text-center outline-none"
                 >
-                  <span className="bg-secondary/80 group-hover:bg-secondary flex aspect-square w-full items-center justify-center rounded-2xl transition-colors">
+                  <span className="bg-secondary/80 group-hover:ring-foreground/15 group-focus-visible:ring-ring flex aspect-square w-full items-center justify-center rounded-2xl ring-1 ring-transparent transition-[box-shadow,background-color] group-hover:bg-[#ffe9dc] group-hover:shadow-[0_10px_24px_-14px_rgb(0_0_0/0.35)] group-focus-visible:ring-2">
                     <Image
                       src={service.icon}
                       alt=""
@@ -311,8 +373,9 @@ export default function HomePage() {
                       className="w-[72%] object-contain transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105"
                     />
                   </span>
-                  <span className="text-[13px] leading-tight font-medium sm:text-sm">
+                  <span className="group-hover:text-primary-ink text-[13px] leading-tight font-medium text-balance transition-colors sm:text-sm">
                     {service.label}
+                    <ChevronRight className="ml-0.5 inline size-3.5 align-[-2px] transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </li>
@@ -324,14 +387,19 @@ export default function HomePage() {
             <BadgeCheck className="text-primary-ink size-6" />
             Our promises
           </h2>
-          <ul className="flex flex-col gap-3 lg:flex-1 lg:justify-between lg:gap-4">
+          <ul className="-mx-3 flex flex-col gap-1 lg:flex-1 lg:justify-between">
             {PROMISES.map(promise => (
-              <li
-                key={promise}
-                className="flex items-start gap-2.5 text-sm leading-snug lg:text-[15px]"
-              >
-                <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
-                {promise}
+              <li key={promise.text}>
+                <a
+                  href={promise.href}
+                  className="group hover:bg-background focus-visible:ring-ring flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors outline-none focus-visible:ring-2 lg:text-[15px]"
+                >
+                  <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
+                  <span className="flex-1 underline-offset-4 group-hover:underline">
+                    {promise.text}
+                  </span>
+                  <ChevronRight className="text-muted-foreground group-hover:text-foreground mt-0.5 size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                </a>
               </li>
             ))}
           </ul>
@@ -343,7 +411,7 @@ export default function HomePage() {
           <Heading>Made for the hours in between</Heading>
         </div>
         <ul
-          className={`${EDGE} flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto pb-1 sm:gap-4 lg:grid lg:grid-cols-4 lg:overflow-visible`}
+          className={`${EDGE} flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto pb-1 sm:scroll-px-6 sm:gap-4 lg:grid lg:grid-cols-4 lg:overflow-visible`}
         >
           {SPOTLIGHT.map(card => (
             <li
@@ -380,14 +448,17 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <section className={`${EDGE} flex flex-col gap-8 py-16 lg:py-24`}>
+      <section
+        id="how-it-works"
+        className={`${EDGE} flex scroll-mt-20 flex-col gap-8 pb-16 lg:pb-24`}
+      >
         <div className="flex flex-col gap-3">
           <Heading>Booked in a minute, on your phone.</Heading>
           <p className="text-muted-foreground max-w-lg text-base leading-relaxed sm:text-lg">
             No forms and no printing. Show your pass at the door.
           </p>
         </div>
-        <ol className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
+        <ol className="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
           {STEPS.map((step, index) => (
             <li
               key={step.title}
@@ -426,7 +497,29 @@ export default function HomePage() {
             What you get with a Pit Stop, next to what travellers usually do.
           </p>
         </div>
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <ul className="flex flex-col gap-3 sm:hidden">
+          {COMPARE.map(row => (
+            <li key={row.label} className="rounded-2xl border p-4">
+              <p className="font-semibold">{row.label}</p>
+              <p className="bg-cta/[0.08] text-foreground mt-3 flex items-start gap-2 rounded-xl px-3 py-2.5 text-sm font-medium">
+                <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
+                <span>
+                  <span className="text-primary-ink">Pit Stop: </span>
+                  {row.ours}
+                </span>
+              </p>
+              <dl className="text-muted-foreground mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 px-3 text-sm">
+                <dt>Cloakroom</dt>
+                <dd className="text-right">
+                  {row.cloakroom === false ? 'No' : row.cloakroom}
+                </dd>
+                <dt>Hotel</dt>
+                <dd className="text-right">{row.hotel}</dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="max-sm:hidden">
           <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-0 text-left text-sm">
             <thead>
               <tr className="align-bottom">
@@ -519,7 +612,8 @@ export default function HomePage() {
       </section>
 
       <section
-        className={`${EDGE} grid grid-cols-1 gap-10 pb-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pb-24`}
+        id="hosts"
+        className={`${EDGE} grid scroll-mt-20 grid-cols-1 gap-10 pb-16 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pb-24`}
       >
         <Image
           src="/images/host.jpg"
@@ -588,10 +682,12 @@ export default function HomePage() {
           </p>
         </div>
         <div className="divide-y border-b">
-          {FAQ.map(({ q, a }) => (
+          <FaqOpener />
+          {FAQ.map(({ id, q, a }) => (
             <details
-              key={q}
-              className="group py-4 first:pt-1 sm:py-5 sm:first:pt-2"
+              key={id}
+              id={id}
+              className="group scroll-mt-24 py-4 first:pt-1 sm:py-5 sm:first:pt-2"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold sm:text-lg">
                 {q}
@@ -613,7 +709,7 @@ export default function HomePage() {
             <h2
               className={`${DISPLAY} text-[1.9rem] leading-[1.05] sm:text-5xl`}
             >
-              Need a pit stop today?
+              Need a Pit Stop today?
             </h2>
             <p className="text-base opacity-90 sm:text-lg">
               Parking, bag storage, and washrooms near you.
@@ -633,7 +729,7 @@ export default function HomePage() {
               variant="outline"
               className="hover:text-cta-foreground text-cta-foreground rounded-full border-white/50 bg-transparent px-7 hover:bg-white/10"
             >
-              <Link href="/host">List Your Place</Link>
+              <Link href="/host">List Your Space</Link>
             </Button>
           </div>
         </div>

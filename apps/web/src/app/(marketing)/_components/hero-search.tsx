@@ -103,7 +103,12 @@ export function HeroSearch() {
         {service === 'parking' ? (
           <label className="flex h-12 cursor-pointer items-center justify-between gap-3 px-1.5 text-sm font-medium sm:flex-1 sm:justify-start">
             I need EV charging
-            <Switch checked={ev} onCheckedChange={setEv} className="sm:ml-2" />
+            <Switch
+              checked={ev}
+              onCheckedChange={setEv}
+              aria-label="I need EV charging"
+              className="sm:ml-2"
+            />
           </label>
         ) : (
           <p className="text-muted-foreground flex h-12 items-center px-1.5 text-sm sm:flex-1">

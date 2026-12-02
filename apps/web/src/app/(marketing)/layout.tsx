@@ -32,7 +32,7 @@ export default async function Layout({
             </Link>
             <div className="flex shrink-0 items-center gap-2">
               <Button asChild variant="ghost" className="max-md:hidden">
-                <Link href="/host">Become a Host</Link>
+                <Link href="/#hosts">Become a Host</Link>
               </Button>
               <Button
                 asChild
