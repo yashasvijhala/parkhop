@@ -16,6 +16,7 @@ import {
   type BookingKind,
   FRESHEN_WHEN,
   KIND_LABELS,
+  MAX_FRESHEN_GUESTS,
   type PitStopAsk
 } from '@parkhop/core/services'
 import { keepPreviousData } from '@tanstack/react-query'
@@ -98,7 +99,7 @@ export function spotHref(
 ) {
   const extra =
     kind === 'pitstop' && ask
-      ? `&service=pitstop&bags=${ask.bags}&fresh=${ask.freshen}&when=${ask.when}`
+      ? `&service=pitstop&bags=${ask.bags}&fresh=${ask.freshen}&when=${ask.when}&guests=${ask.guests ?? 1}`
       : ''
   return `/spots/${id}?at=${encodeURIComponent(start.toISOString())}&mins=${minutes}${extra}`
 }
@@ -143,12 +144,18 @@ const COPY: Record<
 
 /** A Pit Stop ask from the address bar, always with something to book. */
 function pitStopFrom(query: {
+  guests: number
   bags: number
   fresh: boolean
   when: PitStopAsk['when']
 }): PitStopAsk {
   const bags = Math.min(Math.max(query.bags, 0), 10)
-  return { bags, freshen: bags < 1 ? true : query.fresh, when: query.when }
+  return {
+    bags,
+    freshen: bags < 1 ? true : query.fresh,
+    when: query.when,
+    guests: Math.min(Math.max(query.guests, 1), MAX_FRESHEN_GUESTS)
+  }
 }
 
 /**
@@ -181,6 +188,7 @@ export function FindView({
     map: parseAsBoolean.withDefault(false),
     service: parseAsStringLiteral(BOOKING_KINDS).withDefault('parking'),
     bags: parseAsInteger.withDefault(1),
+    guests: parseAsInteger.withDefault(1),
     fresh: parseAsBoolean.withDefault(true),
     when: parseAsStringLiteral(FRESHEN_WHEN).withDefault('arrival'),
     early: parseAsBoolean.withDefault(false)
@@ -337,7 +345,12 @@ export function FindView({
     <PitStopFields
       ask={ask}
       onChange={next =>
-        void setQuery({ bags: next.bags, fresh: next.freshen, when: next.when })
+        void setQuery({
+          bags: next.bags,
+          fresh: next.freshen,
+          when: next.when,
+          guests: next.guests ?? 1
+        })
       }
     />
   ) : null

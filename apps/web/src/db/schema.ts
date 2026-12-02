@@ -446,6 +446,8 @@ export const bookingsTable = pgTable(
     /** The guest's freshen-up visit at a Pit Stop; null without one. */
     freshenStart: commonFieldDefs.date('freshen_start'),
     freshenEnd: commonFieldDefs.date('freshen_end'),
+    /** People freshening up, one after another; null without a freshen-up. */
+    guests: integer('guests'),
     /** The vehicle parked; null for a Pit Stop. */
     vehicle: vehicleTypeEnum('vehicle'),
     /** Which of the spot's spaces is yours, from 1. */

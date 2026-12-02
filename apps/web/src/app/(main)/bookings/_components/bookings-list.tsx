@@ -103,6 +103,7 @@ export function BookingsList() {
                     plate={booking.plate}
                     bags={booking.bags}
                     freshen={Boolean(booking.freshenStart)}
+                    guests={booking.guests}
                     className="mt-1 self-start text-xs"
                   />
                 </div>

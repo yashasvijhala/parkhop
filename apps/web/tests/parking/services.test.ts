@@ -115,6 +115,26 @@ describe('planning a Pit Stop', () => {
     expect(late.visit?.start).toEqual(new Date(leave.getTime() - 45 * 60_000))
   })
 
+  test('each person gets a turn, charged per person', () => {
+    const place = {
+      services: ['freshen' as const],
+      spaces: 1,
+      hourlyPrice: 0,
+      dailyPrice: null,
+      luggage: null,
+      freshen
+    }
+    const ask = {
+      bags: 0,
+      freshen: true,
+      when: 'arrival' as const,
+      guests: 3
+    }
+    const plan = planPitStop(ask, start, leave, 30)
+    expect(plan.visit?.end).toEqual(new Date(start.getTime() + 90 * 60_000))
+    expect(pitStopPrice(place, ask, plan).freshen).toBe(3 * 14_900)
+  })
+
   test('without bags it is just the visit', () => {
     const plan = planPitStop(
       { bags: 0, freshen: true, when: 'departure' },
@@ -208,6 +228,34 @@ describe('listing a place', () => {
 })
 
 describe('booking a Pit Stop', () => {
+  test('a group freshening up is stored with the booking', async () => {
+    const { spot } = await fx.host({
+      services: ['luggage', 'freshen'],
+      luggage,
+      freshen
+    })
+    const result = await asUser(await fx.user(), () =>
+      createBookingAction({
+        spotId: spot.id,
+        service: 'pitstop',
+        bags: 0,
+        freshen: true,
+        guests: 2,
+        note: '',
+        ...stay(24, 3)
+      })
+    )
+    expectData(result)
+    const booking = await db.query.bookingsTable.findFirst({
+      where: eq(bookingsTable.id, result.data.bookingId)
+    })
+    expect(booking?.guests).toBe(2)
+    expect(booking?.subtotal).toBe(2 * 14_900)
+    expect(
+      booking!.freshenEnd!.getTime() - booking!.freshenStart!.getTime()
+    ).toBe(2 * 30 * 60_000)
+  })
+
   async function place() {
     return fx.host({
       services: ['parking', 'luggage', 'freshen'],

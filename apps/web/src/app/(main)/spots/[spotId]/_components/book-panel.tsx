@@ -366,7 +366,7 @@ export function BookBar({
                 : 'per visit'
               : 'per hour'
             : service === 'pitstop'
-              ? `${pitStopSummary(pitStop.bags, pitStop.freshen)}, fees included`
+              ? `${pitStopSummary(pitStop.bags, pitStop.freshen, pitStop.guests)}, fees included`
               : draft.evCharge
                 ? `${durationLabel(minutes)} with EV charging`
                 : `for ${durationLabel(minutes)}, fees included`}
@@ -430,6 +430,7 @@ export function ConfirmSheet({
 }) {
   const { data, start, end, vehicle, plate, note, service, pitStop } = draft
   const bags = pitStop.bags
+  const guests = pitStop.guests ?? 1
   const visit = data.stay?.visit
   const days = luggageDays((end.getTime() - start.getTime()) / 60_000)
   const { spot } = data
@@ -537,7 +538,7 @@ export function ConfirmSheet({
                   value={visit ? clockTime(new Date(visit.start)) : 'No'}
                   detail={
                     visit
-                      ? `${spot.freshen?.minutes ?? 30} min to yourself`
+                      ? `${guests} ${guests === 1 ? 'person' : 'people'}, ${(spot.freshen?.minutes ?? 30) * guests} min`
                       : 'just bags'
                   }
                 />
@@ -602,7 +603,8 @@ export function ConfirmSheet({
                   {visit ? (
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">
-                        Freshen up, {spot.freshen?.minutes ?? 30} min
+                        Freshen up, {guests}{' '}
+                        {guests === 1 ? 'person' : 'people'}
                       </dt>
                       <dd className="font-medium tabular-nums">
                         {money(data.stay.parts.freshen)}
@@ -649,7 +651,9 @@ export function ConfirmSheet({
                 className="mt-0.5"
               />
               <span className="leading-snug font-medium">
-                I&apos;m a woman, and I&apos;ll show ID at the door if asked
+                {guests > 1
+                  ? 'Everyone freshening up is a woman, and we’ll show ID at the door if asked'
+                  : 'I’m a woman, and I’ll show ID at the door if asked'}
               </span>
             </label>
           ) : null}

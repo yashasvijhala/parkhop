@@ -209,13 +209,14 @@ export const searchSpotsAction = actionClient
           bags,
           freshen,
           when,
+          guests,
           start,
           end
         }
       }) => {
         const ask: Ask = {
           service,
-          pitStop: { bags, freshen, when },
+          pitStop: { bags, freshen, when, guests },
           vehicle,
           start,
           end
@@ -281,11 +282,21 @@ export const featuredSpotsAction = actionClient
     withWideEvent(
       'featuredSpotsAction',
       async ({
-        parsedInput: { lat, lng, service, bags, freshen, when, start, end }
+        parsedInput: {
+          lat,
+          lng,
+          service,
+          bags,
+          freshen,
+          when,
+          guests,
+          start,
+          end
+        }
       }) => {
         const ask: Ask = {
           service,
-          pitStop: { bags, freshen, when },
+          pitStop: { bags, freshen, when, guests },
           start,
           end
         }
@@ -341,7 +352,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
   withWideEvent(
     'getSpotAction',
     async ({
-      parsedInput: { spotId, service, bags, freshen, when, start, end },
+      parsedInput: { spotId, service, bags, freshen, when, guests, start, end },
       ctx
     }) => {
       const [row] = await db
@@ -413,7 +424,8 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         // Only ask for what the place has, so the page starts bookable.
         bags: offers(spot, 'luggage') ? bags : 0,
         freshen: offers(spot, 'freshen') ? freshen : false,
-        when
+        when,
+        guests
       }
       if (chosen === 'pitstop' && ask.bags < 1 && !ask.freshen) {
         if (offers(spot, 'luggage')) ask.bags = 1

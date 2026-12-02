@@ -154,12 +154,18 @@ export type PitStopAsk = {
   freshen: boolean
   /** With bags, whether the visit is at drop-off or at pick-up. */
   when: FreshenWhen
+  /** People freshening up, one after another; 1 when left out. */
+  guests?: number
 }
+
+/** The most people one booking can bring to freshen up. */
+export const MAX_FRESHEN_GUESTS = 4
 
 export const DEFAULT_PIT_STOP: PitStopAsk = {
   bags: 1,
   freshen: true,
-  when: 'arrival'
+  when: 'arrival',
+  guests: 1
 }
 
 /** A visit length to plan with before a place is chosen. */
@@ -214,7 +220,8 @@ export function planPitStop(
   leave: Date,
   visitMinutes: number = DEFAULT_FRESHEN_MINUTES
 ): PitStopPlan {
-  const length = visitMinutes * 60_000
+  // Each person gets the host's visit length, one after another.
+  const length = visitMinutes * (ask.guests ?? 1) * 60_000
   const bags = ask.bags > 0 ? { start, end: leave } : null
   const visit = !ask.freshen
     ? null
@@ -232,6 +239,9 @@ export function pitStopProblem(place: Offering, ask: PitStopAsk) {
   }
   if (ask.bags > MAX_BAGS_PER_BOOKING) {
     return `You can leave up to ${MAX_BAGS_PER_BOOKING} bags in one booking.`
+  }
+  if (ask.freshen && (ask.guests ?? 1) > MAX_FRESHEN_GUESTS) {
+    return `Up to ${MAX_FRESHEN_GUESTS} people can freshen up in one booking.`
   }
   if (ask.bags > 0 && !offers(place, 'luggage')) {
     return "This place doesn't keep bags."
@@ -259,7 +269,10 @@ export function pitStopPrice(
           (plan.bags.end.getTime() - plan.bags.start.getTime()) / 60_000
         )
       : 0
-  const freshen = plan.visit ? (place.freshen?.price ?? 0) : 0
+  // The visit price is per person.
+  const freshen = plan.visit
+    ? (place.freshen?.price ?? 0) * (ask.guests ?? 1)
+    : 0
   return { bags, freshen, total: bags + freshen }
 }
 
@@ -300,11 +313,11 @@ export function isOpenForPitStop(
   return true
 }
 
-/** "2 bags and a freshen-up", for passes, emails, and lists. */
-export function pitStopSummary(bags: number, freshen: boolean) {
+/** "2 bags and a freshen-up for 3", for passes, emails, and lists. */
+export function pitStopSummary(bags: number, freshen: boolean, guests = 1) {
   const parts = [
     bags > 0 ? `${bags} ${bags === 1 ? 'bag' : 'bags'}` : null,
-    freshen ? 'a freshen-up' : null
+    freshen ? `a freshen-up${guests > 1 ? ` for ${guests}` : ''}` : null
   ].filter(Boolean)
   const text = parts.join(' and ') || 'Pit Stop'
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`

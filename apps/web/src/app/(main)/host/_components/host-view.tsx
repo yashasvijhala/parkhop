@@ -530,6 +530,7 @@ export function HostView({
                         plate={request.plate}
                         bags={request.bags}
                         freshen={Boolean(request.freshenStart)}
+                        guests={request.guests}
                         className="text-xs"
                       />
                       {request.evCharge ? (
@@ -627,6 +628,7 @@ export function HostView({
                           plate={stay.plate}
                           bags={stay.bags}
                           freshen={Boolean(stay.freshenStart)}
+                          guests={stay.guests}
                           className="text-xs"
                         />
                         {stay.evCharge ? (

@@ -216,7 +216,8 @@ export function PassView({ bookingId }: { bookingId: string }) {
                   booking.service === 'pitstop'
                     ? pitStopSummary(
                         booking.bags ?? 0,
-                        Boolean(booking.freshenStart)
+                        Boolean(booking.freshenStart),
+                        booking.guests ?? 1
                       )
                     : 'Parking'
                 }

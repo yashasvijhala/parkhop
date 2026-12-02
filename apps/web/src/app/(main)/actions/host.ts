@@ -84,6 +84,7 @@ export const getHostOverviewAction = authActionClient.action(
       bags: bookingsTable.bags,
       freshenStart: bookingsTable.freshenStart,
       freshenEnd: bookingsTable.freshenEnd,
+      guests: bookingsTable.guests,
       evCharge: bookingsTable.evCharge,
       bay: bookingsTable.bay,
       spaces: spotsTable.spaces,
@@ -483,6 +484,7 @@ export const getHostCalendarAction = authActionClient.action(
           bags: bookingsTable.bags,
           freshenStart: bookingsTable.freshenStart,
           freshenEnd: bookingsTable.freshenEnd,
+          guests: bookingsTable.guests,
           bay: bookingsTable.bay,
           driverName: usersTable.name
         })

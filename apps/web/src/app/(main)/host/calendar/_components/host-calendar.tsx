@@ -393,6 +393,7 @@ export function HostCalendar() {
                         plate={booking.plate}
                         bags={booking.bags}
                         freshen={Boolean(booking.freshenStart)}
+                        guests={booking.guests}
                         className="w-fit text-xs"
                       />
                     </li>

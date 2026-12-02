@@ -31,12 +31,15 @@ export function BookingTag({
   plate,
   bags,
   freshen,
+  guests,
   className
 }: {
   service?: BookingKind
   plate: string | null
   bags?: number | null
   freshen?: boolean
+  /** People freshening up, shown when more than one. */
+  guests?: number | null
   className?: string
 }) {
   if (service === 'parking') {
@@ -46,7 +49,12 @@ export function BookingTag({
     bags
       ? { Icon: Luggage, label: `${bags} ${bags === 1 ? 'bag' : 'bags'}` }
       : null,
-    freshen ? { Icon: ShowerHead, label: 'Freshen up' } : null
+    freshen
+      ? {
+          Icon: ShowerHead,
+          label: guests && guests > 1 ? `Freshen up ×${guests}` : 'Freshen up'
+        }
+      : null
   ].filter(part => part !== null)
   return (
     <span

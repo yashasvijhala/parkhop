@@ -11,6 +11,7 @@ import {
   FRESHEN_WHEN,
   FRESHEN_WHEN_LABELS,
   MAX_BAGS_PER_BOOKING,
+  MAX_FRESHEN_GUESTS,
   type PitStopAsk
 } from '@parkhop/core/services'
 import {
@@ -24,7 +25,8 @@ import {
   Minus,
   Plus,
   ShowerHead,
-  Truck
+  Truck,
+  Users
 } from 'lucide-react'
 import { Switch } from '~/components/ui/switch'
 import { cn } from '~/lib/cn'
@@ -327,32 +329,14 @@ export function PitStopFields({
               Any size, same price
             </span>
           </span>
-          <span className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label="One bag fewer"
-              disabled={ask.bags <= (hasWashroom ? 0 : 1)}
-              onClick={() => setBags(ask.bags - 1)}
-              className="hover:bg-muted flex size-9 items-center justify-center rounded-full border transition-colors disabled:opacity-35"
-            >
-              <Minus className="size-4" />
-            </button>
-            <span
-              aria-live="polite"
-              className="w-7 text-center text-base font-semibold tabular-nums"
-            >
-              {ask.bags}
-            </span>
-            <button
-              type="button"
-              aria-label="One bag more"
-              disabled={ask.bags >= MAX_BAGS_PER_BOOKING}
-              onClick={() => setBags(ask.bags + 1)}
-              className="hover:bg-muted flex size-9 items-center justify-center rounded-full border transition-colors disabled:opacity-35"
-            >
-              <Plus className="size-4" />
-            </button>
-          </span>
+          <Counter
+            value={ask.bags}
+            min={hasWashroom ? 0 : 1}
+            max={MAX_BAGS_PER_BOOKING}
+            onChange={setBags}
+            fewer="One bag fewer"
+            more="One bag more"
+          />
         </div>
       ) : null}
       {hasWashroom ? (
@@ -361,7 +345,7 @@ export function PitStopFields({
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-semibold">Freshen up</span>
             <span className="text-muted-foreground truncate text-xs">
-              Shower and change, {visitMinutes ?? 30} min to yourself
+              Shower and change, {visitMinutes ?? 30} min each
             </span>
           </span>
           <Switch
@@ -371,6 +355,27 @@ export function PitStopFields({
             aria-label="Freshen up"
           />
         </label>
+      ) : null}
+      {hasWashroom && ask.freshen ? (
+        <div className="flex h-14 items-center gap-3 px-3 md:px-4">
+          <Users className="text-primary-ink size-5 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-semibold">People</span>
+            <span className="text-muted-foreground truncate text-xs">
+              {(ask.guests ?? 1) > 1
+                ? `One after another, ${(visitMinutes ?? 30) * (ask.guests ?? 1)} min in all`
+                : 'Who will freshen up'}
+            </span>
+          </span>
+          <Counter
+            value={ask.guests ?? 1}
+            min={1}
+            max={MAX_FRESHEN_GUESTS}
+            onChange={guests => onChange({ ...ask, guests })}
+            fewer="One person fewer"
+            more="One person more"
+          />
+        </div>
       ) : null}
       {hasBags && hasWashroom && ask.freshen && ask.bags > 0 ? (
         <div
@@ -398,5 +403,51 @@ export function PitStopFields({
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** A small minus, count, plus control. */
+function Counter({
+  value,
+  min,
+  max,
+  onChange,
+  fewer,
+  more
+}: {
+  value: number
+  min: number
+  max: number
+  onChange: (value: number) => void
+  fewer: string
+  more: string
+}) {
+  return (
+    <span className="flex items-center gap-1">
+      <button
+        type="button"
+        aria-label={fewer}
+        disabled={value <= min}
+        onClick={() => onChange(value - 1)}
+        className="hover:bg-muted flex size-9 items-center justify-center rounded-full border transition-colors disabled:opacity-35"
+      >
+        <Minus className="size-4" />
+      </button>
+      <span
+        aria-live="polite"
+        className="w-7 text-center text-base font-semibold tabular-nums"
+      >
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={more}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+        className="hover:bg-muted flex size-9 items-center justify-center rounded-full border transition-colors disabled:opacity-35"
+      >
+        <Plus className="size-4" />
+      </button>
+    </span>
   )
 }

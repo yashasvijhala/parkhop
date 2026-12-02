@@ -21,6 +21,7 @@ import {
   FRESHEN_AMENITY_LABELS,
   FRESHEN_WHEN,
   KIND_LABELS,
+  MAX_FRESHEN_GUESTS,
   offers,
   offersKind,
   type PitStopAsk,
@@ -93,6 +94,7 @@ export function SpotView({ spotId }: { spotId: string }) {
     vehicle: parseAsStringLiteral(VEHICLE_TYPES),
     service: parseAsStringLiteral(BOOKING_KINDS).withDefault('parking'),
     bags: parseAsInteger.withDefault(1),
+    guests: parseAsInteger.withDefault(1),
     fresh: parseAsBoolean.withDefault(true),
     when: parseAsStringLiteral(FRESHEN_WHEN).withDefault('arrival')
   })
@@ -116,7 +118,8 @@ export function SpotView({ spotId }: { spotId: string }) {
       service: query.service,
       bags,
       freshen: query.fresh,
-      when: query.when
+      when: query.when,
+      guests: Math.min(Math.max(query.guests, 1), MAX_FRESHEN_GUESTS)
     },
     { placeholderData: keepPreviousData }
   )
@@ -145,7 +148,12 @@ export function SpotView({ spotId }: { spotId: string }) {
       vehicle={query.vehicle}
       onKind={service => void setQuery({ service })}
       onPitStopChange={ask =>
-        void setQuery({ bags: ask.bags, fresh: ask.freshen, when: ask.when })
+        void setQuery({
+          bags: ask.bags,
+          fresh: ask.freshen,
+          when: ask.when,
+          guests: ask.guests ?? 1
+        })
       }
       onStayChange={choice =>
         void setQuery({

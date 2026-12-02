@@ -34,6 +34,7 @@ import {
   FRESHEN_WHEN,
   HOST_VERIFICATION_DOC_TYPES,
   MAX_BAGS_PER_BOOKING,
+  MAX_FRESHEN_GUESTS,
   MAX_FRESHEN_ROOMS,
   MAX_LUGGAGE_CAPACITY,
   SERVICES
@@ -274,7 +275,8 @@ const serviceChoice = {
   service: z.enum(BOOKING_KINDS).default('parking'),
   bags: z.number().int().min(0).max(MAX_BAGS_PER_BOOKING).default(1),
   freshen: z.boolean().default(true),
-  when: z.enum(FRESHEN_WHEN).default('arrival')
+  when: z.enum(FRESHEN_WHEN).default('arrival'),
+  guests: z.number().int().min(1).max(MAX_FRESHEN_GUESTS).default(1)
 }
 
 /** A Pit Stop needs at least a bag or a freshen-up. */

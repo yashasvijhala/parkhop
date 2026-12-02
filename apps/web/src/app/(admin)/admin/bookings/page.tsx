@@ -115,6 +115,7 @@ export default function AdminBookingsPage() {
                       plate={booking.plate}
                       bags={booking.bags}
                       freshen={Boolean(booking.freshenStart)}
+                      guests={booking.guests}
                       className="mt-1 text-[10px]"
                     />
                   </td>

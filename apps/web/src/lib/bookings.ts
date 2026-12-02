@@ -260,7 +260,11 @@ async function notify(booking: Booking, notice: Notice) {
     // What was booked, as the emails say it.
     const pitStop = booking.service === 'pitstop'
     const what = pitStop
-      ? pitStopSummary(booking.bags ?? 0, Boolean(booking.freshenStart))
+      ? pitStopSummary(
+          booking.bags ?? 0,
+          Boolean(booking.freshenStart),
+          booking.guests ?? 1
+        )
       : null
     const visit =
       pitStop && booking.freshenStart && booking.freshenEnd

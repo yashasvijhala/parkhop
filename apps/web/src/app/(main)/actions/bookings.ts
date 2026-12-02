@@ -84,6 +84,7 @@ export const createBookingAction = authActionClient
           bags,
           freshen,
           when,
+          guests,
           vehicle,
           plate,
           note,
@@ -128,7 +129,7 @@ export const createBookingAction = authActionClient
             "This host hasn't finished their ID check, so the place can't take Pit Stops yet. Search again for one nearby."
           )
         }
-        const ask: PitStopAsk = { bags, freshen, when }
+        const ask: PitStopAsk = { bags, freshen, when, guests }
         const problem = pitStop ? pitStopProblem(spot, ask) : null
         if (problem) {
           throw new AppError(AppErrorCode.BAD_REQUEST, problem)
@@ -269,6 +270,7 @@ export const createBookingAction = authActionClient
               bags: pitStop ? bags : null,
               freshenStart: plan?.visit?.start ?? null,
               freshenEnd: plan?.visit?.end ?? null,
+              guests: plan?.visit ? guests : null,
               startAt: start,
               endAt: end,
               vehicle: service === 'parking' ? vehicle : null,
