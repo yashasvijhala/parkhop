@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Button } from '~/components/ui/button'
 import { siteConfig } from '~/lib/siteConfig'
 import { HeroSearch } from './_components/hero-search'
+import { LazyVideo } from './_components/lazy-video'
 import { EarningsEstimate } from './earnings-estimate'
 
 export const metadata: Metadata = {
@@ -81,39 +82,38 @@ const SERVICES = [
   }
 ]
 
-/** The moments people need us, as big photo cards to swipe through. */
+/**
+ * The moments people need us, as short silent videos to swipe through, in
+ * `public/videos/` (720×900, about 0.5 MB each, with a poster frame).
+ */
 const SPOTLIGHT = [
   {
     title: 'Off the night bus at 5?',
     body: 'Shower and change before your day starts.',
     action: 'Freshen Up',
     href: '/find?service=pitstop&bags=0&fresh=true',
-    image: '/images/freshen-home.jpg',
-    alt: 'A spotless bathroom with a shower, geyser, and fresh towels'
+    video: 'night-bus'
   },
   {
     title: 'Checked out, flying at night?',
     body: 'Leave your bags and see the city hands-free.',
     action: 'Store Bags',
     href: '/find?service=pitstop&fresh=false',
-    image: '/images/luggage-home.jpg',
-    alt: 'Suitcases with orange tags on a wooden rack'
+    video: 'bags-shop'
   },
   {
     title: 'Driving into the city?',
     body: 'Park in a driveway near where you’re going.',
     action: 'Find Parking',
     href: '/find',
-    image: '/spot-photos/driveway-2.jpg',
-    alt: 'A home driveway with an orange parking bay painted on it'
+    video: 'parking'
   },
   {
     title: 'Run a shop, café, or hotel?',
     body: 'Keep travellers’ bags and earn every day.',
     action: 'List Your Place',
     href: '/host',
-    image: '/images/hero-cafe-wide.jpg',
-    alt: 'A café owner takes a traveller’s suitcase at the counter'
+    video: 'host-cafe'
   }
 ]
 
@@ -214,37 +214,63 @@ const EDGE = 'container px-4 sm:px-6 lg:px-8'
 export default function HomePage() {
   return (
     <>
-      {/* Hero, as Stasher and Bounce do it: a plain headline that says what
-          we do, one line on where, and the search straight after. The photo
-          sits beside it on large screens only, so phones reach the search at
-          once. */}
+      {/* Hero. Phones: the photo with the headline on it and the search
+          pulled up over its edge. Large screens, as Stasher does it: the
+          headline and search on the left, a silent video on the right. */}
       <section
-        className={`${EDGE} grid grid-cols-1 items-center gap-10 pt-6 pb-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-14 lg:pt-12 lg:pb-16`}
+        className={`${EDGE} grid grid-cols-1 pt-2 pb-10 sm:pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14 lg:pt-12 lg:pb-16`}
       >
-        <div className="flex flex-col gap-6 sm:gap-7">
-          <div className="flex flex-col gap-3 sm:gap-4">
-            <h1
-              className={`${DISPLAY} text-[2.15rem] leading-[1.08] sm:text-5xl lg:text-[3.5rem]`}
-            >
-              Luggage storage and parking{' '}
-              <span className="text-primary-ink">near you</span>
-            </h1>
-            <p className="text-muted-foreground max-w-lg text-base leading-relaxed sm:text-lg">
-              Leave your bags, park your car, or take a hot shower at trusted
-              shops, cafés, hotels, and homes. Book in a minute.
-            </p>
+        <div className="relative lg:col-start-2 lg:row-span-4 lg:row-start-1">
+          <div className="relative overflow-hidden rounded-[1.75rem] bg-[#efe6dc] lg:hidden">
+            <Image
+              src="/images/hero-cafe-mobile.jpg"
+              alt="A traveller hands her suitcase to a smiling café owner at the counter"
+              width={1024}
+              height={1536}
+              priority
+              sizes="(min-width: 1024px) 1px, 100vw"
+              className="aspect-[2/3] w-full object-cover object-[50%_30%] sm:aspect-[4/3] sm:object-[50%_35%]"
+            />
+            {/* A soft light fade behind the headline, in the photo's own tones. */}
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-[42%] bg-linear-to-t from-[#f3ece4] via-[#f3ece4]/85 to-transparent"
+            />
+            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 pb-12 sm:p-8 sm:pb-14">
+              <p
+                aria-hidden
+                className={`${DISPLAY} text-[1.9rem] leading-[1.06] text-balance sm:text-5xl`}
+              >
+                Luggage storage and parking{' '}
+                <span className="text-primary-ink">near you</span>
+              </p>
+              <p className="text-foreground/75 text-[15px] leading-snug sm:text-lg">
+                At shops, cafés, hotels, and homes near you.
+              </p>
+            </div>
           </div>
+          {/* Desktop only, so phones never download it. */}
+          <LazyVideo
+            src="/videos/hero-cafe.mp4"
+            poster="/videos/hero-cafe.jpg"
+            className="hidden aspect-[4/5] w-full rounded-[1.75rem] bg-[#efe6dc] object-cover lg:block"
+          />
+        </div>
+        <div className="sr-only lg:not-sr-only lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col lg:gap-4 lg:pb-7">
+          <h1
+            className={`${DISPLAY} text-[2.15rem] leading-[1.08] sm:text-5xl lg:text-[3.5rem]`}
+          >
+            Luggage storage and parking{' '}
+            <span className="text-primary-ink">near you</span>
+          </h1>
+          <p className="text-muted-foreground max-w-lg text-base leading-relaxed sm:text-lg">
+            Leave your bags, park your car, or take a hot shower at trusted
+            shops, cafés, hotels, and homes. Book in a minute.
+          </p>
+        </div>
+        <div className="relative z-10 mx-2 -mt-8 sm:mx-6 sm:-mt-10 lg:col-start-1 lg:row-start-3 lg:mx-0 lg:mt-0">
           <HeroSearch />
         </div>
-        <Image
-          src="/images/hero-cafe-mobile.jpg"
-          alt="A traveller hands her suitcase to a smiling café owner at the counter"
-          width={1024}
-          height={1536}
-          priority
-          sizes="(min-width: 1024px) 42vw, 1px"
-          className="hidden aspect-[4/5] w-full rounded-[1.75rem] object-cover object-[50%_25%] lg:block"
-        />
       </section>
 
       {/* Services and promises side by side, like Urban Company's top. */}
@@ -315,13 +341,10 @@ export default function HomePage() {
                 href={card.href}
                 className="group relative block overflow-hidden rounded-3xl"
               >
-                <Image
-                  src={card.image}
-                  alt={card.alt}
-                  width={1200}
-                  height={1500}
-                  sizes="(min-width: 1024px) 25vw, 80vw"
-                  className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                <LazyVideo
+                  src={`/videos/${card.video}.mp4`}
+                  poster={`/videos/${card.video}.jpg`}
+                  className="aspect-[4/5] w-full bg-neutral-200 object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                 />
                 <span
                   aria-hidden
