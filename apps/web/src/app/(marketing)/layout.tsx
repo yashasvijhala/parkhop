@@ -21,23 +21,27 @@ export default async function Layout({
         >
           Skip to content
         </a>
-        <header className="bg-background/80 sticky top-0 z-50 backdrop-blur-xl">
+        <header className="bg-background/85 sticky top-0 z-50 border-b border-transparent backdrop-blur-xl">
           <nav
             aria-label="Primary"
-            className="container flex h-16 items-center justify-between gap-4"
+            className="container flex h-16 items-center justify-between gap-6 px-5 sm:px-6 lg:px-8"
           >
-            <Link href="/" className="flex min-w-0 items-center">
-              <Logo size={32} priority className="sm:hidden" />
-              <Logo size={38} priority className="max-sm:hidden" />
+            <Link href="/" className="flex min-w-0 shrink-0 items-center">
+              <Logo size={28} priority className="sm:hidden" />
+              <Logo size={36} priority className="max-sm:hidden" />
             </Link>
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-              <Button asChild variant="ghost" className="max-sm:hidden">
+            <div className="flex shrink-0 items-center gap-2">
+              <Button asChild variant="ghost" className="max-md:hidden">
                 <Link href="/host">Become a Host</Link>
               </Button>
-              <Button asChild variant="ghost" className="max-sm:px-3">
+              <Button
+                asChild
+                variant="outline"
+                className="h-9 rounded-full px-4 sm:h-10"
+              >
                 <Link href="/login">Log In</Link>
               </Button>
-              <Button asChild variant="outline" className="max-sm:px-3.5">
+              <Button asChild className="h-10 rounded-full px-4 max-sm:hidden">
                 <Link href="/find?service=pitstop">Find a Pit Stop</Link>
               </Button>
             </div>

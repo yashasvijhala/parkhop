@@ -1,5 +1,11 @@
 import { EV_CONNECTOR_LABELS, EV_CONNECTORS } from '@parkhop/core/parking'
-import { BadgeCheck, Check, LockKeyhole, ShieldCheck } from 'lucide-react'
+import {
+  BadgeCheck,
+  Check,
+  ChevronRight,
+  LockKeyhole,
+  ShieldCheck
+} from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -97,12 +103,44 @@ const STEPS = [
   }
 ]
 
-/** Who a Pit Stop is for, in their own situations. */
-const PIT_STOP_MOMENTS = [
-  'Off an overnight bus or train, hours before check-in',
-  'Checked out in the morning, flying out at night',
-  'In town for a wedding, an interview, or an exam',
-  'A long drive, and somewhere to look human again'
+/**
+ * A Pit Stop guest's day, hour by hour. The timeline is the page's one
+ * memorable moment: it shows the gap a Pit Stop fills better than a list.
+ */
+const PIT_STOP_DAY = [
+  {
+    time: '5:30 am',
+    title: 'Off the overnight bus',
+    body: 'Your hotel check-in is at noon. A host’s home is a short walk away.'
+  },
+  {
+    time: '5:45 am',
+    title: 'Drop your bags',
+    body: 'Show your pass at the door. The host keeps your bags until you’re back.'
+  },
+  {
+    time: '6:00 am',
+    title: 'Hot shower, fresh towel',
+    body: 'The washroom is yours for 30 minutes. Bring friends: each person gets a turn.'
+  },
+  {
+    time: '6:30 am',
+    title: 'Out the door, fresh',
+    body: 'Meetings, sightseeing, a wedding: do the day with just a small bag.'
+  },
+  {
+    time: '9:00 pm',
+    title: 'Pick up and go',
+    body: 'Collect your bags with the same pass and catch your train.'
+  }
+]
+
+const PIT_STOP_FEATURES = [
+  'Any bag size, one price',
+  'Hot water',
+  'Fresh towel',
+  'Washroom to yourself',
+  'Women-only places'
 ]
 
 const HOST_POINTS = [
@@ -120,23 +158,50 @@ const HOST_POINTS = [
   }
 ]
 
+/** One type scale for every section heading on the page. */
+function SectionHeading({
+  title,
+  body,
+  className
+}: {
+  title: string
+  body?: string
+  className?: string
+}) {
+  return (
+    <div className={`flex max-w-xl flex-col gap-3 ${className ?? ''}`}>
+      <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance sm:text-4xl lg:text-[2.5rem]">
+        {title}
+      </h2>
+      {body ? (
+        <p className="text-muted-foreground text-base leading-relaxed text-pretty sm:text-lg">
+          {body}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
 export default function HomePage() {
   return (
     <>
-      <section className="container grid grid-cols-1 items-center gap-8 pt-4 pb-12 sm:pt-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12 lg:py-10">
-        <div className="flex flex-col gap-5 sm:gap-6">
-          <h1 className="text-[2.5rem] leading-[1.06] font-semibold tracking-[-0.035em] text-balance sm:text-5xl xl:text-[3.75rem]">
-            Your pit stop at a local&apos;s home.
-          </h1>
-          <p className="text-muted-foreground max-w-lg text-base text-pretty sm:text-lg">
-            Park your car in a local&apos;s driveway. Or drop your bags and take
-            a hot shower before check-in. Book in a minute, pay in the app.
-          </p>
+      {/* Hero: the search is the point, so it comes before the picture. */}
+      <section className="container grid grid-cols-1 items-center gap-8 px-5 pt-6 pb-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-14 lg:px-8 lg:pt-12 lg:pb-20">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <h1 className="text-[2rem] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[2.75rem] lg:text-[3.25rem]">
+              Park, drop your bags, or freshen up.
+            </h1>
+            <p className="text-muted-foreground max-w-md text-base leading-relaxed text-pretty sm:text-lg">
+              At a local&apos;s home near where you&apos;re going. Book in a
+              minute and pay in the app.
+            </p>
+          </div>
           <HeroSearch />
-          <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1.5 text-xs sm:text-sm">
+          <ul className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-2 text-[13px] sm:text-sm">
             {PROMISES.map(promise => (
               <li key={promise} className="flex items-center gap-1.5">
-                <Check className="text-primary-ink size-4 shrink-0" />
+                <Check className="text-primary-ink size-3.5 shrink-0" />
                 {promise}
               </li>
             ))}
@@ -148,269 +213,297 @@ export default function HomePage() {
           width={1254}
           height={1254}
           priority
-          sizes="(min-width: 1024px) 48vw, 100vw"
-          className="ring-border/50 aspect-square max-h-[36rem] w-full rounded-3xl object-cover object-center ring-1"
+          sizes="(min-width: 1024px) 44vw, 100vw"
+          className="aspect-[4/3] w-full rounded-3xl object-cover object-[50%_60%] lg:aspect-[4/5]"
         />
       </section>
 
-      <section className="container grid gap-8 border-t py-14 md:grid-cols-3">
-        {REASONS.map(({ Icon, title, body }) => (
-          <div key={title} className="flex gap-4">
-            <Icon
-              className="text-primary-ink mt-0.5 size-6 shrink-0"
-              strokeWidth={1.75}
-            />
-            <div className="flex flex-col gap-1">
-              <h2 className="font-semibold tracking-tight">{title}</h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {body}
-              </p>
-            </div>
-          </div>
-        ))}
+      <section className="bg-secondary/60 border-y">
+        <ul className="container grid grid-cols-1 gap-x-10 px-5 py-2 sm:px-6 md:grid-cols-3 md:py-10 lg:px-8">
+          {REASONS.map(({ Icon, title, body }) => (
+            <li
+              key={title}
+              className="flex gap-3.5 border-b py-5 last:border-b-0 md:border-b-0 md:py-0"
+            >
+              <span className="bg-card text-primary-ink flex size-10 shrink-0 items-center justify-center rounded-xl border">
+                <Icon className="size-5" strokeWidth={1.75} />
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="text-[15px] font-semibold tracking-tight">
+                  {title}
+                </span>
+                <span className="text-muted-foreground text-sm leading-relaxed">
+                  {body}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="container flex flex-col gap-8 py-10 lg:py-16">
-        <h2 className="max-w-2xl text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-          Everything a traveller needs between plans.
-        </h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Link
-            href="/find"
-            className="group bg-card flex flex-col gap-4 rounded-[2rem] border p-6 transition-shadow hover:shadow-[0_24px_50px_-30px_rgb(14_19_32/0.45)] sm:p-8"
-          >
-            <Image
-              src="/service-types/icon-parking.png"
-              alt=""
-              width={400}
-              height={400}
-              sizes="160px"
-              className="size-36 object-contain transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-2xl font-semibold tracking-tight">Park</h3>
-              <p className="text-muted-foreground">
-                A driveway or garage by the hour or the day, many with an EV
-                charger.
-              </p>
-            </div>
-            <span className="text-primary-ink mt-auto text-sm font-semibold">
-              Find Parking
-            </span>
-          </Link>
-          <Link
-            href="/find?service=pitstop"
-            className="group bg-card flex flex-col gap-4 rounded-[2rem] border p-6 transition-shadow hover:shadow-[0_24px_50px_-30px_rgb(14_19_32/0.45)] sm:p-8"
-          >
-            <span className="flex">
-              {['luggage', 'freshen'].map(icon => (
-                <Image
-                  key={icon}
-                  src={`/service-types/icon-${icon}.png`}
-                  alt=""
-                  width={400}
-                  height={400}
-                  sizes="160px"
-                  className="size-36 object-contain transition-transform duration-500 group-hover:scale-105"
-                />
-              ))}
-            </span>
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-2xl font-semibold tracking-tight">
-                Pit Stop
-              </h3>
-              <p className="text-muted-foreground">
-                Drop your bags and freshen up at a local&apos;s home, in one
-                booking. Bags priced per day, a shower per visit.
-              </p>
-            </div>
-            <span className="text-primary-ink mt-auto text-sm font-semibold">
-              Find a Pit Stop
-            </span>
-          </Link>
-        </div>
-      </section>
-
-      <section className="container py-10 lg:py-16">
-        <div className="bg-secondary overflow-hidden rounded-[2rem] px-6 pt-10 sm:px-10 lg:px-14 lg:pt-14">
-          <div className="flex max-w-xl flex-col gap-3">
-            <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance">
-              From search to sorted in a minute.
-            </h2>
-            <p className="text-muted-foreground text-lg">
-              No app store, no account forms, no printing. Everything happens on
-              your phone.
-            </p>
-          </div>
-          <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-6 lg:gap-10">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="flex flex-col gap-6">
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-primary-ink text-sm font-semibold tabular-nums">
-                    Step {index + 1}
-                  </span>
-                  <h3 className="text-xl font-semibold tracking-tight">
-                    {step.title}
-                  </h3>
-                  <p className="text-muted-foreground">{step.body}</p>
-                </div>
-                <div className="mx-auto w-full max-w-[17rem] rounded-t-[2.6rem] border-x-[7px] border-t-[7px] border-[#1f2937]/90 bg-[#1f2937]/90 shadow-[0_30px_60px_-30px_rgb(15_23_42/0.5)]">
+      <section className="container flex flex-col gap-8 px-5 py-14 sm:px-6 lg:px-8 lg:py-24">
+        <SectionHeading
+          title="Two ways to use it."
+          body="Park while you’re out, or make a stranger’s city feel like home for a few hours."
+        />
+        <div className="grid gap-3 md:grid-cols-2 md:gap-5">
+          {[
+            {
+              href: '/find',
+              title: 'Park',
+              body: 'A driveway or garage by the hour or the day, many with an EV charger.',
+              icons: ['parking'],
+              action: 'Find Parking'
+            },
+            {
+              href: '/find?service=pitstop',
+              title: 'Pit Stop',
+              body: 'Leave your bags, take a hot shower, or both, in one booking.',
+              icons: ['luggage', 'freshen'],
+              action: 'Find a Pit Stop'
+            }
+          ].map(card => (
+            <Link
+              key={card.title}
+              href={card.href}
+              className="group bg-card hover:border-foreground/20 flex items-center gap-4 rounded-3xl border p-4 transition-colors sm:p-6 md:flex-col md:items-start md:gap-6"
+            >
+              <span className="bg-secondary/70 flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl md:h-40 md:w-full">
+                {card.icons.map(icon => (
                   <Image
-                    src={step.image}
-                    alt={`The ${siteConfig.name} app: ${step.title.toLowerCase()}`}
-                    width={585}
-                    height={930}
-                    sizes="272px"
-                    className="aspect-[585/860] w-full rounded-t-[2.1rem] object-cover object-top"
+                    key={icon}
+                    src={`/service-types/icon-${icon}.png`}
+                    alt=""
+                    width={400}
+                    height={400}
+                    sizes="(min-width: 768px) 144px, 64px"
+                    className={
+                      card.icons.length > 1
+                        ? 'size-11 object-contain md:size-32'
+                        : 'size-16 object-contain md:size-36'
+                    }
                   />
-                </div>
-              </li>
-            ))}
-          </ol>
+                ))}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1 md:gap-2">
+                <span className="text-lg font-semibold tracking-tight md:text-2xl">
+                  {card.title}
+                </span>
+                <span className="text-muted-foreground text-sm leading-relaxed md:text-base">
+                  {card.body}
+                </span>
+                <span className="text-primary-ink mt-1 hidden items-center gap-1 text-sm font-semibold md:flex">
+                  {card.action}
+                  <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </span>
+              <ChevronRight className="text-muted-foreground size-5 shrink-0 md:hidden" />
+            </Link>
+          ))}
         </div>
       </section>
 
-      <section className="container grid grid-cols-1 items-center gap-10 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
+      {/* The Pit Stop day: the gap between an early arrival and check-in. */}
+      <section className="bg-foreground text-background">
+        <div className="container grid grid-cols-1 gap-10 px-5 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16 lg:px-8 lg:py-24">
+          <div className="flex flex-col gap-8">
+            <div className="flex max-w-xl flex-col gap-3">
+              <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-balance sm:text-4xl lg:text-[2.5rem]">
+                Off the night bus at 5? Your day starts here.
+              </h2>
+              <p className="text-background/70 text-base leading-relaxed text-pretty sm:text-lg">
+                A Pit Stop is a local&apos;s home for the hours you have nowhere
+                to be, for a fraction of a hotel room booked just to shower.
+              </p>
+            </div>
+            <ol className="relative flex flex-col">
+              {PIT_STOP_DAY.map((step, index) => (
+                <li
+                  key={step.time}
+                  className="relative flex gap-4 pb-7 last:pb-0"
+                >
+                  {index < PIT_STOP_DAY.length - 1 ? (
+                    <span
+                      aria-hidden
+                      className="bg-background/20 absolute top-3 left-[5.25rem] h-full w-px sm:left-[5.75rem]"
+                    />
+                  ) : null}
+                  <span className="text-background/60 w-16 shrink-0 pt-0.5 text-right text-sm font-medium tabular-nums sm:w-[4.5rem]">
+                    {step.time}
+                  </span>
+                  <span
+                    aria-hidden
+                    className="bg-cta ring-foreground relative mt-1.5 size-2.5 shrink-0 rounded-full ring-4"
+                  />
+                  <span className="flex flex-col gap-1">
+                    <span className="font-semibold">{step.title}</span>
+                    <span className="text-background/65 text-sm leading-relaxed">
+                      {step.body}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="rounded-xl">
+                <Link href="/find?service=pitstop">Find a Pit Stop</Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="text-background hover:text-background border-background/25 hover:bg-background/10 rounded-xl bg-transparent"
+              >
+                <Link href="/host/spots/new">Host Pit Stops</Link>
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Image
+                src="/images/luggage-home.jpg"
+                alt="Suitcases with orange tags lined up on a wooden rack inside a home"
+                width={1448}
+                height={1086}
+                sizes="(min-width: 1024px) 20vw, 50vw"
+                className="aspect-[4/5] w-full rounded-2xl object-cover"
+              />
+              <Image
+                src="/images/freshen-home.jpg"
+                alt="A spotless bathroom with a shower, geyser, and fresh towels"
+                width={1448}
+                height={1086}
+                sizes="(min-width: 1024px) 20vw, 50vw"
+                className="aspect-[4/5] w-full rounded-2xl object-cover"
+              />
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {PIT_STOP_FEATURES.map(item => (
+                <li
+                  key={item}
+                  className="border-background/20 text-background/85 rounded-full border px-3 py-1.5 text-[13px] font-medium"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="container flex flex-col gap-8 px-5 py-14 sm:px-6 lg:px-8 lg:py-24">
+        <SectionHeading
+          title="From search to sorted in a minute."
+          body="No forms and no printing. Everything happens on your phone."
+        />
+        {/* On phones the screens scroll sideways instead of stacking. */}
+        <ol className="-mx-5 flex snap-x snap-mandatory [scrollbar-width:none] gap-4 overflow-x-auto px-5 pb-2 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 lg:gap-10">
+          {STEPS.map((step, index) => (
+            <li
+              key={step.title}
+              className="bg-secondary/60 flex w-[78%] shrink-0 snap-start flex-col gap-5 overflow-hidden rounded-3xl border px-5 pt-5 sm:w-[46%] md:w-auto"
+            >
+              <span className="flex flex-col gap-1">
+                <span className="text-primary-ink text-[13px] font-semibold tabular-nums">
+                  Step {index + 1}
+                </span>
+                <span className="text-lg font-semibold tracking-tight">
+                  {step.title}
+                </span>
+                <span className="text-muted-foreground text-sm leading-relaxed">
+                  {step.body}
+                </span>
+              </span>
+              <span className="mx-auto mt-auto block w-full max-w-[15rem] rounded-t-[2rem] border-x-[6px] border-t-[6px] border-[#1f2937] bg-[#1f2937]">
+                <Image
+                  src={step.image}
+                  alt={`The ${siteConfig.name} app: ${step.title.toLowerCase()}`}
+                  width={585}
+                  height={930}
+                  sizes="240px"
+                  className="aspect-[585/760] w-full rounded-t-[1.6rem] object-cover object-top"
+                />
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="container grid grid-cols-1 items-center gap-8 px-5 pb-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:pb-24">
         <Image
           src="/images/ev-home.jpg"
           alt="An electric car charging in a home driveway"
           width={1448}
           height={1086}
           sizes="(min-width: 1024px) 45vw, 100vw"
-          className="aspect-[4/3] w-full rounded-[2rem] object-cover"
+          className="aspect-[16/10] w-full rounded-3xl object-cover lg:aspect-[4/3]"
         />
-        <div className="flex flex-col gap-5">
-          <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-            Charge while you park.
-          </h2>
-          <p className="text-muted-foreground max-w-md text-lg">
-            Hosts with a home charger let you top up during your stay, so you
-            leave with more range than you came with. Free with parking, or a
-            small fee the host sets.
-          </p>
-          <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-6">
+          <SectionHeading
+            title="Charge while you park."
+            body="Hosts with a home charger let you top up during your stay. Free with parking, or a small fee the host sets."
+          />
+          <div className="flex flex-col gap-2.5">
             <span className="text-sm font-semibold">Plugs hosts offer</span>
             <ul className="flex flex-wrap gap-2">
               {EV_CONNECTORS.map(connector => (
                 <li
                   key={connector}
-                  className="bg-card rounded-full border px-3.5 py-1.5 text-sm font-medium"
+                  className="bg-card rounded-full border px-3 py-1.5 text-[13px] font-medium"
                 >
                   {EV_CONNECTOR_LABELS[connector]}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-            <Button asChild size="xl">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg" className="rounded-xl">
               <Link href="/find?ev=true">Find EV Charging</Link>
             </Button>
-            <Button asChild size="xl" variant="outline">
+            <Button asChild size="lg" variant="outline" className="rounded-xl">
               <Link href="/host">Offer Your Charger</Link>
             </Button>
           </div>
         </div>
       </section>
 
-      <section className="container grid grid-cols-1 items-center gap-10 py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
-        <div className="flex flex-col gap-5 lg:order-first">
-          <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-            Off the night bus at 5? Your day starts here.
-          </h2>
-          <p className="text-muted-foreground max-w-md text-lg">
-            Hotel check-in is at noon. Book a Pit Stop at a local&apos;s home
-            nearby: leave your bags, take a hot shower, change, and head out
-            fresh. For a fraction of a hotel room booked just to shower.
-          </p>
-          <ul className="text-muted-foreground flex flex-col gap-2">
-            {PIT_STOP_MOMENTS.map(point => (
-              <li key={point} className="flex items-start gap-2">
-                <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
-                {point}
-              </li>
-            ))}
-          </ul>
-          <ul className="flex flex-wrap gap-2">
-            {[
-              'Bags any size, one price',
-              'Hot water',
-              'Fresh towel',
-              'Washroom to yourself',
-              'Women-only places'
-            ].map(item => (
-              <li
-                key={item}
-                className="bg-card rounded-full border px-3.5 py-1.5 text-sm font-medium"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-            <Button asChild size="xl">
-              <Link href="/find?service=pitstop">Find a Pit Stop</Link>
-            </Button>
-            <Button asChild size="xl" variant="outline">
-              <Link href="/host/spots/new">Host Pit Stops</Link>
-            </Button>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Image
-            src="/images/luggage-home.jpg"
-            alt="Suitcases with orange tags lined up on a wooden rack inside a home"
-            width={1448}
-            height={1086}
-            sizes="(min-width: 1024px) 22vw, 50vw"
-            className="aspect-[3/4] w-full rounded-[2rem] object-cover"
-          />
-          <Image
-            src="/images/freshen-home.jpg"
-            alt="A spotless bathroom with a shower, geyser, and fresh towels"
-            width={1448}
-            height={1086}
-            sizes="(min-width: 1024px) 22vw, 50vw"
-            className="mt-10 aspect-[3/4] w-full rounded-[2rem] object-cover"
-          />
-        </div>
-      </section>
-
-      <section className="container py-10 lg:py-16">
-        <Image
-          src="/images/host.jpg"
-          alt="A host checks a new booking on her phone, with guests' bags and a clean washroom behind her"
-          width={1448}
-          height={1086}
-          sizes="100vw"
-          className="mb-12 aspect-[16/9] w-full rounded-[2rem] object-cover object-[center_40%] lg:aspect-[21/9]"
-        />
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+      <section className="bg-secondary/60 border-y">
+        <div className="container grid grid-cols-1 gap-10 px-5 py-14 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8 lg:py-24">
           <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-4">
-              <h2 className="text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
-                Your home can earn while you&apos;re out.
-              </h2>
-              <p className="text-muted-foreground max-w-md text-lg">
-                An empty driveway, a cupboard that locks, a clean washroom: each
-                one helps a traveller nearby, on your terms.
-              </p>
-            </div>
+            <Image
+              src="/images/host.jpg"
+              alt="A host checks a new booking on her phone, with guests' bags and a clean washroom behind her"
+              width={1448}
+              height={1086}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              className="aspect-[16/10] w-full rounded-3xl object-cover object-[center_40%]"
+            />
+            <SectionHeading
+              title="Your home can earn while you’re out."
+              body="An empty driveway, a cupboard that locks, a clean washroom: each one helps a traveller nearby, on your terms."
+            />
             <dl className="flex flex-col divide-y border-y">
               {HOST_POINTS.map(point => (
                 <div key={point.title} className="flex flex-col gap-1 py-4">
                   <dt className="font-semibold">{point.title}</dt>
-                  <dd className="text-muted-foreground">{point.body}</dd>
+                  <dd className="text-muted-foreground text-sm leading-relaxed sm:text-base">
+                    {point.body}
+                  </dd>
                 </div>
               ))}
             </dl>
           </div>
-          <EarningsEstimate />
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <EarningsEstimate />
+          </div>
         </div>
       </section>
 
-      <section className="container grid grid-cols-1 gap-8 py-16 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:py-24">
+      <section className="container grid grid-cols-1 gap-6 px-5 py-14 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:px-8 lg:py-24">
         <div className="flex flex-col gap-3">
-          <h2 className="text-4xl font-semibold tracking-tight">Questions</h2>
+          <h2 className="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] sm:text-4xl lg:text-[2.5rem]">
+            Questions
+          </h2>
           <p className="text-muted-foreground">
             Something else?{' '}
             <Link
@@ -424,42 +517,44 @@ export default function HomePage() {
         </div>
         <div className="divide-y border-y">
           {FAQ.map(({ q, a }) => (
-            <details key={q} className="group py-5">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold">
+            <details key={q} className="group py-4 sm:py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold sm:text-lg">
                 {q}
-                <span className="bg-secondary text-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-lg transition-transform group-open:rotate-45">
+                <span className="bg-secondary text-foreground flex size-7 shrink-0 items-center justify-center rounded-full text-base transition-transform group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="text-muted-foreground mt-3 max-w-2xl">{a}</p>
+              <p className="text-muted-foreground mt-3 max-w-2xl text-sm leading-relaxed sm:text-base">
+                {a}
+              </p>
             </details>
           ))}
         </div>
       </section>
 
-      <section className="container pb-20">
-        <div className="bg-primary text-primary-foreground flex flex-col items-start gap-6 rounded-[2rem] p-8 sm:p-12 lg:flex-row lg:items-center lg:justify-between lg:p-14">
+      <section className="container px-5 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+        <div className="bg-cta text-cta-foreground flex flex-col items-start gap-6 rounded-3xl p-7 sm:p-10 lg:flex-row lg:items-center lg:justify-between lg:p-12">
           <div className="flex flex-col gap-2">
-            <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               Need a pit stop today?
             </h2>
-            <p className="text-lg opacity-80">
+            <p className="text-base opacity-85 sm:text-lg">
               Parking, bag storage, and washrooms free near you right now.
             </p>
           </div>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Button
               asChild
-              size="xl"
-              className="bg-card text-foreground hover:bg-card/90"
+              size="lg"
+              className="bg-card text-foreground hover:bg-card/90 rounded-xl"
             >
-              <Link href="/find">Find a Pit Stop</Link>
+              <Link href="/find?service=pitstop">Find a Pit Stop</Link>
             </Button>
             <Button
               asChild
-              size="xl"
+              size="lg"
               variant="outline"
-              className="text-primary-foreground hover:text-primary-foreground border-white/40 bg-transparent hover:bg-white/10"
+              className="hover:text-cta-foreground text-cta-foreground rounded-xl border-white/40 bg-transparent hover:bg-white/10"
             >
               <Link href="/host">List Your Place</Link>
             </Button>
