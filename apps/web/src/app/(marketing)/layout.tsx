@@ -1,4 +1,3 @@
-import { Bricolage_Grotesque } from 'next/font/google'
 import Link from 'next/link'
 import { InstallAppProvider } from '~/components/install-app'
 import { Logo } from '~/components/logo'
@@ -8,13 +7,6 @@ import { installQrSvg } from '~/lib/install-qr'
 import { siteConfig } from '~/lib/siteConfig'
 import { GetAppCard } from './_components/get-app-card'
 
-/** Warm, friendly headlines; body text stays Inter. */
-const display = Bricolage_Grotesque({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap'
-})
-
 export default async function Layout({
   children
 }: Readonly<{
@@ -22,9 +14,7 @@ export default async function Layout({
 }>) {
   return (
     <InstallAppProvider qrSvg={await installQrSvg()}>
-      <div
-        className={`${display.variable} bg-background text-foreground flex min-h-screen flex-col`}
-      >
+      <div className="bg-background text-foreground flex min-h-screen flex-col">
         <a
           href="#main-content"
           className="bg-background text-foreground focus:ring-ring/50 sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-200 focus:rounded-md focus:px-4 focus:py-2 focus:ring-3"

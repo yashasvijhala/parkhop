@@ -1,15 +1,7 @@
 import { EV_CONNECTOR_LABELS, EV_CONNECTORS } from '@parkhop/core/parking'
-import {
-  ArrowUpRight,
-  BadgeCheck,
-  CalendarCheck,
-  Check,
-  LockKeyhole,
-  Smartphone,
-  X
-} from 'lucide-react'
+import { BadgeCheck, Check, X } from 'lucide-react'
 import type { Metadata } from 'next'
-import Image, { getImageProps } from 'next/image'
+import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '~/components/ui/button'
 import { siteConfig } from '~/lib/siteConfig'
@@ -62,60 +54,66 @@ const FAQ = [
   }
 ]
 
-/** True promises, shown right under the hero where trust is decided. */
-const TRUST = [
-  { Icon: BadgeCheck, label: 'ID-checked Pit Stop hosts' },
-  { Icon: Smartphone, label: 'Pay in the app, not at the door' },
-  { Icon: CalendarCheck, label: 'Free cancellation' },
-  { Icon: LockKeyhole, label: 'Exact address after booking' }
+/** True promises, in a checklist card beside the services, as Urban Company does. */
+const PROMISES = [
+  'Every Pit Stop host shows ID before listing',
+  'Pay in the app, nothing at the door',
+  'Free cancellation before your booking starts',
+  'Exact address and host’s number after you book'
 ]
 
-/** The three things people come for, each opening Find set up for it. */
-const NEEDS = [
+/** What people come for: each tile opens search set up for it. */
+const SERVICES = [
   {
-    title: 'Park your car',
-    body: 'A driveway or garage by the hour or the day.',
+    label: 'Luggage storage',
+    icon: '/service-types/icon-luggage.png',
+    href: '/find?service=pitstop&fresh=false'
+  },
+  {
+    label: 'Parking',
+    icon: '/service-types/icon-parking.png',
+    href: '/find'
+  },
+  {
+    label: 'Shower and freshen up',
+    icon: '/service-types/icon-freshen.png',
+    href: '/find?service=pitstop&bags=0&fresh=true'
+  }
+]
+
+/** The moments people need us, as big photo cards to swipe through. */
+const SPOTLIGHT = [
+  {
+    title: 'Off the night bus at 5?',
+    body: 'Shower and change before your day starts.',
+    action: 'Freshen Up',
+    href: '/find?service=pitstop&bags=0&fresh=true',
+    image: '/images/freshen-home.jpg',
+    alt: 'A spotless bathroom with a shower, geyser, and fresh towels'
+  },
+  {
+    title: 'Checked out, flying at night?',
+    body: 'Leave your bags and see the city hands-free.',
+    action: 'Store Bags',
+    href: '/find?service=pitstop&fresh=false',
+    image: '/images/luggage-home.jpg',
+    alt: 'Suitcases with orange tags on a wooden rack'
+  },
+  {
+    title: 'Driving into the city?',
+    body: 'Park in a driveway near where you’re going.',
+    action: 'Find Parking',
     href: '/find',
     image: '/spot-photos/driveway-2.jpg',
     alt: 'A home driveway with an orange parking bay painted on it'
   },
   {
-    title: 'Leave your bags',
-    body: 'Any size, one price a day, at a shop, café, hotel, or home nearby.',
-    href: '/find?service=pitstop&fresh=false',
-    image: '/images/luggage-home.jpg',
-    alt: 'Suitcases with orange tags on a wooden rack inside a home'
-  },
-  {
-    title: 'Freshen up',
-    body: 'A hot shower and a clean washroom to yourself.',
-    href: '/find?service=pitstop&bags=0&fresh=true',
-    image: '/images/freshen-home.jpg',
-    alt: 'A spotless bathroom with a shower, geyser, and fresh towels'
-  }
-]
-
-/** The moments a Pit Stop is for, in travellers' own situations. */
-const MOMENTS = [
-  {
-    time: '5 am',
-    title: 'Off the night bus',
-    body: 'Check-in is at noon. Shower, change, and start the day now.'
-  },
-  {
-    time: '11 am',
-    title: 'Checked out, flying at night',
-    body: 'Leave your bags and see the city with empty hands.'
-  },
-  {
-    time: 'All day',
-    title: 'A wedding, interview, or exam',
-    body: 'Arrive fresh and dressed for it, not straight off a train.'
-  },
-  {
-    time: 'On the road',
-    title: 'A long drive',
-    body: 'Park, stretch, and use a clean washroom on the way.'
+    title: 'Run a shop, café, or hotel?',
+    body: 'Keep travellers’ bags and earn every day.',
+    action: 'List Your Place',
+    href: '/host',
+    image: '/images/hero-cafe-wide.jpg',
+    alt: 'A café owner takes a traveller’s suitcase at the counter'
   }
 ]
 
@@ -190,8 +188,8 @@ const HOST_POINTS = [
   }
 ]
 
-/** Headline type: warm and friendly, never shouting. */
-const DISPLAY = 'font-(family-name:--font-display) font-bold tracking-[-0.02em]'
+/** Headline type: clean, bold, and tight, like Urban Company's. */
+const DISPLAY = 'font-bold tracking-[-0.025em]'
 
 /** One heading style for every section. */
 function Heading({
@@ -213,161 +211,137 @@ function Heading({
 /** Section side padding, the same everywhere so edges line up. */
 const EDGE = 'container px-4 sm:px-6 lg:px-8'
 
-/**
- * The hero photo, art-directed: a tall shot on phones with room for the
- * headline at the bottom, and a wide shot on larger screens with room on
- * the left. Each screen downloads only its own.
- */
-const {
-  props: { srcSet: heroWideSrcSet }
-} = getImageProps({
-  src: '/images/hero-cafe-wide.jpg',
-  alt: '',
-  width: 1672,
-  height: 941,
-  sizes: '(min-width: 1280px) 1240px, 100vw'
-})
-const { props: heroTall } = getImageProps({
-  src: '/images/hero-cafe-mobile.jpg',
-  alt: '',
-  width: 1024,
-  height: 1536,
-  priority: true,
-  sizes: '100vw'
-})
-
 export default function HomePage() {
   return (
     <>
-      {/* Hero: a real handover at a café counter, the headline on the calm
-          part of the photo, and the search pulled up over its bottom edge. */}
-      <section className={`${EDGE} pt-2 sm:pt-4`}>
-        <div className="relative overflow-hidden rounded-[1.75rem] bg-[#efe6dc]">
-          <picture>
-            <source media="(min-width: 640px)" srcSet={heroWideSrcSet} />
-            <img
-              {...heroTall}
-              alt="A traveller hands her suitcase to a smiling café owner at the counter"
-              className="aspect-[2/3] w-full object-cover object-[50%_30%] sm:aspect-[16/10] sm:object-[70%_50%] lg:aspect-[16/7.5]"
-            />
-          </picture>
-          {/* A soft light fade behind the headline, in the photo's own tones. */}
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-[42%] bg-linear-to-t from-[#f3ece4] via-[#f3ece4]/85 to-transparent sm:inset-y-0 sm:right-auto sm:left-0 sm:h-full sm:w-[55%] sm:bg-linear-to-r sm:from-[#f7f1ea]/90 sm:via-[#f7f1ea]/55"
-          />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-5 pb-12 sm:inset-y-0 sm:right-auto sm:max-w-[48%] sm:justify-center sm:p-10 sm:pb-20 lg:max-w-[44%] lg:p-14 lg:pb-24">
+      {/* Hero, as Stasher and Bounce do it: a plain headline that says what
+          we do, one line on where, and the search straight after. The photo
+          sits beside it on large screens only, so phones reach the search at
+          once. */}
+      <section
+        className={`${EDGE} grid grid-cols-1 items-center gap-10 pt-6 pb-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-14 lg:pt-12 lg:pb-16`}
+      >
+        <div className="flex flex-col gap-6 sm:gap-7">
+          <div className="flex flex-col gap-3 sm:gap-4">
             <h1
-              className={`${DISPLAY} text-foreground text-[1.9rem] leading-[1.03] text-balance sm:text-5xl lg:text-[3.6rem]`}
+              className={`${DISPLAY} text-[2.15rem] leading-[1.08] sm:text-5xl lg:text-[3.5rem]`}
             >
-              Park, leave your bags, freshen up.
+              Luggage storage and parking{' '}
+              <span className="text-primary-ink">near you</span>
             </h1>
-            <p className="text-foreground/75 max-w-sm text-[15px] leading-snug sm:text-lg sm:leading-relaxed">
-              <span className="sm:hidden">
-                At homes, shops, cafés, and hotels near you.
-              </span>
-              <span className="max-sm:hidden">
-                At homes, shops, cafés, and hotels near stations, bus stands,
-                and wherever you&apos;re headed.
-              </span>
+            <p className="text-muted-foreground max-w-lg text-base leading-relaxed sm:text-lg">
+              Leave your bags, park your car, or take a hot shower at trusted
+              shops, cafés, hotels, and homes. Book in a minute.
             </p>
           </div>
-        </div>
-        <div className="relative z-10 mx-2 -mt-8 sm:mx-6 sm:-mt-10 lg:mx-14 lg:-mt-14 lg:max-w-2xl">
           <HeroSearch />
         </div>
+        <Image
+          src="/images/hero-cafe-mobile.jpg"
+          alt="A traveller hands her suitcase to a smiling café owner at the counter"
+          width={1024}
+          height={1536}
+          priority
+          sizes="(min-width: 1024px) 42vw, 1px"
+          className="hidden aspect-[4/5] w-full rounded-[1.75rem] object-cover object-[50%_25%] lg:block"
+        />
       </section>
 
-      <section className={`${EDGE} pt-8 pb-14 lg:pt-10 lg:pb-20`}>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4">
-          {TRUST.map(({ Icon, label }) => (
-            <li
-              key={label}
-              className="flex items-center gap-2.5 text-[13px] leading-snug font-medium sm:text-sm"
-            >
-              <span className="bg-cta/10 text-primary-ink flex size-9 shrink-0 items-center justify-center rounded-full">
-                <Icon className="size-[18px]" strokeWidth={2} />
-              </span>
-              {label}
-            </li>
-          ))}
-        </ul>
+      {/* Services and promises side by side, like Urban Company's top. */}
+      <section
+        className={`${EDGE} grid grid-cols-1 gap-4 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-start lg:gap-14 lg:pb-20`}
+      >
+        <div className="flex flex-col gap-4 rounded-3xl border p-4 sm:p-6">
+          <h2 className="text-base font-semibold sm:text-lg">
+            What are you looking for?
+          </h2>
+          <ul className="grid grid-cols-3 gap-3 sm:gap-5">
+            {SERVICES.map(service => (
+              <li key={service.label}>
+                <Link
+                  href={service.href}
+                  className="group flex flex-col items-center gap-2 text-center"
+                >
+                  <span className="bg-secondary/80 group-hover:bg-secondary flex aspect-square w-full items-center justify-center rounded-2xl transition-colors">
+                    <Image
+                      src={service.icon}
+                      alt=""
+                      width={400}
+                      height={400}
+                      sizes="(min-width: 640px) 120px, 80px"
+                      className="w-[72%] object-contain transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-105"
+                    />
+                  </span>
+                  <span className="text-[13px] leading-tight font-medium sm:text-sm">
+                    {service.label}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="bg-secondary/60 flex flex-col gap-4 rounded-3xl p-5 sm:p-6">
+          <h2 className="flex items-center gap-2.5 text-base font-semibold sm:text-lg">
+            <BadgeCheck className="text-primary-ink size-6" />
+            Our promises
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {PROMISES.map(promise => (
+              <li
+                key={promise}
+                className="flex items-start gap-2.5 text-sm leading-snug"
+              >
+                <Check className="text-primary-ink mt-0.5 size-4 shrink-0" />
+                {promise}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
-      <section className={`${EDGE} flex flex-col gap-7 pb-16 lg:pb-24`}>
-        <Heading>What do you need today?</Heading>
-        <ul className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0">
-          {NEEDS.map(need => (
+      <section className="flex flex-col gap-6 pb-16 lg:pb-24">
+        <div className={EDGE}>
+          <Heading>Made for the hours in between</Heading>
+        </div>
+        <ul
+          className={`${EDGE} flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto pb-1 sm:gap-4 lg:grid lg:grid-cols-4 lg:overflow-visible`}
+        >
+          {SPOTLIGHT.map(card => (
             <li
-              key={need.title}
-              className="w-[78%] shrink-0 snap-start md:w-auto"
+              key={card.title}
+              className="w-[80%] shrink-0 snap-start sm:w-[44%] lg:w-auto"
             >
               <Link
-                href={need.href}
+                href={card.href}
                 className="group relative block overflow-hidden rounded-3xl"
               >
                 <Image
-                  src={need.image}
-                  alt={need.alt}
-                  width={1280}
-                  height={960}
-                  sizes="(min-width: 768px) 33vw, 80vw"
+                  src={card.image}
+                  alt={card.alt}
+                  width={1200}
+                  height={1500}
+                  sizes="(min-width: 1024px) 25vw, 80vw"
                   className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                 />
                 <span
                   aria-hidden
-                  className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/75 to-transparent"
+                  className="absolute inset-0 bg-linear-to-b from-black/60 via-black/10 to-black/40"
                 />
-                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-white">
-                  <span className="flex flex-col gap-1">
-                    <span className={`${DISPLAY} text-xl sm:text-2xl`}>
-                      {need.title}
-                    </span>
-                    <span className="text-sm leading-snug text-white/80">
-                      {need.body}
-                    </span>
+                <span className="absolute inset-x-0 top-0 flex flex-col gap-1.5 p-5 text-white">
+                  <span className="text-xl leading-tight font-bold tracking-tight sm:text-2xl">
+                    {card.title}
                   </span>
-                  <span className="bg-background text-foreground group-hover:bg-cta group-hover:text-cta-foreground flex size-10 shrink-0 items-center justify-center rounded-full transition-colors">
-                    <ArrowUpRight className="size-5" aria-hidden />
+                  <span className="text-sm leading-snug text-white/85">
+                    {card.body}
                   </span>
+                </span>
+                <span className="bg-background text-foreground group-hover:bg-cta group-hover:text-cta-foreground absolute bottom-4 left-5 rounded-full px-4 py-2 text-sm font-semibold transition-colors">
+                  {card.action}
                 </span>
               </Link>
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="dark:bg-secondary/60 bg-[#fff4ee]">
-        <div className={`${EDGE} flex flex-col gap-10 py-16 lg:py-24`}>
-          <div className="flex max-w-2xl flex-col gap-3">
-            <Heading>Made for the hours in between.</Heading>
-            <p className="text-muted-foreground text-base leading-relaxed sm:text-lg">
-              A Pit Stop is a home, shop, café, or hotel nearby for the time you
-              have nowhere to be. Bring friends: each person gets a turn in the
-              washroom.
-            </p>
-          </div>
-          <ul className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {MOMENTS.map(moment => (
-              <li key={moment.title} className="flex flex-col gap-2">
-                <span
-                  className={`${DISPLAY} text-primary-ink text-[1.75rem] leading-none`}
-                >
-                  {moment.time}
-                </span>
-                <span className="text-base font-semibold">{moment.title}</span>
-                <span className="text-muted-foreground text-sm leading-relaxed">
-                  {moment.body}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="rounded-full px-7">
-              <Link href="/find?service=pitstop">Find a Pit Stop</Link>
-            </Button>
-          </div>
-        </div>
       </section>
 
       <section className={`${EDGE} flex flex-col gap-8 py-16 lg:py-24`}>
