@@ -4,8 +4,10 @@ import {
   DEFAULT_PIT_STOP_MINUTES,
   DEFAULT_STAY_MINUTES
 } from '@parkhop/core/constants'
+import { REVIEW_TAG_LABELS } from '@parkhop/core/handover'
 import {
   AMENITY_LABELS,
+  distanceKm,
   evChargerLabel,
   formatMoney,
   fromMinutes,
@@ -32,23 +34,28 @@ import { keepPreviousData } from '@tanstack/react-query'
 import {
   BadgeCheck,
   Check,
+  CircleCheck,
   Clock,
   Map as MapIcon,
   PlugZap,
   Share2,
   ShieldCheck,
+  Star,
   Zap
 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import {
   parseAsBoolean,
+  parseAsFloat,
   parseAsInteger,
   parseAsIsoDateTime,
+  parseAsString,
   parseAsStringLiteral,
   useQueryStates
 } from 'nuqs'
 import { useRef, useState } from 'react'
+import { replyReviewAction } from '~/app/(main)/actions/host'
 import { getSpotAction } from '~/app/(main)/actions/search'
 import { PageHeader, Pill, RoundButton } from '~/components/parking/kit'
 import { Rating } from '~/components/parking/rating'
@@ -57,14 +64,18 @@ import {
   KIND_ICONS,
   SERVICE_ICONS
 } from '~/components/parking/service-icons'
+import { TravelTime } from '~/components/parking/spot-cards'
 import { SpotPhoto } from '~/components/parking/spot-photo'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
 import { useIsMobile } from '~/hooks/use-mobile'
 import { cn } from '~/lib/cn'
-import { useSafeActionQuery } from '~/lib/safe-action-client'
+import {
+  useSafeActionMutation,
+  useSafeActionQuery
+} from '~/lib/safe-action-client'
 import { nextStart, stayFrom } from '~/lib/stay-time'
-import { toastSuccessMessage } from '~/lib/toast-message'
+import { toastActionError, toastSuccessMessage } from '~/lib/toast-message'
 import {
   type StayChoice,
   VEHICLE_ICONS
@@ -96,7 +107,11 @@ export function SpotView({ spotId }: { spotId: string }) {
     bags: parseAsInteger.withDefault(1),
     guests: parseAsInteger.withDefault(1),
     fresh: parseAsBoolean.withDefault(true),
-    when: parseAsStringLiteral(FRESHEN_WHEN).withDefault('arrival')
+    when: parseAsStringLiteral(FRESHEN_WHEN).withDefault('arrival'),
+    // Where the guest searched from, to say how far the place is.
+    flat: parseAsFloat,
+    flng: parseAsFloat,
+    from: parseAsString
   })
   const bags = Math.min(Math.max(query.bags, 0), 10)
   const [now] = useState(nextStart)
@@ -146,6 +161,11 @@ export function SpotView({ spotId }: { spotId: string }) {
       start={start}
       minutes={mins}
       vehicle={query.vehicle}
+      from={
+        query.flat !== null && query.flng !== null
+          ? { lat: query.flat, lng: query.flng, place: query.from }
+          : null
+      }
       onKind={service => void setQuery({ service })}
       onPitStopChange={ask =>
         void setQuery({
@@ -171,6 +191,7 @@ function SpotPage({
   start,
   minutes,
   vehicle,
+  from,
   onKind,
   onPitStopChange,
   onStayChange
@@ -179,6 +200,7 @@ function SpotPage({
   start: Date
   minutes: number
   vehicle: VehicleType | null
+  from: { lat: number; lng: number; place: string | null } | null
   onKind: (kind: BookingKind) => void
   onPitStopChange: (ask: PitStopAsk) => void
   onStayChange: (choice: StayChoice) => void
@@ -293,9 +315,42 @@ function SpotPage({
               {spot.title}
             </h1>
             <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <a
+                href="#reviews"
+                onClick={event => {
+                  const target = document.getElementById('reviews')
+                  if (!target) return
+                  event.preventDefault()
+                  target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+                className="text-foreground flex items-center gap-1 font-semibold underline-offset-4 hover:underline"
+              >
+                <Star className="fill-warning text-warning size-4" />
+                {spot.rating !== null ? (
+                  <>
+                    {spot.rating.toFixed(1)}
+                    <span className="text-muted-foreground font-normal">·</span>
+                    <span className="underline">
+                      {spot.ratingCount}{' '}
+                      {spot.ratingCount === 1 ? 'review' : 'reviews'}
+                    </span>
+                  </>
+                ) : (
+                  'New'
+                )}
+              </a>
               <span>{spot.area}</span>
-              <Rating rating={spot.rating} count={spot.ratingCount} />
             </p>
+            {from ? (
+              <p className="flex items-center gap-1.5 text-sm">
+                <TravelTime
+                  km={distanceKm(from, { lat: spot.lat, lng: spot.lng })}
+                />
+                <span className="text-muted-foreground truncate">
+                  from {from.place ?? 'where you searched'}
+                </span>
+              </p>
+            ) : null}
           </header>
 
           <section className="bg-card grid grid-cols-3 divide-x rounded-[1.75rem] border py-4">
@@ -505,50 +560,151 @@ function SpotPage({
             </p>
           </section>
 
-          <section className="bg-card flex items-center gap-3 rounded-[1.75rem] border p-4">
-            <span className="bg-accent text-accent-foreground flex size-12 items-center justify-center rounded-full text-lg font-semibold">
-              {data.host.firstName[0]}
-            </span>
-            <div className="flex flex-col">
-              <span className="flex items-center gap-1 font-semibold">
-                Hosted by {data.host.firstName}
-                {data.host.verified ? (
-                  <BadgeCheck
-                    className="text-primary-ink size-4"
-                    aria-label="Verified host"
-                  />
-                ) : null}
+          <section className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-4">
+            <div className="flex items-center gap-3">
+              <span className="bg-accent text-accent-foreground flex size-12 items-center justify-center rounded-full text-lg font-semibold">
+                {data.host.firstName[0]}
               </span>
-              <span className="text-muted-foreground text-sm">
-                Hosting since{' '}
-                {new Date(data.host.since).toLocaleDateString('en-GB', {
-                  month: 'long',
-                  year: 'numeric'
-                })}
-              </span>
+              <div className="flex flex-col">
+                <span className="flex items-center gap-1 font-semibold">
+                  Hosted by {data.host.firstName}
+                  {data.host.verified ? (
+                    <BadgeCheck
+                      className="text-primary-ink size-4"
+                      aria-label="Verified host"
+                    />
+                  ) : null}
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  Hosting since{' '}
+                  {new Date(data.host.since).toLocaleDateString('en-GB', {
+                    month: 'long',
+                    year: 'numeric'
+                  })}
+                </span>
+              </div>
             </div>
+            <dl className="grid grid-cols-3 divide-x border-t pt-4 text-center">
+              <div className="flex flex-col gap-0.5">
+                <dt className="sr-only">Host rating</dt>
+                <dd className="flex items-center justify-center gap-1 text-xl font-semibold tabular-nums">
+                  {data.host.rating !== null ? (
+                    <>
+                      {data.host.rating.toFixed(1)}
+                      <Star className="fill-warning text-warning size-4" />
+                    </>
+                  ) : (
+                    'New'
+                  )}
+                </dd>
+                <span className="text-muted-foreground text-xs">
+                  {data.host.reviews
+                    ? `${data.host.reviews} ${data.host.reviews === 1 ? 'review' : 'reviews'}`
+                    : 'no reviews yet'}
+                </span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <dt className="sr-only">Stays</dt>
+                <dd className="text-xl font-semibold tabular-nums">
+                  {data.host.verifiedStays}
+                </dd>
+                <span className="text-muted-foreground text-xs">
+                  verified stays
+                </span>
+              </div>
+              <div className="flex flex-col items-center gap-0.5">
+                <dt className="sr-only">ID</dt>
+                <dd className="flex h-7 items-center">
+                  {data.host.verified ? (
+                    <BadgeCheck className="text-primary-ink size-6" />
+                  ) : (
+                    <Clock className="text-muted-foreground size-6" />
+                  )}
+                </dd>
+                <span className="text-muted-foreground text-xs">
+                  {data.host.verified ? 'ID checked' : 'ID pending'}
+                </span>
+              </div>
+            </dl>
           </section>
 
-          <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">
-              Reviews
-              {spot.ratingCount ? ` (${spot.ratingCount})` : ''}
-            </h2>
+          <section id="reviews" className="flex scroll-mt-24 flex-col gap-4">
+            {spot.rating !== null ? (
+              <div className="flex flex-col gap-3">
+                <h2 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                  <Star className="fill-warning text-warning size-6" />
+                  {spot.rating.toFixed(1)}
+                  <span className="text-muted-foreground text-lg font-normal">
+                    · {spot.ratingCount}{' '}
+                    {spot.ratingCount === 1 ? 'review' : 'reviews'}
+                  </span>
+                </h2>
+                <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+                  <CircleCheck className="text-success size-4" />
+                  Every review is from a guest who really stayed: the host typed
+                  their code.
+                </p>
+                {data.reviewTags.length ? (
+                  <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {data.reviewTags.map(({ tag, count }) => (
+                      <li
+                        key={tag}
+                        className="bg-secondary/60 flex flex-col rounded-2xl px-3.5 py-2.5"
+                      >
+                        <span className="text-sm font-semibold">
+                          {REVIEW_TAG_LABELS[tag]}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {count} {count === 1 ? 'guest' : 'guests'} said so
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : (
+              <h2 className="text-lg font-semibold tracking-tight">Reviews</h2>
+            )}
             {data.reviews.length ? (
               <ul className="flex flex-col gap-3">
                 {data.reviews.map(review => (
                   <li
                     key={review.id}
-                    className="bg-card flex flex-col gap-1 rounded-[1.5rem] border p-4"
+                    className="bg-card flex flex-col gap-2 rounded-[1.5rem] border p-4"
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">{review.name}</span>
+                      <span className="flex flex-col">
+                        <span className="font-semibold">{review.name}</span>
+                        <span className="text-success flex items-center gap-1 text-xs font-medium">
+                          <CircleCheck className="size-3.5" />
+                          Verified stay
+                        </span>
+                      </span>
                       <Rating rating={review.rating} count={1} compact />
                     </span>
+                    {review.tags.length ? (
+                      <span className="flex flex-wrap gap-1.5">
+                        {review.tags.map(tag => (
+                          <Pill key={tag} tone="soft">
+                            {REVIEW_TAG_LABELS[tag]}
+                          </Pill>
+                        ))}
+                      </span>
+                    ) : null}
                     {review.comment ? (
                       <p className="text-muted-foreground text-sm">
                         {review.comment}
                       </p>
+                    ) : null}
+                    {review.hostReply ? (
+                      <p className="bg-secondary/70 rounded-2xl px-3.5 py-2.5 text-sm">
+                        <span className="font-semibold">
+                          {data.host.firstName} replied:{' '}
+                        </span>
+                        {review.hostReply}
+                      </p>
+                    ) : data.isHost ? (
+                      <ReplyForm reviewId={review.id} />
                     ) : null}
                   </li>
                 ))}
@@ -749,17 +905,19 @@ function PitStopSteps({ data }: { data: SpotData }) {
   const locker = spot.type === 'locker'
   const steps = [
     {
-      title: 'Book and pay here',
-      text: `${data.host.verified ? `${data.host.firstName} has passed an ID check. ` : ''}You get the exact address and ${data.host.firstName}’s number as soon as it’s confirmed. Nothing to pay at the door.`
+      title: 'Book here',
+      text: `${data.host.verified ? `${data.host.firstName} has passed an ID check. ` : ''}Pay now, or pay a small fee now and the rest in cash there. You get the exact address and ${data.host.firstName}’s number straight away.`
+    },
+    {
+      title: 'Check the place, then give your code',
+      text: `Happy with it? Tell ${data.host.firstName} your 4-digit code. Not happy? Don’t give it, and get all your money back.`
     },
     bags
       ? {
-          title: locker
-            ? 'Open your locker'
-            : 'Show your pass and hand over your bags',
+          title: locker ? 'Open your locker' : 'Hand over your bags',
           text: locker
             ? 'Follow the access steps on your pass to open your locker. Keep valuables with you.'
-            : `${data.host.firstName} checks your pass and keeps your bags until you're back. Lock them, and keep valuables with you.`
+            : `${data.host.firstName} keeps your bags until you're back. Lock them, and keep valuables with you.`
         }
       : null,
     washroom
@@ -798,5 +956,60 @@ function PitStopSteps({ data }: { data: SpotData }) {
         ))}
       </ol>
     </section>
+  )
+}
+
+/** The host answers a review in public, once. */
+function ReplyForm({ reviewId }: { reviewId: string }) {
+  const [open, setOpen] = useState(false)
+  const [reply, setReply] = useState('')
+  const [sent, setSent] = useState<string | null>(null)
+  const send = useSafeActionMutation(replyReviewAction, {
+    onSuccess: () => {
+      setSent(reply)
+      toastSuccessMessage('Reply posted')
+    },
+    onError: error =>
+      toastActionError(error, 'The reply was not posted. Try again.')
+  })
+  if (sent) {
+    return (
+      <p className="bg-secondary/70 rounded-2xl px-3.5 py-2.5 text-sm">
+        <span className="font-semibold">You replied: </span>
+        {sent}
+      </p>
+    )
+  }
+  if (!open) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="self-start"
+        onClick={() => setOpen(true)}
+      >
+        Reply
+      </Button>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <textarea
+        value={reply}
+        onChange={event => setReply(event.target.value)}
+        rows={2}
+        maxLength={1000}
+        placeholder="Thank the guest, or explain what you fixed"
+        className="bg-secondary/70 focus-visible:ring-primary/25 rounded-2xl px-4 py-3 text-sm outline-none focus-visible:ring-4"
+      />
+      <Button
+        size="sm"
+        className="self-end rounded-full"
+        disabled={!reply.trim() || send.isPending}
+        onClick={() => send.mutate({ reviewId, reply })}
+      >
+        Post Reply
+      </Button>
+    </div>
   )
 }

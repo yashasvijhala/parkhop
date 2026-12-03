@@ -1,6 +1,7 @@
 'use client'
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
+import { canCheckIn } from '@parkhop/core/handover'
 import { formatMoney, momentLabel, stayLabel } from '@parkhop/core/parking'
 import {
   headlinePrice,
@@ -15,8 +16,10 @@ import {
   CalendarDays,
   Check,
   CircleAlert,
+  CircleCheck,
   ExternalLink,
   Eye,
+  KeyRound,
   LoaderCircle,
   Pause,
   Pencil,
@@ -595,7 +598,7 @@ export function HostView({
                 <li key={stay.id}>
                   <Link
                     href={`/bookings/${stay.id}`}
-                    className="hover:bg-secondary/40 flex items-center gap-4 p-4 transition-colors"
+                    className="hover:bg-secondary/40 flex flex-wrap items-center gap-4 p-4 transition-colors sm:flex-nowrap"
                   >
                     <span className="flex w-12 shrink-0 flex-col items-center leading-tight">
                       <span className="text-muted-foreground text-xs font-medium">
@@ -640,8 +643,26 @@ export function HostView({
                         {stay.bay && stay.spaces > 1 ? (
                           <Pill tone="soft">Bay {stay.bay}</Pill>
                         ) : null}
+                        {stay.cashDue ? (
+                          <Pill tone="soft">
+                            <Banknote className="size-3.5" />
+                            {formatMoney(stay.cashDue, stay.currency)} cash
+                          </Pill>
+                        ) : null}
                       </span>
                     </span>
+                    {stay.checkedInAt ? (
+                      <span className="text-success flex shrink-0 items-center gap-1 text-sm font-semibold max-sm:w-full max-sm:justify-center">
+                        <CircleCheck className="size-4" />
+                        Started
+                      </span>
+                    ) : stay.needsCode &&
+                      canCheckIn({ ...stay, createdAt: stay.startAt }) ? (
+                      <span className="bg-cta text-cta-foreground flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold max-sm:w-full sm:h-9">
+                        <KeyRound className="size-4" />
+                        Enter Code
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               ))}

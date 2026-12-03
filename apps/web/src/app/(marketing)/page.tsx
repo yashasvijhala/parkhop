@@ -1,5 +1,5 @@
 import { EV_CONNECTOR_LABELS, EV_CONNECTORS } from '@parkhop/core/parking'
-import { BadgeCheck, Check, ChevronRight, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Check, ChevronRight, X } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -28,7 +28,7 @@ const FAQ = [
   {
     id: 'faq-safe',
     q: 'Is it safe to leave my bags with a host?',
-    a: 'Every Pit Stop host shows ID before listing. The host, whether a family, a shop, a café, or a hotel, checks your pass when you drop off and only hands the bags back to someone with the same pass; a locker opens with the steps on your pass. Lock or zip-tie your bags, and keep cash, jewellery, passports, and medicines with you. If anything goes wrong, write to us and we’ll step in.'
+    a: 'Every Pit Stop host shows ID before listing, and every review comes from a real stay. When you book you get a 4-digit code. Look at the place first, and give the host the code only when you’re happy; the host is paid only for stays that start with your code. Not happy? Don’t give it, tap Don’t Hand Over, and you get all your money back. Lock or zip-tie your bags, and keep cash, jewellery, passports, and medicines with you.'
   },
   {
     id: 'faq-shower',
@@ -38,12 +38,12 @@ const FAQ = [
   {
     id: 'faq-cost',
     q: 'What does it cost?',
-    a: 'Hosts set their own prices: parking by the hour or day, bags per bag for each 24 hours whatever the size, and a freshen-up per visit. You see the full total, service fee included, before you pay.'
+    a: 'Hosts set their own prices: parking by the hour or day, bags per bag for each 24 hours whatever the size, and a freshen-up per visit. You see the full total before you book. Pay it all online, or pay a small booking fee online and the rest in cash to the host when you arrive.'
   },
   {
     id: 'faq-cancel',
     q: 'Can I cancel?',
-    a: 'Yes. Cancel before the free cancellation window closes for a full refund. If the host cancels, you get all of it back. A request the host has not accepted costs nothing to cancel.'
+    a: 'Yes. Cancel any time before your booking starts for a full refund, and within 15 minutes of booking even if it starts sooner. If the host cancels, or the place isn’t right when you arrive, you get all of it back. If you don’t come and don’t cancel, there’s no refund, because the host kept the space for you.'
   },
   {
     id: 'faq-list',
@@ -53,7 +53,7 @@ const FAQ = [
   {
     id: 'faq-payouts',
     q: 'How do hosts get paid?',
-    a: `${siteConfig.name} keeps a small commission on each booking and pays the rest to your UPI ID or bank account after the booking ends.`
+    a: `Ask each guest for their 4-digit code when they arrive and type it in. ${siteConfig.name} keeps a small commission and pays the rest to your UPI ID or bank account after the stay ends. Guests paying cash hand you your share at the door. If a guest books and never comes, you’re still paid.`
   },
   {
     id: 'faq-ev',
@@ -70,14 +70,14 @@ const FAQ = [
 /** True promises, in a checklist card beside the services, as Urban Company does. */
 const PROMISES = [
   { text: 'Every Pit Stop host shows ID before listing', href: '#faq-safe' },
-  { text: 'Pay in the app, nothing at the door', href: '#faq-cost' },
   {
-    text: 'Free cancellation before your booking starts',
-    href: '#faq-cancel'
+    text: 'Not happy at the door? All your money back',
+    href: '#faq-safe'
   },
+  { text: 'Pay online, or pay cash when you get there', href: '#faq-cost' },
   {
-    text: 'Exact address and host’s number after you book',
-    href: '#how-it-works'
+    text: 'Free cancellation until your booking starts',
+    href: '#faq-cancel'
   }
 ]
 
@@ -182,12 +182,12 @@ const STEPS = [
   {
     image: '/images/app-spot-v2.webp',
     title: 'Book in a few taps',
-    body: 'Pick your times, your bags or your vehicle, and pay in the app.'
+    body: 'Pick your times, your bags or your vehicle. Pay now, or pay cash there.'
   },
   {
     image: '/images/app-pass-v2.webp',
-    title: 'Show your pass',
-    body: 'The address, the host’s number, and your plan for the day, all on one pass.'
+    title: 'Give your code when you’re happy',
+    body: 'Your pass has the address, the host’s number, and a 4-digit code. Not happy? Keep the code and get your money back.'
   }
 ]
 
@@ -201,8 +201,8 @@ const HOST_POINTS = [
     body: 'Open early for morning trains, overnight, or around the clock. Set your prices and block dates you need.'
   },
   {
-    title: 'Paid after every booking',
-    body: 'Earnings go to your UPI ID or bank account after each booking ends.'
+    title: 'Paid for every stay',
+    body: 'Type the guest’s code when they arrive. Earnings go to your UPI ID or bank after the stay, or take cash at the door. No-shows still pay.'
   }
 ]
 
@@ -420,7 +420,7 @@ export default function HomePage() {
             >
               <Link
                 href={card.href}
-                className="group relative block overflow-hidden rounded-3xl"
+                className="group ticket relative block overflow-hidden rounded-[1.75rem]"
               >
                 <LazyVideo
                   src={`/videos/${card.video}.mp4`}
@@ -429,7 +429,12 @@ export default function HomePage() {
                 />
                 <span
                   aria-hidden
-                  className="absolute inset-0 bg-linear-to-b from-black/60 via-black/10 to-black/40"
+                  className="absolute inset-0 bg-linear-to-b from-black/60 via-black/10 to-black/55"
+                />
+                {/* The tear line between the story and the stub. */}
+                <span
+                  aria-hidden
+                  className="absolute inset-x-5 bottom-[76px] border-t-2 border-dashed border-white/45"
                 />
                 <span className="absolute inset-x-0 top-0 flex flex-col gap-1.5 p-5 text-white">
                   <span className="text-xl leading-tight font-bold tracking-tight sm:text-2xl">
@@ -439,8 +444,13 @@ export default function HomePage() {
                     {card.body}
                   </span>
                 </span>
-                <span className="bg-background text-foreground group-hover:bg-cta group-hover:text-cta-foreground absolute bottom-4 left-5 rounded-full px-4 py-2 text-sm font-semibold transition-colors">
-                  {card.action}
+                <span className="absolute inset-x-5 bottom-0 flex h-[76px] items-center justify-between gap-3">
+                  <span className="bg-background text-foreground group-hover:bg-cta group-hover:text-cta-foreground rounded-full px-4 py-2 text-sm font-semibold transition-colors">
+                    {card.action}
+                  </span>
+                  <span className="bg-background/15 flex size-10 items-center justify-center rounded-full text-white backdrop-blur transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight className="size-5" />
+                  </span>
                 </span>
               </Link>
             </li>
@@ -455,7 +465,7 @@ export default function HomePage() {
         <div className="flex flex-col gap-3">
           <Heading>Booked in a minute, on your phone.</Heading>
           <p className="text-muted-foreground max-w-lg text-base leading-relaxed sm:text-lg">
-            No forms and no printing. Show your pass at the door.
+            No forms and no printing. Just a 4-digit code at the door.
           </p>
         </div>
         <ol className="-mx-4 flex snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">

@@ -51,6 +51,19 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   const data = (await response.json().catch(() => ({}))) as {
     error?: { description?: string; code?: string }
   }
+  if (response.status === 401) {
+    // Razorpay turned down our keys: nothing the guest can fix, so say so
+    // plainly and leave the details for the logs.
+    throw new AppError(
+      AppErrorCode.SERVICE_UNAVAILABLE,
+      "Payments aren't working right now, so nothing was charged. Try again in a little while.",
+      {
+        razorpayCode: data.error?.code,
+        status: response.status,
+        hint: 'Razorpay rejected RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Check both come from the same key pair and mode (test or live), then redeploy.'
+      }
+    )
+  }
   if (!response.ok) {
     throw new AppError(
       AppErrorCode.INTERNAL,

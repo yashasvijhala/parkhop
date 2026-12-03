@@ -327,3 +327,25 @@
     display: none !important;
   }
 }
+
+/*
+ * A ticket: round notches cut into both sides above a tear-off stub, like a
+ * boarding pass, to match the Pit Stop pass. Set --stub to the stub's height.
+ */
+@utility ticket {
+  --notch: 13px;
+  --stub: 76px;
+  mask:
+    radial-gradient(
+        circle var(--notch) at 0 calc(100% - var(--stub)),
+        #0000 98%,
+        #000
+      )
+      left / 51% 100% no-repeat,
+    radial-gradient(
+        circle var(--notch) at 100% calc(100% - var(--stub)),
+        #0000 98%,
+        #000
+      )
+      right / 51% 100% no-repeat;
+}

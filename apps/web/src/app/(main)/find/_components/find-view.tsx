@@ -95,13 +95,18 @@ export function spotHref(
   start: Date,
   minutes: number,
   kind: BookingKind = 'parking',
-  ask?: PitStopAsk
+  ask?: PitStopAsk,
+  /** Where the guest searched, so the place can say how far it is. */
+  from?: { lat: number; lng: number; place: string | null } | null
 ) {
   const extra =
     kind === 'pitstop' && ask
       ? `&service=pitstop&bags=${ask.bags}&fresh=${ask.freshen}&when=${ask.when}&guests=${ask.guests ?? 1}`
       : ''
-  return `/spots/${id}?at=${encodeURIComponent(start.toISOString())}&mins=${minutes}${extra}`
+  const near = from
+    ? `&flat=${from.lat.toFixed(5)}&flng=${from.lng.toFixed(5)}${from.place ? `&from=${encodeURIComponent(from.place)}` : ''}`
+    : ''
+  return `/spots/${id}?at=${encodeURIComponent(start.toISOString())}&mins=${minutes}${extra}${near}`
 }
 
 /** Per kind: what the screen calls a result, its headline, and the host pitch. */
@@ -302,7 +307,17 @@ export function FindView({
         : home))
   const mapOpen = isMobile && query.map
   const mapSpots = hasPlace ? spots : featuredSpots
-  const href = (id: string) => spotHref(id, start, mins, service, ask)
+  const href = (id: string) =>
+    spotHref(
+      id,
+      start,
+      mins,
+      service,
+      ask,
+      hasPlace
+        ? { lat: query.lat!, lng: query.lng!, place: query.place }
+        : (me ?? null) && { ...me!, place: 'you' }
+    )
 
   const searchBox = (
     <PlaceSearch

@@ -366,11 +366,21 @@ describe('cancelling', () => {
     })
   })
 
-  test('cancels without a refund inside the window', async () => {
+  test('cancels without a refund once the booking has started', async () => {
     const { spot } = await fx.host()
     const driver = await fx.user()
     const { bookingId } = await book(driver, spot.id, stay(1))
     await pay(driver, bookingId)
+    // Booked yesterday, started ten minutes ago: past the start, and past
+    // the grace minutes after booking.
+    await db
+      .update(bookingsTable)
+      .set({
+        createdAt: new Date(Date.now() - 24 * 3_600_000),
+        startAt: new Date(Date.now() - 10 * 60_000),
+        endAt: new Date(Date.now() + 2 * 3_600_000)
+      })
+      .where(eq(bookingsTable.id, bookingId))
     const result = await asUser(driver, () =>
       cancelMyBookingAction({ bookingId, reason: '' })
     )
@@ -477,7 +487,9 @@ describe('reviews', () => {
       .update(bookingsTable)
       .set({
         startAt: new Date(Date.now() - 3 * 3_600_000),
-        endAt: new Date(Date.now() - 3_600_000)
+        endAt: new Date(Date.now() - 3_600_000),
+        // The host typed the guest's code, so the stay really happened.
+        checkedInAt: new Date(Date.now() - 3 * 3_600_000)
       })
       .where(eq(bookingsTable.id, bookingId))
     expectData(

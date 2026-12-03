@@ -2,6 +2,13 @@
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
 import {
+  freeCancelUntil,
+  RATING_WORDS,
+  REVIEW_TAG_LABELS,
+  REVIEW_TAGS,
+  type ReviewTag
+} from '@parkhop/core/handover'
+import {
   dayLabel,
   durationLabel,
   formatMoney,
@@ -29,6 +36,11 @@ import {
   reviewBookingAction
 } from '~/app/(main)/actions/bookings'
 import { ConfirmDialog } from '~/components/confirm-dialog'
+import {
+  CheckInForm,
+  HandoverCode,
+  RefuseHandover
+} from '~/components/parking/handover'
 import { PageHeader } from '~/components/parking/kit'
 import { PassTicket } from '~/components/parking/pass-ticket'
 import { BookingStatusBadge } from '~/components/parking/status-badge'
@@ -120,10 +132,10 @@ export function PassView({ bookingId }: { bookingId: string }) {
     booking.status
   )
   const money = (amount: number) => formatMoney(amount, booking.currency)
-  const freeUntil = new Date(
-    booking.startAt.getTime() - booking.freeCancellationHours * 3_600_000
-  )
-  const refundable = booking.status !== 'confirmed' || freeUntil.getTime() > now
+  const freeUntil = freeCancelUntil(booking)
+  const refundable = data.cancelIsFree
+  const handedOver = Boolean(booking.checkedInAt)
+  const paidNow = booking.total - booking.cashDue
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-10 md:pt-6">
@@ -137,6 +149,43 @@ export function PassView({ bookingId }: { bookingId: string }) {
               : 'Parking Pass'
         }
       />
+
+      {/* At the door, the code comes first. */}
+      {data.role === 'driver' && confirmed && handedOver ? (
+        <Notice icon={CircleCheck}>
+          Handed over at {momentLabel(booking.checkedInAt!)}.
+          {ended ? '' : ' Enjoy your day.'}
+        </Notice>
+      ) : null}
+      {data.role === 'driver' &&
+      confirmed &&
+      !handedOver &&
+      !ended &&
+      booking.handoverCode ? (
+        <HandoverCode
+          code={booking.handoverCode}
+          cashDue={booking.cashDue}
+          currency={booking.currency}
+          hostName={data.hostFirstName}
+        />
+      ) : null}
+      {data.canRefuse ? (
+        <RefuseHandover
+          bookingId={booking.id}
+          refund={money(paidNow)}
+          ended={ended}
+          onDone={() => void refetch()}
+        />
+      ) : null}
+      {data.role === 'host' && confirmed && !handedOver && !ended ? (
+        <CheckInForm
+          bookingId={booking.id}
+          cashDue={booking.cashDue}
+          currency={booking.currency}
+          guestName="the guest"
+          onDone={() => void refetch()}
+        />
+      ) : null}
 
       {/* The pass: a ticket with the spot's sign on top. */}
       <PassTicket
@@ -235,6 +284,15 @@ export function PassView({ bookingId }: { bookingId: string }) {
                 <Row label="Service fee" value={money(booking.driverFee)} />
               ) : null}
               <Row label="Total" value={money(booking.total)} strong />
+              {booking.cashDue ? (
+                <>
+                  <Row label="Paid online" value={money(paidNow)} />
+                  <Row
+                    label="Cash to the host"
+                    value={money(booking.cashDue)}
+                  />
+                </>
+              ) : null}
               {booking.refundedAmount ? (
                 <Row label="Refunded" value={money(booking.refundedAmount)} />
               ) : null}
@@ -251,7 +309,10 @@ export function PassView({ bookingId }: { bookingId: string }) {
                   }
                 />
               ) : null}
-              <Row label="Guest paid" value={money(booking.total)} />
+              <Row label="Guest pays" value={money(booking.total)} />
+              {booking.cashDue ? (
+                <Row label="Cash from guest" value={money(booking.cashDue)} />
+              ) : null}
               <Row
                 label="Your earnings"
                 value={money(booking.hostPayout)}
@@ -287,7 +348,11 @@ export function PassView({ bookingId }: { bookingId: string }) {
       ) : null}
 
       {data.reviewable ? (
-        <ReviewForm bookingId={booking.id} onDone={() => void refetch()} />
+        <ReviewForm
+          bookingId={booking.id}
+          hostName={data.hostFirstName}
+          onDone={() => void refetch()}
+        />
       ) : null}
       {data.review ? (
         <p className="text-muted-foreground flex items-center justify-center gap-1 text-sm">
@@ -297,7 +362,7 @@ export function PassView({ bookingId }: { bookingId: string }) {
         </p>
       ) : null}
 
-      {data.role === 'driver' && live && !ended ? (
+      {data.role === 'driver' && live && !ended && !handedOver ? (
         <div className="flex flex-col items-center gap-2">
           <Button
             variant="ghost"
@@ -309,8 +374,8 @@ export function PassView({ bookingId }: { bookingId: string }) {
           <p className="text-muted-foreground text-center text-xs">
             {booking.status === 'confirmed'
               ? refundable
-                ? `Full refund if you cancel before ${momentLabel(freeUntil)}.`
-                : 'The free cancellation window has closed, so cancelling now gives no refund.'
+                ? `Full refund if you cancel before ${momentLabel(freeUntil > booking.startAt ? freeUntil : booking.startAt)}.`
+                : 'Your booking has started, so cancelling gives no refund. At the place and not happy? Use the button above.'
               : 'Cancelling now costs nothing.'}
           </p>
         </div>
@@ -324,8 +389,8 @@ export function PassView({ bookingId }: { bookingId: string }) {
           booking.status !== 'confirmed'
             ? 'Your card hold is released and the spot is freed for others.'
             : refundable
-              ? `You get ${money(booking.total)} back on the card you paid with.`
-              : 'The free cancellation window has closed, so no refund is due.'
+              ? `You get ${money(paidNow)} back the way you paid.`
+              : 'Your booking has started, so no refund is due.'
         }
         confirmLabel="Cancel Booking"
         pending={cancel.isPending}
@@ -372,63 +437,110 @@ function Row({
   )
 }
 
-/** Five tappable stars and an optional comment. */
+/**
+ * Big stars with a word under each, tags to tap instead of typing, and an
+ * optional comment: a review anyone can leave in a few seconds.
+ */
 function ReviewForm({
   bookingId,
+  hostName,
   onDone
 }: {
   bookingId: string
+  hostName: string
   onDone: () => void
 }) {
   const [rating, setRating] = useState(0)
+  const [tags, setTags] = useState<ReviewTag[]>([])
   const [comment, setComment] = useState('')
   const review = useSafeActionMutation(reviewBookingAction, {
     onSuccess: () => {
-      toastSuccessMessage('Thanks for the review')
+      toastSuccessMessage('Thanks. Your review helps other travellers.')
       onDone()
     },
     onError: error =>
       toastActionError(error, 'The review was not saved. Try again.')
   })
+  const toggle = (tag: ReviewTag) =>
+    setTags(current =>
+      current.includes(tag)
+        ? current.filter(other => other !== tag)
+        : [...current, tag]
+    )
   return (
-    <section className="bg-card flex flex-col gap-3 rounded-[1.75rem] border p-5">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <CircleCheck className="text-success size-5" />
-        How was the spot?
-      </h2>
-      <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+    <section className="bg-card flex flex-col gap-4 rounded-[1.75rem] border p-5">
+      <h2 className="text-lg font-semibold">How was {hostName}?</h2>
+      <div
+        className="grid grid-cols-5 gap-1"
+        role="radiogroup"
+        aria-label="Rating"
+      >
         {[1, 2, 3, 4, 5].map(value => (
           <button
             key={value}
             type="button"
             role="radio"
             aria-checked={rating === value}
-            aria-label={`${value} out of 5`}
+            aria-label={`${value} out of 5, ${RATING_WORDS[value - 1]}`}
             onClick={() => setRating(value)}
-            className="p-1"
+            className="flex flex-col items-center gap-1 rounded-2xl py-1"
           >
             <Star
               className={cn(
-                'size-8 transition-colors',
+                'size-10 transition-colors',
                 value <= rating
                   ? 'fill-warning text-warning'
-                  : 'text-muted-foreground/40'
+                  : 'text-muted-foreground/35'
               )}
             />
+            <span
+              className={cn(
+                'text-[11px] leading-tight',
+                value === rating
+                  ? 'text-foreground font-semibold'
+                  : 'text-muted-foreground'
+              )}
+            >
+              {RATING_WORDS[value - 1]}
+            </span>
           </button>
         ))}
       </div>
-      <textarea
-        value={comment}
-        onChange={event => setComment(event.target.value)}
-        rows={2}
-        placeholder="Easy to find? Safe? Tell other drivers."
-        className="bg-secondary/70 focus-visible:ring-primary/25 rounded-2xl px-4 py-3 text-sm outline-none focus-visible:ring-4"
-      />
+      {rating ? (
+        <>
+          <div className="flex flex-wrap gap-2" aria-label="What was good">
+            {REVIEW_TAGS.map(tag => (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={tags.includes(tag)}
+                onClick={() => toggle(tag)}
+                className={cn(
+                  'flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors',
+                  tags.includes(tag)
+                    ? 'border-cta bg-cta/10 text-primary-ink'
+                    : 'hover:border-foreground/30'
+                )}
+              >
+                {tags.includes(tag) ? <CircleCheck className="size-4" /> : null}
+                {REVIEW_TAG_LABELS[tag]}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={comment}
+            onChange={event => setComment(event.target.value)}
+            rows={2}
+            placeholder="Anything else? (you can skip this)"
+            className="bg-secondary/70 focus-visible:ring-primary/25 rounded-2xl px-4 py-3 text-sm outline-none focus-visible:ring-4"
+          />
+        </>
+      ) : null}
       <Button
-        size="lg"
+        size="xl"
+        className="rounded-full"
         disabled={!rating || review.isPending}
-        onClick={() => review.mutate({ bookingId, rating, comment })}
+        onClick={() => review.mutate({ bookingId, rating, tags, comment })}
       >
         Send Review
       </Button>
@@ -463,8 +575,8 @@ function PitStopPlan({
           time: at(start),
           title: host ? `Take in ${bagWord}` : `Drop off ${bagWord}`,
           text: host
-            ? 'Check the pass and count the bags, then keep them in your locked room.'
-            : 'Show this pass at the door. Lock your bags and keep valuables with you.'
+            ? 'Type the guest’s code first, then count the bags and keep them in your locked room.'
+            : 'Look at the place, then tell the host your code. Lock your bags and keep valuables with you.'
         }
       : null,
     visit
@@ -473,7 +585,7 @@ function PitStopPlan({
           title: host ? 'Washroom ready for the guest' : 'Freshen up',
           text: host
             ? 'Clean it before they arrive, with a fresh towel out, and give them the room to themselves.'
-            : `The washroom is yours.${bags ? '' : ' Show this pass at the door.'} Leave it as you found it.`
+            : `The washroom is yours.${bags ? '' : ' Tell the host your code at the door.'} Leave it as you found it.`
         }
       : null,
     bags

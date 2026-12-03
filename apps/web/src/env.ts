@@ -37,10 +37,12 @@ export const env = createEnv({
      * Razorpay, for bookings in rupees: drivers pay by UPI, card, or
      * netbanking, and hosts are paid out from the platform's settlements.
      */
-    RAZORPAY_KEY_ID: z.string().optional(),
-    RAZORPAY_KEY_SECRET: z.string().optional(),
+    // Trimmed: a key pasted with a stray space or newline makes Razorpay
+    // answer "Authentication failed" on every payment.
+    RAZORPAY_KEY_ID: z.string().trim().optional(),
+    RAZORPAY_KEY_SECRET: z.string().trim().optional(),
     /** Signs Razorpay's webhook; bookings still confirm when the driver pays without it. */
-    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+    RAZORPAY_WEBHOOK_SECRET: z.string().trim().optional(),
     /** Vercel sends it to scheduled jobs; set it so no one else can run them. */
     CRON_SECRET: z.string().optional(),
     R2_ACCOUNT_ID: z.string().optional(),

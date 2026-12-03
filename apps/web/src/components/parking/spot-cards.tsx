@@ -1,7 +1,7 @@
 import type { Currency } from '@parkhop/core/constants'
+import { travelTime } from '@parkhop/core/handover'
 import {
   type BookingMode,
-  distanceLabel,
   durationLabel,
   formatMoney,
   type SpotType
@@ -12,9 +12,10 @@ import type {
   Service
 } from '@parkhop/core/services'
 import {
+  Car,
   Flame,
+  Footprints,
   Luggage,
-  Navigation,
   PlugZap,
   ShowerHead,
   Sunrise,
@@ -39,6 +40,10 @@ export type SpotSummary = {
   km: number
   rating: number | null
   ratingCount: number
+  /** The host's rating across all their places, and their stays with a code. */
+  hostRating?: number | null
+  hostReviews?: number
+  hostStays?: number
   freeSpaces: number
   bookingMode: BookingMode
   /** Set when the host offers EV charging. */
@@ -114,6 +119,37 @@ export function PitStopFeatures({
   )
 }
 
+/** "6 min walk" with a walking figure, or the drive when it's far. */
+export function TravelTime({
+  km,
+  className
+}: {
+  km: number
+  className?: string
+}) {
+  if (km < 0) return null
+  const trip = travelTime(km)
+  const Icon = trip.mode === 'walk' ? Footprints : Car
+  return (
+    <span
+      className={cn(
+        'text-foreground flex shrink-0 items-center gap-1 font-medium',
+        className
+      )}
+    >
+      <Icon className="text-primary-ink size-3.5" aria-hidden />
+      {trip.label}
+    </span>
+  )
+}
+
+/** The host's stars, or the place's when there's nothing wider to show. */
+function hostRating(spot: SpotSummary) {
+  return spot.hostReviews
+    ? { rating: spot.hostRating ?? null, count: spot.hostReviews }
+    : { rating: spot.rating, count: spot.ratingCount }
+}
+
 /** A large card for the "Nearby" carousel: photo first, then the essentials. */
 export function SpotCard({
   spot,
@@ -167,11 +203,11 @@ export function SpotCard({
             />
           ) : null}
         </h3>
-        <p className="text-muted-foreground line-clamp-1 text-sm">
-          {spot.km >= 0
-            ? `${spot.area}, ${distanceLabel(spot.km)} away`
-            : spot.area}
+        <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
+          <TravelTime km={spot.km} />
+          <span className="truncate">{spot.area}</span>
         </p>
+        <Rating {...hostRating(spot)} className="text-xs" />
         {spot.service === 'pitstop' ? (
           <PitStopFeatures spot={spot} className="mt-0.5" />
         ) : null}
@@ -236,12 +272,7 @@ export function SpotRow({
               <PitStopFeatures spot={spot} className="mt-1" />
             ) : null}
           </div>
-          <Rating
-            rating={spot.rating}
-            count={spot.ratingCount}
-            compact
-            className="shrink-0 text-xs"
-          />
+          <Rating {...hostRating(spot)} compact className="shrink-0 text-xs" />
         </div>
         <div className="flex items-center justify-between gap-2">
           <Pill>
@@ -253,12 +284,7 @@ export function SpotRow({
               EV
             </span>
           ) : null}
-          {spot.km >= 0 ? (
-            <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
-              <Navigation className="size-3.5" />
-              {distanceLabel(spot.km)}
-            </span>
-          ) : null}
+          <TravelTime km={spot.km} className="text-xs" />
         </div>
       </div>
     </Link>

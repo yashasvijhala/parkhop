@@ -1,6 +1,7 @@
 'use server'
 
 import { MAX_SEARCH_RESULTS } from '@parkhop/core/constants'
+import type { ReviewTag } from '@parkhop/core/handover'
 import {
   billedMinutes,
   distanceKm,
@@ -152,6 +153,15 @@ async function matches(spots: Spot[], ask: Ask): Promise<Match[]> {
       }
     ]
   })
+}
+
+/** How many reviews tapped each tag, most first. */
+function countTags(tags: ReviewTag[]) {
+  const counts = new Map<ReviewTag, number>()
+  for (const tag of tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+  return [...counts]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count)
 }
 
 /** One place as a search result: where, what it costs for the ask, how much is free. */
@@ -398,7 +408,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         )
       }
       const { spot } = row
-      const [photos, reviews, settings, stats] = await Promise.all([
+      const [photos, reviews, settings, stats, tagCounts] = await Promise.all([
         db
           .select(photoColumns)
           .from(spotPhotosTable)
@@ -428,7 +438,14 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           .orderBy(desc(reviewsTable.createdAt))
           .limit(10),
         getPlatformSettings(),
-        statsForHost(row.spot.hostId)
+        statsForHost(row.spot.hostId),
+        // What guests tapped, across this place's recent reviews.
+        db
+          .select({ tags: reviewsTable.tags })
+          .from(reviewsTable)
+          .where(eq(reviewsTable.spotId, spot.id))
+          .orderBy(desc(reviewsTable.createdAt))
+          .limit(500)
       ])
 
       // Without a kind in the link, show what the place offers first.
@@ -545,6 +562,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         },
         isHost: Boolean(isHost),
         photos: photos.map(photo => ({ id: photo.id, url: photoUrl(photo) })),
+        reviewTags: countTags(tagCounts.flatMap(row => row.tags)),
         reviews: reviews.map(review => ({
           ...review,
           name: review.name?.split(' ')[0] ?? 'A driver'

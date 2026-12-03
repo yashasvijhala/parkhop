@@ -1,11 +1,13 @@
 'use client'
 
 import type { Currency } from '@parkhop/core/constants'
-import { formatMoney } from '@parkhop/core/parking'
+import { HANDOVER_ISSUE_LABELS } from '@parkhop/core/handover'
+import { formatMoney, momentLabel } from '@parkhop/core/parking'
 import { useQueryClient } from '@tanstack/react-query'
 import { Banknote, Copy } from 'lucide-react'
 import { useState } from 'react'
 import {
+  getHandoverReportsAction,
   getPayoutsOwedAction,
   markPayoutPaidAction
 } from '~/app/(admin)/actions/platform'
@@ -49,11 +51,71 @@ export default function PayoutsPage() {
           <Banknote className="size-8" />
           <p className="font-medium">Nothing owed right now</p>
           <p className="text-sm">
-            Hosts show up here once a paid stay has ended.
+            Hosts show up here once a stay that started with the guest&apos;s
+            code has ended, or a day after a no-show.
           </p>
         </div>
       )}
+      <HandoverReports />
     </div>
+  )
+}
+
+/**
+ * Guests who wouldn't hand over at the door, newest first. A host with
+ * several reports is worth a call before they get more bookings.
+ */
+function HandoverReports() {
+  const { data } = useSafeActionQuery(
+    'handover-reports',
+    getHandoverReportsAction
+  )
+  const reports = data ?? []
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-lg font-semibold">Didn&apos;t Hand Over</h2>
+        <p className="text-muted-foreground text-sm">
+          Guests refused at the door in the last 90 days and were refunded.
+          These stays are never paid out.
+        </p>
+      </div>
+      {reports.length ? (
+        <ul className="bg-card divide-y rounded-2xl border">
+          {reports.map(report => (
+            <li key={report.id} className="flex flex-col gap-1 p-4 text-sm">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">
+                  {report.hostName ?? 'Deleted host'}
+                  <span className="text-muted-foreground font-normal">
+                    {' '}
+                    at {report.spotTitle}
+                  </span>
+                </span>
+                {report.hostReports > 1 ? (
+                  <span className="bg-destructive/10 text-destructive rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                    {report.hostReports} reports
+                  </span>
+                ) : null}
+              </span>
+              <span>
+                {report.issue ? HANDOVER_ISSUE_LABELS[report.issue] : ''}
+                {report.note ? `: ${report.note}` : ''}
+              </span>
+              {report.at ? (
+                <span className="text-muted-foreground text-xs">
+                  {momentLabel(report.at)}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground rounded-2xl border border-dashed p-6 text-center text-sm">
+          No reports. Every guest handed over.
+        </p>
+      )}
+    </section>
   )
 }
 
