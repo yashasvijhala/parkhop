@@ -112,8 +112,12 @@ export const DEFAULT_PLATFORM_SETTINGS = {
   hostCommissionPercent: 10,
   /** Added to the driver's total on every booking. */
   driverFeePercent: 5,
-  /** A driver who cancels at least this long before the start gets a full refund. */
-  freeCancellationHours: 2,
+  /**
+   * Extra notice before the start for a full refund. 0 means free until the
+   * start, as Bounce and Stasher do; a booking can always be cancelled free
+   * within a few minutes of making it.
+   */
+  freeCancellationHours: 0,
   /** New spots wait for an admin to approve them before drivers see them. */
   reviewNewSpots: true,
   /** Longest single booking, in days. */

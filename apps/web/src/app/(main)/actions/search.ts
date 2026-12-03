@@ -31,6 +31,7 @@ import {
 } from '~/db/schema'
 import { fitPitStop, takenSpacesBySpot } from '~/lib/bookings'
 import { AppError, AppErrorCode } from '~/lib/errors'
+import { type HostStats, hostStats, statsForHost } from '~/lib/host-stats'
 import { approvedHosts } from '~/lib/host-verification'
 import { photoColumns, photoUrl } from '~/lib/photos'
 import { getPlatformSettings } from '~/lib/platform-settings'
@@ -158,7 +159,8 @@ function resultFor(
   { spot, free, price }: Match,
   km: number,
   ask: Ask,
-  photo: string | null
+  photo: string | null,
+  host: HostStats | undefined
 ) {
   return {
     id: spot.id,
@@ -185,6 +187,10 @@ function resultFor(
     km,
     rating: spot.ratingCount ? spot.ratingSum / spot.ratingCount : null,
     ratingCount: spot.ratingCount,
+    /** The host's rating across all their places, and their real stays. */
+    hostRating: host?.rating ?? null,
+    hostReviews: host?.reviews ?? 0,
+    hostStays: host?.verifiedStays ?? 0,
     photo
   }
 }
@@ -255,7 +261,10 @@ export const searchSpotsAction = actionClient
         )
           .sort((a, b) => km.get(a.spot.id)! - km.get(b.spot.id)!)
           .slice(0, MAX_SEARCH_RESULTS)
-        const covers = await coverPhotos(room.map(({ spot }) => spot.id))
+        const [covers, hosts] = await Promise.all([
+          coverPhotos(room.map(({ spot }) => spot.id)),
+          hostStats(room.map(({ spot }) => spot.hostId))
+        ])
         return {
           minutes: billedMinutes(start, end),
           spots: room.map(match =>
@@ -263,7 +272,8 @@ export const searchSpotsAction = actionClient
               match,
               km.get(match.spot.id)!,
               ask,
-              covers.get(match.spot.id) ?? null
+              covers.get(match.spot.id) ?? null,
+              hosts.get(match.spot.hostId)
             )
           )
         }
@@ -328,7 +338,10 @@ export const featuredSpotsAction = actionClient
         )
           .sort((a, b) => (near ? km.get(a.spot.id)! - km.get(b.spot.id)! : 0))
           .slice(0, MAX_SEARCH_RESULTS)
-        const covers = await coverPhotos(room.map(({ spot }) => spot.id))
+        const [covers, hosts] = await Promise.all([
+          coverPhotos(room.map(({ spot }) => spot.id)),
+          hostStats(room.map(({ spot }) => spot.hostId))
+        ])
         return {
           minutes: billedMinutes(start, end),
           spots: room.map(match =>
@@ -336,7 +349,8 @@ export const featuredSpotsAction = actionClient
               match,
               km.get(match.spot.id)!,
               ask,
-              covers.get(match.spot.id) ?? null
+              covers.get(match.spot.id) ?? null,
+              hosts.get(match.spot.hostId)
             )
           )
         }
@@ -384,7 +398,7 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         )
       }
       const { spot } = row
-      const [photos, reviews, settings] = await Promise.all([
+      const [photos, reviews, settings, stats] = await Promise.all([
         db
           .select(photoColumns)
           .from(spotPhotosTable)
@@ -402,7 +416,9 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           .select({
             id: reviewsTable.id,
             rating: reviewsTable.rating,
+            tags: reviewsTable.tags,
             comment: reviewsTable.comment,
+            hostReply: reviewsTable.hostReply,
             createdAt: reviewsTable.createdAt,
             name: usersTable.name
           })
@@ -411,7 +427,8 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           .where(eq(reviewsTable.spotId, spot.id))
           .orderBy(desc(reviewsTable.createdAt))
           .limit(10),
-        getPlatformSettings()
+        getPlatformSettings(),
+        statsForHost(row.spot.hostId)
       ])
 
       // Without a kind in the link, show what the place offers first.
@@ -522,7 +539,9 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
           firstName: row.hostName.split(' ')[0]!,
           since: row.hostSince,
           verified:
-            row.verificationStatus === 'approved' || Boolean(row.chargesEnabled)
+            row.verificationStatus === 'approved' ||
+            Boolean(row.chargesEnabled),
+          ...stats
         },
         isHost: Boolean(isHost),
         photos: photos.map(photo => ({ id: photo.id, url: photoUrl(photo) })),
@@ -538,6 +557,8 @@ export const getSpotAction = actionClient.inputSchema(getSpotSchema).action(
         service: chosen,
         pitStop: ask,
         paymentsReady: Boolean(providerFor(spot.currency)),
+        /** Paying cash there needs Parkardo to hold the fee, as Razorpay bookings do. */
+        cashAllowed: providerFor(spot.currency) === 'razorpay',
         paymentProvider: providerFor(spot.currency),
         stay
       }

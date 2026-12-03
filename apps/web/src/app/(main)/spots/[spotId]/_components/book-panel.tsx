@@ -1,6 +1,7 @@
 'use client'
 
 import { MAX_PLATE_LENGTH, REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
+import { type PaymentMethod, paymentSplit } from '@parkhop/core/handover'
 import {
   durationLabel,
   evChargerLabel,
@@ -18,10 +19,13 @@ import {
 } from '@parkhop/core/services'
 import {
   ArrowRight,
+  Banknote,
   CircleAlert,
   CreditCard,
   Lock,
-  PlugZap
+  PlugZap,
+  ShieldCheck,
+  Smartphone
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -410,7 +414,9 @@ export function BookHint({ draft }: { draft: BookingDraft }) {
           ? 'Booking opens once payments are switched on.'
           : data.spot.bookingMode === 'request'
             ? `The host answers within ${REQUEST_EXPIRY_HOURS} hours. Your payment is held, not charged, until they accept.`
-            : `Free cancellation up to ${data.policy.freeCancellationHours} hours before you arrive.`}
+            : data.policy.freeCancellationHours
+              ? `Free cancellation up to ${data.policy.freeCancellationHours} hours before you arrive.`
+              : 'Free cancellation until you arrive.'}
     </p>
   )
 }
@@ -444,6 +450,9 @@ export function ConfirmSheet({
   const router = useRouter()
   const [paying, setPaying] = useState(false)
   const [womenOnlyConfirmed, setWomenOnlyConfirmed] = useState(false)
+  const [method, setMethod] = useState<PaymentMethod>('online')
+  const cash = data.cashAllowed && !request ? method : 'online'
+  const split = stay ? paymentSplit(stay, cash) : null
   const book = useSafeActionMutation(createBookingAction, {
     onSuccess: async result => {
       try {
@@ -564,25 +573,60 @@ export function ConfirmSheet({
             )}
           </div>
 
-          <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-4">
-            <span className="bg-card flex size-10 shrink-0 items-center justify-center rounded-full border">
-              <CreditCard className="size-5" />
-            </span>
-            <span className="flex min-w-0 flex-col">
-              <span className="text-sm font-semibold">
-                {data.paymentProvider === 'razorpay'
-                  ? 'UPI, card, or netbanking'
-                  : 'Card, Apple Pay, or Google Pay'}
+          {data.cashAllowed && !request ? (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-semibold">How to Pay</legend>
+              <div className="grid grid-cols-2 gap-2.5">
+                <PayChoice
+                  selected={method === 'online'}
+                  onSelect={() => setMethod('online')}
+                  icon={<Smartphone className="size-6" />}
+                  title="Pay Now"
+                  detail="UPI, card, or netbanking"
+                />
+                <PayChoice
+                  selected={method === 'cash'}
+                  onSelect={() => setMethod('cash')}
+                  icon={<Banknote className="size-6" />}
+                  title="Pay Cash There"
+                  detail={
+                    split && stay
+                      ? `${money(paymentSplit(stay, 'cash').online)} now to book`
+                      : 'Small fee now to book'
+                  }
+                />
+              </div>
+            </fieldset>
+          ) : (
+            <div className="bg-secondary/70 flex items-center gap-3 rounded-2xl p-4">
+              <span className="bg-card flex size-10 shrink-0 items-center justify-center rounded-full border">
+                <CreditCard className="size-5" />
               </span>
-              <span className="text-muted-foreground text-xs">
-                {request
-                  ? 'Held now, charged only if the host accepts'
-                  : data.paymentProvider === 'razorpay'
-                    ? 'Paid securely through Razorpay'
-                    : 'Paid securely through Stripe'}
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-semibold">
+                  {data.paymentProvider === 'razorpay'
+                    ? 'UPI, card, or netbanking'
+                    : 'Card, Apple Pay, or Google Pay'}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {request
+                    ? 'Held now, charged only if the host accepts'
+                    : data.paymentProvider === 'razorpay'
+                      ? 'Paid securely through Razorpay'
+                      : 'Paid securely through Stripe'}
+                </span>
               </span>
-            </span>
-            <Lock className="text-muted-foreground ml-auto size-4 shrink-0" />
+              <Lock className="text-muted-foreground ml-auto size-4 shrink-0" />
+            </div>
+          )}
+
+          <div className="flex items-start gap-3 rounded-2xl border border-dashed p-3.5">
+            <ShieldCheck className="text-primary-ink mt-0.5 size-5 shrink-0" />
+            <p className="text-sm leading-snug">
+              <span className="font-semibold">You get a 4-digit code.</span>{' '}
+              Give it to the host only when you&apos;re happy. Not happy?
+              Don&apos;t give it, and get all your money back.
+            </p>
           </div>
 
           {stay ? (
@@ -661,9 +705,13 @@ export function ConfirmSheet({
           <div className="flex items-center gap-4 border-t pt-4">
             <div className="flex flex-col leading-tight">
               <span className="text-3xl font-semibold tracking-tight tabular-nums">
-                {stay ? money(stay.total) : ''}
+                {split ? money(split.online) : ''}
               </span>
-              <span className="text-muted-foreground text-xs">total</span>
+              <span className="text-muted-foreground text-xs">
+                {split?.cash
+                  ? `now, then ${money(split.cash)} cash there`
+                  : 'total'}
+              </span>
             </div>
             <Button
               size="xl"
@@ -685,7 +733,8 @@ export function ConfirmSheet({
                   start,
                   end: draft.leave,
                   evCharge: service === 'parking' && draft.evCharge,
-                  womenOnlyConfirmed
+                  womenOnlyConfirmed,
+                  paymentMethod: cash
                 })
               }
             >
@@ -694,7 +743,9 @@ export function ConfirmSheet({
                 ? 'Opening Payment…'
                 : request
                   ? 'Request and Pay'
-                  : 'Confirm and Pay'}
+                  : cash === 'cash'
+                    ? `Book for ${split ? money(split.online) : ''}`
+                    : 'Confirm and Pay'}
             </Button>
           </div>
           {!draft.ready ? (
@@ -707,6 +758,49 @@ export function ConfirmSheet({
         </div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** One big, tappable way to pay, with a picture first and few words. */
+function PayChoice({
+  selected,
+  onSelect,
+  icon,
+  title,
+  detail
+}: {
+  selected: boolean
+  onSelect: () => void
+  icon: React.ReactNode
+  title: string
+  detail: string
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn(
+        'focus-visible:ring-ring flex flex-col items-start gap-2 rounded-2xl border-2 p-3.5 text-left transition-colors outline-none focus-visible:ring-2',
+        selected
+          ? 'border-cta bg-cta/[0.06]'
+          : 'border-border hover:border-foreground/25'
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-10 items-center justify-center rounded-full',
+          selected ? 'bg-cta text-cta-foreground' : 'bg-secondary'
+        )}
+      >
+        {icon}
+      </span>
+      <span className="text-[15px] leading-tight font-semibold">{title}</span>
+      <span className="text-muted-foreground text-xs leading-snug">
+        {detail}
+      </span>
+    </button>
   )
 }
 

@@ -1,6 +1,10 @@
 import 'server-only'
 
 import { REQUEST_EXPIRY_HOURS } from '@parkhop/core/constants'
+import {
+  HANDOVER_ISSUE_LABELS,
+  type HandoverIssue
+} from '@parkhop/core/handover'
 import { formatMoney, stayLabel, timeLabel } from '@parkhop/core/parking'
 import {
   isOpenForPitStop,
@@ -29,6 +33,11 @@ import { stripe } from './stripe'
 
 export type Booking = typeof bookingsTable.$inferSelect
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/** What the guest paid online: everything, or Parkardo's fee when paying cash. */
+export function paidOnline(booking: Pick<Booking, 'total' | 'cashDue'>) {
+  return booking.total - booking.cashDue
+}
 
 /**
  * Bookings that keep a space taken: a confirmed stay, or a request or
@@ -220,7 +229,8 @@ export async function fitPitStop(
 
 // ─── Emails ─────────────────────────────────────────────────────
 
-type Notice = 'confirmed' | 'requested' | 'accepted' | 'declined' | 'cancelled'
+type Notice =
+  'confirmed' | 'requested' | 'accepted' | 'declined' | 'cancelled' | 'refused'
 
 /** Emails the driver and host about a change. Failures never block the booking. */
 async function notify(booking: Booking, notice: Notice) {
@@ -271,6 +281,12 @@ async function notify(booking: Booking, notice: Notice) {
         ? `Freshen up from ${timeLabel(booking.freshenStart, spot.timeZone)} to ${timeLabel(booking.freshenEnd, spot.timeZone)}.`
         : ''
     const paid = formatMoney(booking.hostPayout, booking.currency)
+    const cash = booking.cashDue
+      ? formatMoney(booking.cashDue, booking.currency)
+      : null
+    const code = booking.handoverCode
+      ? `Your handover code is ${booking.handoverCode}. Tell it to the host only when you're happy with the place.`
+      : ''
     // Name the bay only when there is more than one to choose from.
     const bay =
       booking.bay && spot.spaces > 1
@@ -284,8 +300,10 @@ async function notify(booking: Booking, notice: Notice) {
         [
           what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.${bay}`,
           visit,
+          code,
+          cash ? `Pay the host ${cash} in cash when you arrive.` : '',
           pitStop
-            ? "Open your pass for the exact address and the host's number. Show the pass at the door."
+            ? "Open your pass for the exact address and the host's number."
             : 'Open your pass for the exact address, directions, and the way in to your space.'
         ].filter(Boolean),
         { label: 'Open My Pass', url: pass }
@@ -299,7 +317,10 @@ async function notify(booking: Booking, notice: Notice) {
           what ? `${what} at ${place}, ${when}.` : `${place}, ${when}.`,
           visit,
           bay ? `The driver is parking in bay ${booking.bay}.` : '',
-          `You earn ${paid}.`
+          'When they arrive, ask for their 4-digit code and type it in on your bookings page before you take any bags or let them park. You are paid for stays that start with the code.',
+          cash
+            ? `They pay you ${cash} in cash when they arrive.`
+            : `You earn ${paid}.`
         ].filter(Boolean),
         { label: 'See Booking', url: host }
       )
@@ -332,6 +353,29 @@ async function notify(booking: Booking, notice: Notice) {
           label: pitStop ? 'Find Another Place' : 'Find Another Spot',
           url: `${env.BETTER_AUTH_URL}/find${pitStop ? '?service=pitstop' : ''}`
         }
+      )
+    }
+    if (notice === 'refused') {
+      const why = booking.handoverIssue
+        ? HANDOVER_ISSUE_LABELS[booking.handoverIssue]
+        : 'No reason given'
+      await send(
+        email(booking.driverId),
+        'You were refunded',
+        [
+          `${place}, ${when}.`,
+          `${formatMoney(booking.refundedAmount, booking.currency)} is on its way back to the way you paid. We're sorry it didn't work out, and we'll look into the place.`
+        ],
+        { label: 'See Booking', url: pass }
+      )
+      await send(
+        email(booking.hostId),
+        'A guest did not hand over',
+        [
+          `${place}, ${when}.`,
+          `The guest said: ${why}. They were refunded, and this stay isn't paid. Our team may contact you about it.`
+        ],
+        { label: 'See Booking', url: host }
       )
     }
     if (notice === 'cancelled') {
@@ -372,7 +416,7 @@ export async function settleCheckout(sessionId: string) {
   if (!booking || !intent || booking.status !== 'awaiting_payment') {
     return booking ?? null
   }
-  if (intent.amount !== booking.total) {
+  if (intent.amount !== paidOnline(booking)) {
     recordError(new Error(`Checkout amount mismatch on ${booking.id}`))
     return booking
   }
@@ -441,7 +485,7 @@ export async function settleRazorpayOrder(orderId: string) {
     }
     return booking
   }
-  if (payment.amount !== booking.total) {
+  if (payment.amount !== paidOnline(booking)) {
     recordError(new Error(`Razorpay amount mismatch on ${booking.id}`))
     return booking
   }
@@ -502,7 +546,7 @@ export async function acceptRequest(booking: Booking) {
     if (booking.paymentStatus === 'authorized') {
       await capturePayment(
         booking.razorpayPaymentId!,
-        booking.total,
+        paidOnline(booking),
         booking.currency
       )
     }
@@ -536,7 +580,11 @@ export async function acceptRequest(booking: Booking) {
 async function releaseHold(booking: Booking) {
   if (booking.paymentProvider === 'razorpay') {
     if (booking.paymentStatus === 'paid' && booking.razorpayPaymentId) {
-      await refundPayment(booking.razorpayPaymentId, booking.total, booking.id)
+      await refundPayment(
+        booking.razorpayPaymentId,
+        paidOnline(booking),
+        booking.id
+      )
     }
     return
   }
@@ -584,7 +632,16 @@ export async function endRequest(
 export async function cancelBooking(
   booking: Booking,
   by: 'driver' | 'host' | 'admin',
-  { refund, reason }: { refund: boolean; reason: string | null }
+  {
+    refund,
+    reason,
+    issue = null
+  }: {
+    refund: boolean
+    reason: string | null
+    /** Set when the guest refused at handover. */
+    issue?: HandoverIssue | null
+  }
 ) {
   let paymentStatus = booking.paymentStatus
   let refundedAmount = booking.refundedAmount
@@ -597,9 +654,13 @@ export async function cancelBooking(
     booking.paymentProvider === 'razorpay' &&
     booking.razorpayPaymentId
   ) {
-    await refundPayment(booking.razorpayPaymentId, booking.total, booking.id)
+    await refundPayment(
+      booking.razorpayPaymentId,
+      paidOnline(booking),
+      booking.id
+    )
     paymentStatus = 'refunded'
-    refundedAmount = booking.total
+    refundedAmount = paidOnline(booking)
   } else if (
     booking.paymentStatus === 'paid' &&
     refund &&
@@ -615,7 +676,7 @@ export async function cancelBooking(
       { idempotencyKey: `refund-${booking.id}` }
     )
     paymentStatus = 'refunded'
-    refundedAmount = booking.total
+    refundedAmount = paidOnline(booking)
   }
   const [updated] = await db
     .update(bookingsTable)
@@ -626,6 +687,7 @@ export async function cancelBooking(
       cancelledAt: new Date(),
       cancelledBy: by,
       cancelReason: reason,
+      handoverIssue: issue,
       expiresAt: null
     })
     .where(
@@ -640,7 +702,7 @@ export async function cancelBooking(
     )
     .returning()
   if (updated && booking.status !== 'awaiting_payment') {
-    await notify(updated, 'cancelled')
+    await notify(updated, issue ? 'refused' : 'cancelled')
   }
   return updated
 }

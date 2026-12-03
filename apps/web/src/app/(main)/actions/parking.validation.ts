@@ -17,6 +17,11 @@ import {
   MAX_STEP_CAPTION_LENGTH
 } from '@parkhop/core/constants'
 import {
+  HANDOVER_ISSUES,
+  PAYMENT_METHODS,
+  REVIEW_TAGS
+} from '@parkhop/core/handover'
+import {
   AMENITIES,
   BOOKING_MODES,
   DATE_KEY,
@@ -337,6 +342,8 @@ export const createBookingSchema = z
     evCharge: z.boolean().default(false),
     /** Required when booking a women-only washroom. */
     womenOnlyConfirmed: z.boolean().default(false),
+    /** Pay everything now, or Parkardo's fee now and the rest in cash there. */
+    paymentMethod: z.enum(PAYMENT_METHODS).default('online'),
     ...stay
   })
   .refine(value => value.end > value.start, 'End the stay after it starts.')
@@ -382,6 +389,33 @@ export const cancelBookingSchema = z.object({
     .default('')
 })
 
+/** The guest won't hand over: they get everything back. */
+export const refuseHandoverSchema = z.object({
+  bookingId: stringValidation,
+  issue: z.enum(HANDOVER_ISSUES),
+  note: z
+    .string()
+    .trim()
+    .max(MAX_REASON_LENGTH)
+    .transform(value => value || null)
+    .default('')
+})
+
+/** The host types the guest's code to start the stay. */
+export const checkInSchema = z.object({
+  bookingId: stringValidation,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, 'Type the 4 numbers the guest tells you.')
+})
+
+/** The host answers a review, once. */
+export const replyReviewSchema = z.object({
+  reviewId: stringValidation,
+  reply: z.string().trim().min(1, 'Write a reply.').max(MAX_REVIEW_LENGTH)
+})
+
 export const answerRequestSchema = z.object({
   bookingId: stringValidation,
   accept: z.boolean(),
@@ -396,6 +430,11 @@ export const answerRequestSchema = z.object({
 export const reviewBookingSchema = z.object({
   bookingId: stringValidation,
   rating: z.number().int().min(1).max(5),
+  tags: z
+    .array(z.enum(REVIEW_TAGS))
+    .max(REVIEW_TAGS.length)
+    .transform(tags => [...new Set(tags)])
+    .default([]),
   comment: z
     .string()
     .trim()

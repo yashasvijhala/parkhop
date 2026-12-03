@@ -1,6 +1,7 @@
 'use server'
 
 import { MAX_REASON_LENGTH } from '@parkhop/core/constants'
+import { REPORT_WINDOW_HOURS } from '@parkhop/core/handover'
 import { BOOKING_STATUSES, SPOT_STATUSES } from '@parkhop/core/parking'
 import {
   and,
@@ -8,9 +9,11 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   lt,
   or,
@@ -341,7 +344,8 @@ export const getPayoutsOwedAction = adminActionClient.action(
         name: usersTable.name,
         email: usersTable.email,
         currency: bookingsTable.currency,
-        amount: sql<number>`sum(${bookingsTable.hostPayout})::int`,
+        // Cash the guest handed the host is already theirs.
+        amount: sql<number>`sum(greatest(${bookingsTable.hostPayout} - ${bookingsTable.cashDue}, 0))::int`,
         stays: sql<number>`count(*)::int`,
         oldest: sql<Date>`min(${bookingsTable.endAt})`,
         bookingIds: sql<string[]>`array_agg(${bookingsTable.id})`,
@@ -363,7 +367,19 @@ export const getPayoutsOwedAction = adminActionClient.action(
           eq(bookingsTable.status, 'confirmed'),
           eq(bookingsTable.paymentStatus, 'paid'),
           isNull(bookingsTable.hostPaidAt),
-          lt(bookingsTable.endAt, new Date())
+          lt(bookingsTable.endAt, new Date()),
+          gt(bookingsTable.hostPayout, bookingsTable.cashDue),
+          // Paid only for stays that started with the guest's code, or a
+          // no-show once the guest's chance to report has passed. Bookings
+          // from before codes have none.
+          or(
+            isNotNull(bookingsTable.checkedInAt),
+            isNull(bookingsTable.handoverCode),
+            lt(
+              bookingsTable.endAt,
+              new Date(Date.now() - REPORT_WINDOW_HOURS * 3_600_000)
+            )
+          )
         )
       )
       .groupBy(
@@ -377,8 +393,52 @@ export const getPayoutsOwedAction = adminActionClient.action(
         hostAccountsTable.bankAccountNumber,
         hostAccountsTable.bankIfsc
       )
-      .orderBy(desc(sql`sum(${bookingsTable.hostPayout})`))
+      .orderBy(
+        desc(
+          sql`sum(greatest(${bookingsTable.hostPayout} - ${bookingsTable.cashDue}, 0))`
+        )
+      )
     return rows
+  })
+)
+
+/**
+ * Guests who refused to hand over in the last 90 days, newest first, with
+ * how many times each host has been reported.
+ */
+export const getHandoverReportsAction = adminActionClient.action(
+  withWideEvent('getHandoverReportsAction', async () => {
+    const since = new Date(Date.now() - 90 * 24 * 3_600_000)
+    const rows = await db
+      .select({
+        id: bookingsTable.id,
+        hostId: bookingsTable.hostId,
+        hostName: usersTable.name,
+        spotTitle: spotsTable.title,
+        issue: bookingsTable.handoverIssue,
+        note: bookingsTable.cancelReason,
+        at: bookingsTable.cancelledAt
+      })
+      .from(bookingsTable)
+      .innerJoin(spotsTable, eq(spotsTable.id, bookingsTable.spotId))
+      .leftJoin(usersTable, eq(usersTable.id, bookingsTable.hostId))
+      .where(
+        and(
+          isNotNull(bookingsTable.handoverIssue),
+          gt(bookingsTable.cancelledAt, since)
+        )
+      )
+      .orderBy(desc(bookingsTable.cancelledAt))
+      .limit(200)
+    const perHost = new Map<string, number>()
+    for (const row of rows) {
+      if (row.hostId)
+        perHost.set(row.hostId, (perHost.get(row.hostId) ?? 0) + 1)
+    }
+    return rows.map(row => ({
+      ...row,
+      hostReports: row.hostId ? (perHost.get(row.hostId) ?? 0) : 0
+    }))
   })
 )
 

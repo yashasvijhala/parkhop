@@ -6,6 +6,11 @@
  * `tests/db/fk-indexes.test.ts` enforces both.
  */
 import type {
+  HandoverIssue,
+  PaymentMethod,
+  ReviewTag
+} from '@parkhop/core/handover'
+import type {
   Amenity,
   ArrivalStep,
   EvCharger,
@@ -493,6 +498,21 @@ export const bookingsTable = pgTable(
     cancelledBy: cancelledByEnum('cancelled_by'),
     cancelReason: text('cancel_reason'),
     refundedAmount: integer('refunded_amount').notNull().default(0),
+    /** Online, or Parkardo's fee online and the host's share in cash. */
+    paymentMethod: varchar('payment_method')
+      .$type<PaymentMethod>()
+      .notNull()
+      .default('online'),
+    /** What the guest hands the host in cash; 0 when paid online. */
+    cashDue: integer('cash_due').notNull().default(0),
+    /** The 4-digit code the guest tells the host at handover; null on older bookings. */
+    handoverCode: varchar('handover_code', { length: 4 }),
+    /** Wrong codes the host has typed. */
+    handoverAttempts: integer('handover_attempts').notNull().default(0),
+    /** When the host typed the right code and the stay began. */
+    checkedInAt: commonFieldDefs.date('checked_in_at'),
+    /** Why the guest didn't hand over, when they refused. */
+    handoverIssue: varchar('handover_issue').$type<HandoverIssue>(),
     ...commonFieldDefs.dates
   },
   table => [
@@ -532,7 +552,11 @@ export const reviewsTable = pgTable(
       onDelete: 'set null'
     }),
     rating: integer('rating').notNull(),
+    /** Quick things the guest tapped, like "safe" or "clean". */
+    tags: jsonb('tags').$type<ReviewTag[]>().notNull().default([]),
     comment: text('comment'),
+    /** The host's public answer. */
+    hostReply: text('host_reply'),
     ...commonFieldDefs.dates
   },
   table => [

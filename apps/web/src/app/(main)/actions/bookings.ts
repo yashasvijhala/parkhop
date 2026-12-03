@@ -7,6 +7,12 @@ import {
   REVIEW_WINDOW_DAYS
 } from '@parkhop/core/constants'
 import {
+  cancelIsFree,
+  canRefuse,
+  newHandoverCode,
+  paymentSplit
+} from '@parkhop/core/handover'
+import {
   bayNumbers,
   billedMinutes,
   evChargeFee,
@@ -61,6 +67,7 @@ import {
   confirmRazorpaySchema,
   confirmReturnSchema,
   createBookingSchema,
+  refuseHandoverSchema,
   reviewBookingSchema
 } from './parking.validation'
 
@@ -90,6 +97,7 @@ export const createBookingAction = authActionClient
           note,
           evCharge,
           womenOnlyConfirmed,
+          paymentMethod,
           start,
           end: asked
         },
@@ -163,6 +171,14 @@ export const createBookingAction = authActionClient
             'Payments are not set up yet, so spots cannot be booked. Try again later.'
           )
         }
+        // Cash needs Parkardo to hold the guest's fee and pay hosts itself,
+        // which only the Razorpay flow does.
+        if (paymentMethod === 'cash' && provider !== 'razorpay') {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'Paying cash there is not available for this place. Choose Pay Now.'
+          )
+        }
         // Stripe pays hosts as it charges, so it needs their account first.
         // Razorpay takes the whole payment and hosts are paid afterwards, so
         // a host can add their UPI ID or bank later.
@@ -231,6 +247,7 @@ export const createBookingAction = authActionClient
               minutes
             )
         const fees = quote(price + evFee, settings, spot.currency)
+        const split = paymentSplit(fees, paymentMethod)
         const expiresAt = new Date(
           Date.now() + CHECKOUT_EXPIRY_MINUTES * 60 * 1000
         )
@@ -285,6 +302,9 @@ export const createBookingAction = authActionClient
               driverFeePercent: settings.driverFeePercent,
               freeCancellationHours: settings.freeCancellationHours,
               paymentProvider: provider,
+              paymentMethod,
+              cashDue: split.cash,
+              handoverCode: newHandoverCode(),
               expiresAt
             })
             .returning()
@@ -294,7 +314,7 @@ export const createBookingAction = authActionClient
         try {
           if (provider === 'razorpay') {
             const order = await createOrder({
-              amount: fees.total,
+              amount: split.online,
               currency: spot.currency,
               receipt: booking.id,
               hold: spot.bookingMode === 'request',
@@ -314,10 +334,12 @@ export const createBookingAction = authActionClient
               razorpay: {
                 keyId: razorpayKeyId(),
                 orderId: order.id,
-                amount: fees.total,
+                amount: split.online,
                 currency: spot.currency,
                 name: siteConfig.name,
-                description: `${evFee ? 'Parking and EV charging' : pitStop ? 'Pit Stop' : 'Parking'}: ${spot.title}`,
+                description: split.cash
+                  ? `Booking fee: ${spot.title}. Pay the rest in cash there.`
+                  : `${evFee ? 'Parking and EV charging' : pitStop ? 'Pit Stop' : 'Parking'}: ${spot.title}`,
                 prefill: { name: user.name, email: user.email }
               }
             }
@@ -582,15 +604,24 @@ export const getBookingAction = authActionClient
           booking.endAt.getTime() < Date.now() &&
           Date.now() - booking.endAt.getTime() <
             REVIEW_WINDOW_DAYS * 24 * 60 * 60 * 1000 &&
-          !review
+          !review &&
+          (!booking.handoverCode || Boolean(booking.checkedInAt))
         return {
           role,
           booking: {
             ...booking,
             // The host and admin see earnings; the driver sees what they paid.
             stripeCheckoutSessionId: undefined,
-            stripePaymentIntentId: undefined
+            stripePaymentIntentId: undefined,
+            // Only the guest holds the code: a host who could see it could
+            // start the stay without them.
+            handoverCode:
+              role === 'driver' && booking.status === 'confirmed'
+                ? booking.handoverCode
+                : null
           },
+          canRefuse: role === 'driver' && canRefuse(booking),
+          cancelIsFree: booking.status !== 'confirmed' || cancelIsFree(booking),
           spot: {
             id: spot.id,
             title: spot.title,
@@ -648,14 +679,54 @@ export const cancelMyBookingAction = authActionClient
             'This stay has ended, so it can no longer be cancelled.'
           )
         }
-        const refund =
-          booking.startAt.getTime() - Date.now() >=
-          booking.freeCancellationHours * 60 * 60 * 1000
+        if (booking.checkedInAt) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'You handed over already, so this stay has started.'
+          )
+        }
+        // A request the host hasn't answered costs nothing to drop.
+        const refund = booking.status !== 'confirmed' || cancelIsFree(booking)
         const cancelled = await cancelBooking(booking, 'driver', {
           refund,
           reason
         })
         return { refunded: cancelled?.refundedAmount ?? 0 }
+      }
+    )
+  )
+
+/**
+ * The guest is at the place and won't hand over: the place isn't as shown,
+ * the host isn't there, or it doesn't feel safe. They get back everything
+ * they paid online, the host is not paid, and the admin sees the report.
+ */
+export const refuseHandoverAction = authActionClient
+  .inputSchema(refuseHandoverSchema)
+  .action(
+    withWideEvent(
+      'refuseHandoverAction',
+      async ({ parsedInput: { bookingId, issue, note }, ctx: { user } }) => {
+        const booking = await db.query.bookingsTable.findFirst({
+          where: and(
+            eq(bookingsTable.id, bookingId),
+            eq(bookingsTable.driverId, user.id)
+          )
+        })
+        if (!booking || !canRefuse(booking)) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            booking?.checkedInAt
+              ? 'You gave the host your code, so this stay has started. Contact us if something is wrong.'
+              : 'You can do this from an hour before your booking until a day after it ends.'
+          )
+        }
+        const refused = await cancelBooking(booking, 'driver', {
+          refund: true,
+          reason: note,
+          issue
+        })
+        return { refunded: refused?.refundedAmount ?? 0 }
       }
     )
   )
@@ -667,7 +738,7 @@ export const reviewBookingAction = authActionClient
     withWideEvent(
       'reviewBookingAction',
       async ({
-        parsedInput: { bookingId, rating, comment },
+        parsedInput: { bookingId, rating, tags, comment },
         ctx: { user }
       }) => {
         const booking = await db.query.bookingsTable.findFirst({
@@ -683,6 +754,14 @@ export const reviewBookingAction = authActionClient
           throw new AppError(
             AppErrorCode.BAD_REQUEST,
             'You can review a spot once your stay there has ended.'
+          )
+        }
+        // Only stays that really happened: the host typed the guest's code.
+        // Bookings from before codes existed have none to check.
+        if (booking.handoverCode && !booking.checkedInAt) {
+          throw new AppError(
+            AppErrorCode.BAD_REQUEST,
+            'Only stays that started with your code can be reviewed, so every review is real.'
           )
         }
         if (
@@ -702,6 +781,7 @@ export const reviewBookingAction = authActionClient
               spotId: booking.spotId,
               driverId: user.id,
               rating,
+              tags,
               comment
             })
             .onConflictDoNothing()

@@ -1,11 +1,18 @@
 'use server'
 
-import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import {
+  canCheckIn,
+  HANDOVER_EARLY_MINUTES,
+  MAX_HANDOVER_ATTEMPTS
+} from '@parkhop/core/handover'
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { timingSafeEqual } from 'node:crypto'
 import { db } from '~/db'
 import {
   bookingsTable,
   hostAccountsTable,
   hostVerificationsTable,
+  reviewsTable,
   spotsTable,
   usersTable
 } from '~/db/schema'
@@ -27,8 +34,10 @@ import { paymentsEnabled, payoutMode, stripe } from '~/lib/stripe'
 import {
   answerRequestSchema,
   cancelBookingSchema,
+  checkInSchema,
   PAYOUT_COUNTRIES,
   payoutDetailsSchema,
+  replyReviewSchema,
   startPayoutsSchema,
   submitHostVerificationSchema
 } from './parking.validation'
@@ -91,6 +100,12 @@ export const getHostOverviewAction = authActionClient.action(
       note: bookingsTable.note,
       currency: bookingsTable.currency,
       hostPayout: bookingsTable.hostPayout,
+      paymentMethod: bookingsTable.paymentMethod,
+      cashDue: bookingsTable.cashDue,
+      checkedInAt: bookingsTable.checkedInAt,
+      // Whether the stay needs the guest's code; never the code itself.
+      needsCode: sql<boolean>`${bookingsTable.handoverCode} is not null`,
+      handoverAttempts: bookingsTable.handoverAttempts,
       expiresAt: bookingsTable.expiresAt,
       spotTitle: spotsTable.title,
       timeZone: spotsTable.timeZone,
@@ -403,6 +418,99 @@ export const hostCancelBookingAction = authActionClient
           )
         }
         await cancelBooking(booking, 'host', { refund: true, reason })
+        return true
+      }
+    )
+  )
+
+/**
+ * The guest tells the host their 4-digit code and the host types it in: the
+ * stay starts and the host will be paid for it. Too many wrong codes lock
+ * the booking so it can't be guessed.
+ */
+export const checkInAction = authActionClient.inputSchema(checkInSchema).action(
+  withWideEvent(
+    'checkInAction',
+    async ({ parsedInput: { bookingId, code }, ctx: { user } }) => {
+      const booking = await loadHostBooking(bookingId, user.id)
+      if (booking.checkedInAt) return { checkedIn: true }
+      if (!booking.handoverCode || !canCheckIn(booking)) {
+        throw new AppError(
+          AppErrorCode.BAD_REQUEST,
+          `You can type the code from ${HANDOVER_EARLY_MINUTES} minutes before the booking until it ends.`
+        )
+      }
+      if (booking.handoverAttempts >= MAX_HANDOVER_ATTEMPTS) {
+        throw new AppError(
+          AppErrorCode.FORBIDDEN,
+          'Too many wrong codes. Contact us and we will help.'
+        )
+      }
+      if (!codesMatch(code, booking.handoverCode)) {
+        const [counted] = await db
+          .update(bookingsTable)
+          .set({ handoverAttempts: sql`${bookingsTable.handoverAttempts} + 1` })
+          .where(eq(bookingsTable.id, booking.id))
+          .returning({ attempts: bookingsTable.handoverAttempts })
+        const left = MAX_HANDOVER_ATTEMPTS - (counted?.attempts ?? 0)
+        throw new AppError(
+          AppErrorCode.BAD_REQUEST,
+          left > 0
+            ? `That code is wrong. Ask the guest again. ${left} ${left === 1 ? 'try' : 'tries'} left.`
+            : 'Too many wrong codes. Contact us and we will help.'
+        )
+      }
+      await db
+        .update(bookingsTable)
+        .set({ checkedInAt: new Date() })
+        .where(
+          and(
+            eq(bookingsTable.id, booking.id),
+            isNull(bookingsTable.checkedInAt)
+          )
+        )
+      return { checkedIn: true }
+    }
+  )
+)
+
+/** Compares codes in time that doesn't depend on where they differ. */
+function codesMatch(given: string, expected: string) {
+  const a = Buffer.from(given)
+  const b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/** The host answers a review of one of their places, once. */
+export const replyReviewAction = authActionClient
+  .inputSchema(replyReviewSchema)
+  .action(
+    withWideEvent(
+      'replyReviewAction',
+      async ({ parsedInput: { reviewId, reply }, ctx: { user } }) => {
+        const [row] = await db
+          .select({ id: reviewsTable.id, hostReply: reviewsTable.hostReply })
+          .from(reviewsTable)
+          .innerJoin(spotsTable, eq(spotsTable.id, reviewsTable.spotId))
+          .where(
+            and(eq(reviewsTable.id, reviewId), eq(spotsTable.hostId, user.id))
+          )
+        if (!row) {
+          throw new AppError(
+            AppErrorCode.NOT_FOUND,
+            'That review was not found.'
+          )
+        }
+        if (row.hostReply) {
+          throw new AppError(
+            AppErrorCode.CONFLICT,
+            'You already answered this review.'
+          )
+        }
+        await db
+          .update(reviewsTable)
+          .set({ hostReply: reply })
+          .where(eq(reviewsTable.id, reviewId))
         return true
       }
     )
